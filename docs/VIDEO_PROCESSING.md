@@ -82,4 +82,12 @@ Point the service root directory to `video-processor/` and deploy using `video-p
 - **Audio-Only & Extraction Safety**: Rejects non-audio magic signatures (`detected_kind != "audio"`), verifies audio duration against `CAPTIONS_MAX_DURATION_SEC` (default `90s`), directly reuses 16 kHz mono PCM WAV inputs, and normalizes other audio formats via FFmpeg (`-protocol_whitelist file,pipe`).
 - **Multilingual CPU Transcription**: Uses shared cached `faster-whisper` (`small` default, `cpu` / `int8`, `WHISPER_LOCAL_FILES_ONLY=true`), maps any `*.en` model setting to multilingual equivalents for English/Hindi/Bengali, supports optional `word_timestamps`, enforces `CAPTIONS_MAX_CONCURRENT_JOBS=1`, honors cooperative cancellation (`499`), and cleans temp directories on completion or failure.
 
+---
+
+## Storyboard-Composed Timeline Export Compatibility (Phase 5.5.5)
+
+- **Zero Rendering During Composition**: Phase 5.5.5 timeline composition runs deterministically in TypeScript without calling FastAPI/FFmpeg.
+- **Synchronous MP4 Export Constraints**: Composed projects open inside the standard Editor and export cleanly through `POST /api/v1/export-mp4` (`ExportModal` + `buildStructuredTimelineSpec`) whenever each track has `<= 8` clips (`<= 24` clips total, `<= 300s`). Projects generated from 9–12 scenes surface an explicit `SYNC_EXPORT_CLIP_LIMIT` advisory warning during composition so users can consolidate clips before exporting.
+
+
 

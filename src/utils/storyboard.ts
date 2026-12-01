@@ -532,12 +532,15 @@ export const VideoStoryboardSchema = z.object({
   scenes: z.array(StoryboardSceneSchema).min(1).max(MAX_STORYBOARD_SCENES),
   sourceMode: z.enum(["prompt-to-video", "script-to-video"]),
   model: z.string().trim().max(80).optional(),
-  compositionReady: z.literal(false),
+  compositionReady: z.boolean().optional().default(false),
   mediaReadinessSummary: StoryboardMediaSummarySchema.optional(),
   voiceoverSettings: StoryboardVoiceoverSettingsSchema.optional(),
   voiceoverSummary: StoryboardVoiceoverSummarySchema.optional(),
   captionSettings: StoryboardCaptionSettingsSchema.optional(),
   captionSummary: StoryboardCaptionSummarySchema.optional(),
+  lastComposedProjectId: z.string().trim().max(120).optional(),
+  lastComposedAt: z.string().trim().max(64).optional(),
+  lastCompositionFingerprint: z.string().trim().max(80).optional(),
   createdAt: z.string().trim().max(64),
   updatedAt: z.string().trim().max(64),
 });
@@ -844,6 +847,14 @@ function getLocalStorageDraftKey(scopeKey = "local"): string {
 export function sanitizeStoryboardForPersistence(storyboard: VideoStoryboard): VideoStoryboard {
   return {
     ...storyboard,
+    compositionReady: Boolean(storyboard.compositionReady),
+    ...(storyboard.lastComposedProjectId && !/^blob:/i.test(storyboard.lastComposedProjectId)
+      ? { lastComposedProjectId: storyboard.lastComposedProjectId }
+      : { lastComposedProjectId: undefined }),
+    ...(storyboard.lastComposedAt ? { lastComposedAt: storyboard.lastComposedAt } : {}),
+    ...(storyboard.lastCompositionFingerprint
+      ? { lastCompositionFingerprint: storyboard.lastCompositionFingerprint }
+      : {}),
     scenes: storyboard.scenes.map((scene) => {
       const nextAssignment = scene.mediaAssignment
         ? {

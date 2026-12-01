@@ -28,8 +28,10 @@ import type {
   EffectPreset,
   GeneratedSlideConfig,
   MediaAsset,
+  Project,
   StoryboardCameraMotion,
   StoryboardCaptionSegment,
+  StoryboardCompositionOptions,
   StoryboardMediaType,
   StoryboardScene,
   StoryboardVoiceoverSettings,
@@ -74,6 +76,7 @@ import { SceneCaptionCard } from "./SceneCaptionCard";
 import { SceneVoiceoverCard } from "./SceneVoiceoverCard";
 import { SlideGeneratorModal } from "./SlideGeneratorModal";
 import { StoryboardCaptionPrepSection } from "./StoryboardCaptionPrepSection";
+import { StoryboardCompositionSection } from "./StoryboardCompositionSection";
 import { StoryboardMediaPrepSection } from "./StoryboardMediaPrepSection";
 import { StoryboardVoiceoverPrepSection } from "./StoryboardVoiceoverPrepSection";
 
@@ -160,6 +163,16 @@ interface StoryboardReviewPanelProps {
   onRegenerateAllCaptions?: (mode: CaptionGenerationMode) => void;
   onCancelCaptionBatch?: () => void;
   onClearAllCaptions?: () => void;
+  composing?: boolean;
+  compositionStatusMessage?: string | null;
+  compositionError?: string | null;
+  lastComposedProject?: Project | null;
+  onComposeStoryboard?: (
+    options: StoryboardCompositionOptions,
+    openInEditorImmediately: boolean
+  ) => Promise<void> | void;
+  onCancelCompose?: () => void;
+  onOpenLastComposedProject?: (projectId: string) => void;
 }
 
 function formatClockRange(start: number, duration: number): string {
@@ -254,6 +267,13 @@ export function StoryboardReviewPanel({
   onRegenerateAllCaptions,
   onCancelCaptionBatch,
   onClearAllCaptions,
+  composing = false,
+  compositionStatusMessage = null,
+  compositionError = null,
+  lastComposedProject = null,
+  onComposeStoryboard,
+  onCancelCompose,
+  onOpenLastComposedProject,
 }: StoryboardReviewPanelProps) {
   const [keywordsDraftById, setKeywordsDraftById] = useState<Record<string, string>>({});
   const [overwriteManual, setOverwriteManual] = useState(false);
@@ -272,11 +292,19 @@ export function StoryboardReviewPanel({
 
   const sceneFileInputRef = useRef<HTMLInputElement | null>(null);
   const narrationTextareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const sceneArticleRefs = useRef<Record<string, HTMLElement | null>>({});
   const pendingSceneUploadRef = useRef<{
     sceneId: string;
     mode: "upload" | "relink";
     assetId?: string;
   } | null>(null);
+
+  const scrollToScene = (sceneId: string) => {
+    const el = sceneArticleRefs.current[sceneId];
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
 
   const validation = useMemo(
     () =>
@@ -655,6 +683,24 @@ export function StoryboardReviewPanel({
           onClearAllCaptions={() => onClearAllCaptions?.()}
         />
 
+        {/* Phase 5.5.5 Automatic Timeline Composition */}
+        {onComposeStoryboard && (
+          <StoryboardCompositionSection
+            storyboard={storyboard}
+            mediaAssets={mediaAssets}
+            isStorageReady={!idbHydrating}
+            isAuthenticated={isAuthenticated}
+            composing={composing}
+            compositionStatusMessage={compositionStatusMessage}
+            compositionError={compositionError}
+            lastComposedProject={lastComposedProject}
+            onJumpToScene={scrollToScene}
+            onCompose={onComposeStoryboard}
+            onCancelCompose={() => onCancelCompose?.()}
+            onOpenLastComposedProject={onOpenLastComposedProject}
+          />
+        )}
+
         {saveStatusMessage && (
           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300 flex items-center gap-2">
             <Check className="h-3.5 w-3.5 shrink-0" />
@@ -769,13 +815,14 @@ export function StoryboardReviewPanel({
           <div className="flex items-center gap-2">
             <Film className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
             <span>
-              Phase 5.5.2 prepares visual media, Phase 5.5.3 generates offline voiceover audio, and
-              Phase 5.5.4 generates script-estimated or Whisper audio-transcribed captions &amp;
-              SRT/VTT exports. FFmpeg timeline assembly &amp; MP4 rendering arrive in Phase 5.5.5.
+              Phase 5.5.2 prepares visual media, Phase 5.5.3 generates offline voiceovers, Phase
+              5.5.4 generates timed captions &amp; SRT/VTT exports, and Phase 5.5.5 composes an
+              editable Project timeline (scene effects &amp; Ken Burns motion arrive in Phases
+              5.5.6–5.5.7).
             </span>
           </div>
           <span className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">
-            Composition locked until Phase 5.5.5
+            Composition status: {storyboard.compositionReady ? "ready" : "needs prep"}
           </span>
         </div>
       </div>
@@ -834,6 +881,10 @@ export function StoryboardReviewPanel({
             return (
               <article
                 key={scene.id}
+                id={`storyboard-scene-${scene.id}`}
+                ref={(el) => {
+                  sceneArticleRefs.current[scene.id] = el;
+                }}
                 className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 sm:p-5 space-y-4"
               >
                 {/* Scene Header */}

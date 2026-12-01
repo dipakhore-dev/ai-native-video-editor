@@ -1,6 +1,7 @@
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
 import {
+  composeUserProject,
   createUserProject,
   deleteUserProject,
   duplicateUserProject,
@@ -58,6 +59,27 @@ export async function createProjectController(
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : "Failed to create project.",
+    });
+  }
+}
+
+export async function composeProjectController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  try {
+    const result = await composeUserProject(req.userId!, req.body);
+    res.status(result.reused ? 200 : 201).json({
+      status: "ok",
+      project: result.project,
+      reused: result.reused,
+      storageVerification: "metadata_only_local_indexeddb",
+    });
+  } catch (err) {
+    const statusCode = (err as { statusCode?: number })?.statusCode;
+    const code = typeof statusCode === "number" && statusCode >= 400 && statusCode < 600 ? statusCode : 500;
+    res.status(code).json({
+      error: err instanceof Error ? err.message : "Failed to persist composed project.",
     });
   }
 }

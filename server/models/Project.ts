@@ -104,6 +104,40 @@ export interface ISubtitleMetaSubdoc {
   generatedAt?: string;
 }
 
+export interface ICompositionSceneProvenanceSubdoc {
+  sceneId: string;
+  title: string;
+  startTime: number;
+  duration: number;
+  effect: string;
+  transition: string;
+  cameraMotion: string;
+  mediaOrigin?: string;
+  hasVoiceover: boolean;
+  captionCount: number;
+}
+
+export interface ICompositionProvenanceSubdoc {
+  origin: "ai_storyboard";
+  sourceStoryboardId: string;
+  sourceStoryboardTitle: string;
+  sourceMode: "prompt-to-video" | "script-to-video";
+  compositionFingerprint: string;
+  requestKey?: string;
+  composedAt: string;
+  composerVersion: "phase-5.5.5";
+  sceneCount: number;
+  optionsSnapshot: {
+    resolution: "720p" | "1080p" | "4K";
+    fps: 24 | 30 | 60;
+    includeVoiceovers: boolean;
+    includeSubtitles: boolean;
+    includeOnScreenText: boolean;
+    aspectFitMode: "fit" | "fill" | "preserve";
+  };
+  preservedRecommendations: ICompositionSceneProvenanceSubdoc[];
+}
+
 export interface IProject extends Document {
   userId: mongoose.Types.ObjectId;
   name: string;
@@ -116,6 +150,7 @@ export interface IProject extends Document {
   subtitles?: ISubtitleSegmentSubdoc[];
   subtitleStyle?: ISubtitleStyleSubdoc;
   subtitleMeta?: ISubtitleMetaSubdoc;
+  compositionProvenance?: ICompositionProvenanceSubdoc;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -270,6 +305,49 @@ const SubtitleMetaSchema = new Schema<ISubtitleMetaSubdoc>(
   { _id: false }
 );
 
+const CompositionSceneProvenanceSchema = new Schema<ICompositionSceneProvenanceSubdoc>(
+  {
+    sceneId: { type: String, required: true, maxlength: 80 },
+    title: { type: String, required: true, maxlength: 140 },
+    startTime: { type: Number, required: true, min: 0 },
+    duration: { type: Number, required: true, min: 0.1 },
+    effect: { type: String, required: true, maxlength: 40 },
+    transition: { type: String, required: true, maxlength: 40 },
+    cameraMotion: { type: String, required: true, maxlength: 40 },
+    mediaOrigin: { type: String, maxlength: 40 },
+    hasVoiceover: { type: Boolean, default: false },
+    captionCount: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false }
+);
+
+const CompositionProvenanceSchema = new Schema<ICompositionProvenanceSubdoc>(
+  {
+    origin: { type: String, enum: ["ai_storyboard"], required: true },
+    sourceStoryboardId: { type: String, required: true, maxlength: 120 },
+    sourceStoryboardTitle: { type: String, required: true, maxlength: 140 },
+    sourceMode: { type: String, enum: ["prompt-to-video", "script-to-video"], required: true },
+    compositionFingerprint: { type: String, required: true, maxlength: 120 },
+    requestKey: { type: String, required: false, maxlength: 140 },
+    composedAt: { type: String, required: true, maxlength: 64 },
+    composerVersion: { type: String, enum: ["phase-5.5.5"], required: true },
+    sceneCount: { type: Number, required: true, min: 1, max: 12 },
+    optionsSnapshot: {
+      resolution: { type: String, enum: ["720p", "1080p", "4K"], required: true },
+      fps: { type: Number, enum: [24, 30, 60], required: true },
+      includeVoiceovers: { type: Boolean, required: true },
+      includeSubtitles: { type: Boolean, required: true },
+      includeOnScreenText: { type: Boolean, required: true },
+      aspectFitMode: { type: String, enum: ["fit", "fill", "preserve"], required: true },
+    },
+    preservedRecommendations: {
+      type: [CompositionSceneProvenanceSchema],
+      default: [],
+    },
+  },
+  { _id: false }
+);
+
 const ProjectSchema = new Schema<IProject>(
   {
     userId: {
@@ -336,6 +414,10 @@ const ProjectSchema = new Schema<IProject>(
       type: SubtitleMetaSchema,
       required: false,
     },
+    compositionProvenance: {
+      type: CompositionProvenanceSchema,
+      required: false,
+    },
   },
   {
     timestamps: true,
@@ -343,6 +425,10 @@ const ProjectSchema = new Schema<IProject>(
 );
 
 ProjectSchema.index({ userId: 1, updatedAt: -1 });
+ProjectSchema.index(
+  { userId: 1, "compositionProvenance.requestKey": 1 },
+  { unique: true, sparse: true }
+);
 
 export const ProjectModel: Model<IProject> =
   mongoose.models.Project || mongoose.model<IProject>("Project", ProjectSchema);

@@ -241,6 +241,7 @@ export interface Project {
   subtitles?: SubtitleSegment[];
   subtitleStyle?: SubtitleStyle;
   subtitleMeta?: SubtitleMetadata;
+  compositionProvenance?: ProjectCompositionProvenance;
 }
 
 export interface SpeechInterval {
@@ -722,12 +723,15 @@ export interface VideoStoryboard {
   scenes: StoryboardScene[];
   sourceMode: StoryboardSourceMode;
   model?: string;
-  compositionReady: false;
+  compositionReady: boolean;
   mediaReadinessSummary?: StoryboardMediaSummary;
   voiceoverSettings?: StoryboardVoiceoverSettings;
   voiceoverSummary?: StoryboardVoiceoverSummary;
   captionSettings?: StoryboardCaptionSettings;
   captionSummary?: StoryboardCaptionSummary;
+  lastComposedProjectId?: string;
+  lastComposedAt?: string;
+  lastCompositionFingerprint?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -740,4 +744,146 @@ export interface StoryboardDraftRecord {
   storyboard: VideoStoryboard;
   savedAt: string;
 }
+
+export type CompositionIssueSeverity = "error" | "warning" | "info";
+
+export interface CompositionIssue {
+  code: string;
+  severity: CompositionIssueSeverity;
+  message: string;
+  sceneId?: string;
+  sceneIndex?: number;
+  sceneTitle?: string;
+  assetId?: string;
+  remediation?: string;
+}
+
+export type CompositionShortVideoPolicy = "block" | "warn_use_available";
+export type CompositionAspectFitMode = "fit" | "fill" | "preserve";
+export type CompositionTargetResolution = "720p" | "1080p" | "4K";
+export type CompositionTargetFps = 24 | 30 | 60;
+export type CompositionT1PositionPreset = "top" | "upper_third" | "center";
+
+export interface StoryboardCompositionOptions {
+  projectTitle: string;
+  resolution: CompositionTargetResolution;
+  fps: CompositionTargetFps;
+  includeVoiceovers: boolean;
+  voiceoverGain: number;
+  muteOriginalVideoAudioWhenVoiceoverPresent: boolean;
+  originalVideoVolumeWithVoiceover: number;
+  includeSubtitles: boolean;
+  includeOnScreenText: boolean;
+  onScreenTextPosition: CompositionT1PositionPreset;
+  aspectFitMode: CompositionAspectFitMode;
+  shortVideoPolicy: CompositionShortVideoPolicy;
+  forceRecompose?: boolean;
+}
+
+export interface StoryboardCompositionReadiness {
+  ready: boolean;
+  storageReady: boolean;
+  canCompose: boolean;
+  blockingErrors: CompositionIssue[];
+  warnings: CompositionIssue[];
+  infoNotes: CompositionIssue[];
+  totalScenes: number;
+  visualReadyScenes: number;
+  voiceoverReadyScenes: number;
+  captionReadyScenes: number;
+  onScreenTextScenes: number;
+  exceedsSyncExportClipLimit: boolean;
+  estimatedV1ClipCount: number;
+  estimatedA1ClipCount: number;
+  estimatedT1ClipCount: number;
+  estimatedSubtitleCount: number;
+  estimatedDurationSec: number;
+  recommendedResolution: CompositionTargetResolution;
+}
+
+export interface StoryboardCompositionTrackItem {
+  clipId: string;
+  sceneId: string;
+  sceneTitle: string;
+  name: string;
+  kind: MediaKind;
+  startTime: number;
+  duration: number;
+  sourceAssetId?: string;
+}
+
+export interface StoryboardCompositionTrackSummary {
+  trackId: "track_v1" | "track_a1" | "track_t1";
+  trackName: string;
+  clipCount: number;
+  totalDurationSec: number;
+  items: StoryboardCompositionTrackItem[];
+}
+
+export interface ProjectCompositionSceneProvenance {
+  sceneId: string;
+  title: string;
+  startTime: number;
+  duration: number;
+  effect: EffectPreset;
+  transition: TransitionType;
+  cameraMotion: StoryboardCameraMotion;
+  mediaOrigin?: string;
+  hasVoiceover: boolean;
+  captionCount: number;
+}
+
+export interface ProjectCompositionProvenance {
+  origin: "ai_storyboard";
+  sourceStoryboardId: string;
+  sourceStoryboardTitle: string;
+  sourceMode: StoryboardSourceMode;
+  compositionFingerprint: string;
+  requestKey?: string;
+  composedAt: string;
+  composerVersion: "phase-5.5.5";
+  sceneCount: number;
+  optionsSnapshot: {
+    resolution: CompositionTargetResolution;
+    fps: CompositionTargetFps;
+    includeVoiceovers: boolean;
+    includeSubtitles: boolean;
+    includeOnScreenText: boolean;
+    aspectFitMode: CompositionAspectFitMode;
+  };
+  preservedRecommendations: ProjectCompositionSceneProvenance[];
+}
+
+export interface StoryboardCompositionPlan {
+  fingerprint: string;
+  projectTitle: string;
+  aspectRatio: AspectRatioOption;
+  resolution: CompositionTargetResolution;
+  fps: CompositionTargetFps;
+  totalDurationSec: number;
+  sceneCount: number;
+  tracks: StoryboardCompositionTrackSummary[];
+  subtitleCount: number;
+  subtitleLanguage?: string;
+  reusedAssetIds: string[];
+  droppedCaptionStyleFields: string[];
+  preservedSceneRecommendations: Array<{
+    sceneId: string;
+    sceneTitle: string;
+    effect: EffectPreset;
+    transition: TransitionType;
+    cameraMotion: StoryboardCameraMotion;
+  }>;
+  warnings: CompositionIssue[];
+}
+
+export interface StoryboardCompositionResult {
+  project: Project;
+  plan: StoryboardCompositionPlan;
+  readiness: StoryboardCompositionReadiness;
+  reusedExistingProject: boolean;
+  persistenceMode: "mongodb" | "local_session";
+  requestKey: string;
+}
+
 

@@ -346,9 +346,19 @@ export function ProjectsPage() {
                         </button>
                       )}
 
-                      <p className="mt-1 text-xs text-zinc-500 tabular-nums">
-                        {project.clips.length} clips · Modified {formatShortDate(project.updatedAt)}
-                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500 tabular-nums">
+                        <span>
+                          {project.clips.length} clips · Modified {formatShortDate(project.updatedAt)}
+                        </span>
+                        {project.compositionProvenance?.origin === "ai_storyboard" && (
+                          <span
+                            title={`Composed from "${project.compositionProvenance.sourceStoryboardTitle}" (${project.compositionProvenance.sceneCount} scenes)`}
+                            className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-violet-500/30 bg-violet-500/10 text-violet-300"
+                          >
+                            AI Composed
+                          </span>
+                        )}
+                      </div>
 
                       {health.hasMissingMedia && (
                         <button
@@ -471,13 +481,23 @@ export function ProjectsPage() {
                               <ProjectThumbnail project={project} mediaAssets={mediaAssets} />
                             </div>
                             <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => openInEditor(project.id)}
-                                className="font-medium text-white hover:text-violet-400 transition-colors text-left"
-                              >
-                                {project.name}
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openInEditor(project.id)}
+                                  className="font-medium text-white hover:text-violet-400 transition-colors text-left truncate"
+                                >
+                                  {project.name}
+                                </button>
+                                {project.compositionProvenance?.origin === "ai_storyboard" && (
+                                  <span
+                                    title={`Composed from "${project.compositionProvenance.sourceStoryboardTitle}" (${project.compositionProvenance.sceneCount} scenes)`}
+                                    className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-violet-500/30 bg-violet-500/10 text-violet-300 shrink-0"
+                                  >
+                                    AI Composed
+                                  </span>
+                                )}
+                              </div>
                               {health.hasMissingMedia ? (
                                 <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-amber-400">
                                   <AlertTriangle className="h-3 w-3 shrink-0" />

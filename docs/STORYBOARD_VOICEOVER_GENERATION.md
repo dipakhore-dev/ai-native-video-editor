@@ -2,7 +2,7 @@
 
 Phase 5.5.3 adds **free (`₹0`), offline-capable speech synthesis** for each scene in a `VideoStoryboard` using local engines running inside the Python FastAPI microservice (`video-processor/`), with synthesized audio normalized by **FFmpeg/FFprobe** and persisted directly inside browser **IndexedDB** (`sourceOrigin: "generated_voiceover"`).
 
-> **Honest Scope Boundary:** Phase 5.5.3 synthesizes, measures, previews, and persists scene voiceovers inside `StoryboardDraft` (`compositionReady: false` remains enforced). Automatic caption generation and cue editing are implemented in Phase 5.5.4 (`docs/STORYBOARD_CAPTION_GENERATION.md`), while automated multi-track FFmpeg storyboard MP4 composition is reserved for Phase 5.5.5.
+> **Honest Scope Boundary:** Phase 5.5.3 synthesizes, measures, previews, and persists scene voiceovers inside `StoryboardDraft`. Automatic caption generation is implemented in Phase 5.5.4 (`docs/STORYBOARD_CAPTION_GENERATION.md`), and **Phase 5.5.5** (`docs/STORYBOARD_TIMELINE_COMPOSITION.md`) maps ready scene voiceovers onto track `A1 Audio` with `speed = 1` (never double-scaling baked TTS speakingRate) and `min(voiceoverDuration, sceneDuration)` overlap protection.
 
 ---
 

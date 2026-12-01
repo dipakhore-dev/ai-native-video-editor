@@ -128,6 +128,40 @@ export const SubtitleMetaSchema = z.object({
   generatedAt: z.string().max(64).optional(),
 });
 
+export const CompositionSceneProvenanceSchema = z.object({
+  sceneId: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(1).max(140),
+  startTime: z.number().finite().min(0).max(86400),
+  duration: z.number().finite().min(0.1).max(3600),
+  effect: z.string().trim().min(1).max(40),
+  transition: z.string().trim().min(1).max(40),
+  cameraMotion: z.string().trim().min(1).max(40),
+  mediaOrigin: z.string().trim().max(40).optional(),
+  hasVoiceover: z.boolean().default(false),
+  captionCount: z.number().int().min(0).max(500).default(0),
+});
+
+export const CompositionProvenanceSchema = z.object({
+  origin: z.literal("ai_storyboard"),
+  sourceStoryboardId: z.string().trim().min(1).max(120),
+  sourceStoryboardTitle: z.string().trim().min(1).max(140),
+  sourceMode: z.enum(["prompt-to-video", "script-to-video"]),
+  compositionFingerprint: z.string().trim().min(1).max(120),
+  requestKey: z.string().trim().min(1).max(140).optional(),
+  composedAt: z.string().trim().min(1).max(64),
+  composerVersion: z.literal("phase-5.5.5"),
+  sceneCount: z.number().int().min(1).max(12),
+  optionsSnapshot: z.object({
+    resolution: z.enum(["720p", "1080p", "4K"]),
+    fps: z.union([z.literal(24), z.literal(30), z.literal(60)]),
+    includeVoiceovers: z.boolean(),
+    includeSubtitles: z.boolean(),
+    includeOnScreenText: z.boolean(),
+    aspectFitMode: z.enum(["fit", "fill", "preserve"]),
+  }),
+  preservedRecommendations: z.array(CompositionSceneProvenanceSchema).max(12),
+});
+
 export const CreateProjectSchema = z.object({
   name: z.string().trim().min(1, "Project name is required.").max(140),
   description: z.string().trim().max(500).optional().default(""),
@@ -139,7 +173,69 @@ export const CreateProjectSchema = z.object({
   subtitles: z.array(SubtitleSegmentSchema).optional(),
   subtitleStyle: SubtitleStyleSchema.optional(),
   subtitleMeta: SubtitleMetaSchema.optional(),
+  compositionProvenance: CompositionProvenanceSchema.optional(),
 });
+
+export const ComposeProjectSchema = z
+  .object({
+    serverDraftId: z.string().trim().max(64).optional(),
+    forceRecompose: z.boolean().optional().default(false),
+    name: z.string().trim().min(1, "Project name is required.").max(140),
+    description: z.string().trim().max(500).optional().default(""),
+    aspectRatio: z.enum(["16:9", "9:16", "1:1"]),
+    resolution: z.enum(["720p", "1080p", "4K"]),
+    fps: z.union([z.literal(24), z.literal(30), z.literal(60)]),
+    tracks: z.array(TimelineTrackSchema).min(1).max(8),
+    clips: z.array(TimelineClipSchema).min(1).max(60),
+    subtitles: z.array(SubtitleSegmentSchema).max(500).optional().default([]),
+    subtitleStyle: SubtitleStyleSchema.optional(),
+    subtitleMeta: SubtitleMetaSchema.optional(),
+    compositionProvenance: CompositionProvenanceSchema,
+  })
+  .superRefine((data, ctx) => {
+    const v1Clips = data.clips
+      .filter((c) => c.trackId === "track_v1" && (c.kind === "video" || c.kind === "image"))
+      .sort((a, b) => a.startTime - b.startTime);
+
+    if (v1Clips.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["clips"],
+        message: "Composed project must contain at least one V1 video or image clip.",
+      });
+    } else {
+      if (v1Clips[0].startTime > 0.05) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["clips"],
+          message: "First V1 clip must start at 0s without an empty leading gap.",
+        });
+      }
+      for (let i = 0; i < v1Clips.length - 1; i += 1) {
+        const curEnd = v1Clips[i].startTime + v1Clips[i].duration;
+        const gap = v1Clips[i + 1].startTime - curEnd;
+        if (Math.abs(gap) > 0.05) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["clips"],
+            message: `V1 clips must be sequential without gaps or overlaps (gap=${gap.toFixed(3)}s).`,
+          });
+          break;
+        }
+      }
+    }
+
+    for (let i = 0; i < data.clips.length; i += 1) {
+      const clip = data.clips[i];
+      if (/^blob:/i.test(clip.assetId) || (clip.sourceName && /^blob:/i.test(clip.sourceName))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["clips", i],
+          message: "Temporary blob URLs cannot be persisted in composed projects.",
+        });
+      }
+    }
+  });
 
 export const UpdateProjectSchema = z
   .object({

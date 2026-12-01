@@ -1,6 +1,6 @@
 # Storyboard Automatic Media Integration (Phase 5.5.2)
 
-Phase 5.5.2 connects **Phase 5.5.1** AI-generated storyboards with real, locally stored visual media—keeping costs at **₹0**, keeping raw media binaries out of MongoDB, and preserving clean separation before Phase 5.5.3 timeline/FFmpeg composition (`compositionReady` remains `false`).
+Phase 5.5.2 connects **Phase 5.5.1** AI-generated storyboards with real, locally stored visual media—keeping costs at **₹0**, keeping raw media binaries out of MongoDB, and preparing scene media before Phase 5.5.3 voiceovers, Phase 5.5.4 captions, and **Phase 5.5.5** timeline composition.
 
 ---
 
@@ -71,6 +71,6 @@ To enable free stock search:
 
 ---
 
-## Phase 5.5.3 Handoff Readiness
+## Next-Phase Handoff Readiness (Phase 5.5.5 Timeline Composition)
 
-Once every scene has a valid visual assignment and timing invariants pass (`computeStoryboardMediaSummary(...).isMediaReady === true`), the storyboard is marked **Media-Ready** and persists `mediaReadinessSummary` alongside `scene.mediaAssignment` (`sourceStartTime`, `aspectRatioHandling`, `mediaAssetId`, dimensions). `compositionReady` remains `false` until **Phase 5.5.3** introduces automatic timeline composition and MP4 rendering.
+Once every scene has a valid visual assignment and timing invariants pass (`computeStoryboardMediaSummary(...).isMediaReady === true`), the storyboard is marked **Media-Ready** and persists `mediaReadinessSummary` alongside `scene.mediaAssignment` (`sourceStartTime`, `aspectRatioHandling`, `mediaAssetId`, dimensions). `deriveStoryboardCompositionReady(...)` then unlocks **Phase 5.5.5** automatic multi-track `Project` composition (`docs/STORYBOARD_TIMELINE_COMPOSITION.md`), reusing IndexedDB media assets by ID with zero binary duplication.

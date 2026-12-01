@@ -1298,7 +1298,7 @@ export async function createUserStoryboardDraft(
     modelName: storyboard.model || configuredModel,
     storyboard: {
       ...storyboard,
-      compositionReady: false,
+      compositionReady: Boolean(storyboard.compositionReady),
       updatedAt: new Date().toISOString(),
     },
   });
@@ -1354,7 +1354,7 @@ export async function updateUserStoryboardDraft(
         status,
         storyboard: {
           ...storyboard,
-          compositionReady: false,
+          compositionReady: Boolean(storyboard.compositionReady),
           updatedAt: new Date().toISOString(),
         },
       },

@@ -3,6 +3,7 @@ import type {
   IntegrationStatusMap,
   MediaSourceOrigin,
   Project,
+  ProjectCompositionProvenance,
   RenderTimelinePayload,
   SubtitleMetadata,
   SubtitleSegment,
@@ -20,6 +21,7 @@ import type {
 import { AiEditPlanSchema, type AiEditPlan } from "../utils/aiOperations";
 import { clampClipRotation, sortAndDedupeKeyframes } from "../utils/keyframes";
 import { VideoStoryboardSchema } from "../utils/storyboard";
+import { sanitizeComposedProjectForPersistence } from "../utils/storyboardComposition";
 import { createDefaultTracks, ensureProjectTracks } from "../utils/timeline";
 
 export interface ApiResult<T> {
@@ -896,6 +898,7 @@ export interface ServerProjectDto {
   subtitles?: SubtitleSegment[];
   subtitleStyle?: SubtitleStyle;
   subtitleMeta?: SubtitleMetadata;
+  compositionProvenance?: ProjectCompositionProvenance;
   createdAt: string;
   updatedAt: string;
 }
@@ -942,6 +945,7 @@ export function mapServerProjectToStudioProject(dto: ServerProjectDto): Project 
     subtitles: dto.subtitles ?? [],
     subtitleStyle: dto.subtitleStyle,
     subtitleMeta: dto.subtitleMeta,
+    ...(dto.compositionProvenance ? { compositionProvenance: dto.compositionProvenance } : {}),
     createdAt: dto.createdAt || new Date().toISOString(),
     updatedAt: dto.updatedAt || new Date().toISOString(),
   };
@@ -1031,6 +1035,50 @@ export async function createServerProject(
       subtitles: cleanSubtitles,
       ...(project.subtitleStyle ? { subtitleStyle: project.subtitleStyle } : {}),
       ...(project.subtitleMeta ? { subtitleMeta: project.subtitleMeta } : {}),
+      ...(project.compositionProvenance
+        ? { compositionProvenance: project.compositionProvenance }
+        : {}),
+    }),
+  });
+}
+
+export async function composeServerProject(
+  project: Project,
+  options?: {
+    serverDraftId?: string;
+    forceRecompose?: boolean;
+    signal?: AbortSignal;
+  }
+): Promise<
+  ApiResult<{
+    status: string;
+    reused: boolean;
+    storageVerification: string;
+    project: ServerProjectDto;
+  }>
+> {
+  const sanitized = sanitizeComposedProjectForPersistence(project);
+  const cleanSubtitles = (sanitized.subtitles ?? [])
+    .map(sanitizeSubtitleForServer)
+    .filter((s): s is SubtitleSegment => s !== null);
+
+  return requestJson("/api/projects/compose", {
+    method: "POST",
+    ...(options?.signal ? { signal: options.signal } : {}),
+    body: JSON.stringify({
+      ...(options?.serverDraftId ? { serverDraftId: options.serverDraftId } : {}),
+      ...(options?.forceRecompose ? { forceRecompose: true } : {}),
+      name: sanitized.name,
+      description: sanitized.description || "",
+      aspectRatio: sanitized.aspectRatio,
+      resolution: sanitized.resolution,
+      fps: sanitized.fps,
+      tracks: sanitized.tracks,
+      clips: sanitized.clips.map(serializeClipForServer),
+      subtitles: cleanSubtitles,
+      ...(sanitized.subtitleStyle ? { subtitleStyle: sanitized.subtitleStyle } : {}),
+      ...(sanitized.subtitleMeta ? { subtitleMeta: sanitized.subtitleMeta } : {}),
+      compositionProvenance: sanitized.compositionProvenance,
     }),
   });
 }

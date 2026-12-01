@@ -134,6 +134,10 @@ interface StudioContextValue {
   renameProject: (id: string, name: string) => void;
   duplicateProject: (id: string) => Promise<Project | null>;
   deleteProject: (id: string) => void;
+  addComposedProject: (
+    project: Project,
+    options?: { openInEditor?: boolean; markServerSaved?: boolean }
+  ) => Project;
   mediaAssets: MediaAsset[];
   uploadingMedia: boolean;
   idbHydrating: boolean;
@@ -286,6 +290,16 @@ function cloneProject(project: Project): Project {
     subtitles: project.subtitles ? project.subtitles.map((s) => ({ ...s })) : [],
     subtitleStyle: project.subtitleStyle ? { ...project.subtitleStyle } : undefined,
     subtitleMeta: project.subtitleMeta ? { ...project.subtitleMeta } : undefined,
+    ...(project.compositionProvenance
+      ? {
+          compositionProvenance: {
+            ...project.compositionProvenance,
+            optionsSnapshot: { ...project.compositionProvenance.optionsSnapshot },
+            preservedRecommendations:
+              project.compositionProvenance.preservedRecommendations.map((r) => ({ ...r })),
+          },
+        }
+      : {}),
   };
 }
 
@@ -841,6 +855,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           id: `sub_${stamp}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
           clipId: s.clipId ? clipIdMap.get(s.clipId) ?? s.clipId : undefined,
         })),
+        ...(source.compositionProvenance
+          ? {
+              compositionProvenance: {
+                ...source.compositionProvenance,
+                optionsSnapshot: { ...source.compositionProvenance.optionsSnapshot },
+                preservedRecommendations:
+                  source.compositionProvenance.preservedRecommendations.map((r) => ({ ...r })),
+                requestKey: undefined,
+              },
+            }
+          : {}),
       };
 
       setProjects((prev) => {
@@ -868,6 +893,49 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       return copy;
     },
     [isAuthenticated, persistProjectsToLocalStorage]
+  );
+
+  const addComposedProject = useCallback(
+    (
+      project: Project,
+      options?: { openInEditor?: boolean; markServerSaved?: boolean }
+    ): Project => {
+      const assetsById = new Map(mediaAssetsRef.current.map((a) => [a.id, a]));
+      const reconciled = reconcileProjectWithMediaAssets(
+        project,
+        assetsById,
+        idbHydratedRef.current
+      );
+      const reqKey = reconciled.compositionProvenance?.requestKey;
+      setProjects((prev) => {
+        const filtered = prev.filter((p) => {
+          if (p.id === reconciled.id) return false;
+          if (reqKey && p.compositionProvenance?.requestKey === reqKey) return false;
+          return true;
+        });
+        const next = [reconciled, ...filtered];
+        persistProjectsToLocalStorage(next);
+        return next;
+      });
+      projectThumbnailCache.invalidateProject(reconciled.id);
+      setActiveProjectId(reconciled.id);
+      if (options?.markServerSaved) {
+        const savedAt = new Date().toISOString();
+        setMongoSaveStatus("saved");
+        setLastMongoSaveAt(savedAt);
+        setMongoSaveError(null);
+        setHasUnsavedChanges(false);
+        setLastSaveError(null);
+      } else if (!isAuthenticated) {
+        setHasUnsavedChanges(false);
+        setLastSaveError(null);
+      }
+      if (options?.openInEditor) {
+        setRoute("editor");
+      }
+      return reconciled;
+    },
+    [isAuthenticated, persistProjectsToLocalStorage, setActiveProjectId]
   );
 
   const cleanupOrphanedAssets = useCallback(
@@ -2532,6 +2600,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       renameProject,
       duplicateProject,
       deleteProject,
+      addComposedProject,
       mediaAssets,
       uploadingMedia,
       idbHydrating,
@@ -2616,6 +2685,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       renameProject,
       duplicateProject,
       deleteProject,
+      addComposedProject,
       mediaAssets,
       uploadingMedia,
       idbHydrating,

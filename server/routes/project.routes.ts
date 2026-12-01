@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  composeProjectController,
   createProjectController,
   deleteProjectController,
   duplicateProjectController,
@@ -10,8 +11,10 @@ import {
   updateProjectController,
 } from "../controllers/project.controller.ts";
 import { requireAuth } from "../middleware/auth.middleware.ts";
+import { createRateLimiter } from "../middleware/rateLimit.middleware.ts";
 import { validateBody, validateObjectId } from "../middleware/validate.middleware.ts";
 import {
+  ComposeProjectSchema,
   CreateProjectSchema,
   UpdateProjectSchema,
   UpdateSubtitlesSchema,
@@ -20,10 +23,23 @@ import {
 
 export const projectRouter = Router();
 
+const composeRateLimiter = createRateLimiter({
+  name: "project-compose",
+  windowMs: 60_000,
+  maxRequests: 30,
+  message: "Too many project composition requests. Please wait a moment and try again.",
+});
+
 projectRouter.use(requireAuth);
 
 projectRouter.get("/", listProjectsController);
 projectRouter.post("/", validateBody(CreateProjectSchema), createProjectController);
+projectRouter.post(
+  "/compose",
+  composeRateLimiter,
+  validateBody(ComposeProjectSchema),
+  composeProjectController
+);
 projectRouter.get("/:id", validateObjectId("id"), getProjectController);
 projectRouter.patch(
   "/:id",

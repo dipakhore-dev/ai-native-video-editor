@@ -334,9 +334,19 @@ export function DashboardPage() {
                         >
                           {project.name}
                         </button>
-                        <p className="mt-1 text-xs text-zinc-500 tabular-nums">
-                          {project.clips.length} clips · {project.fps} fps
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500 tabular-nums">
+                          <span>
+                            {project.clips.length} clips · {project.fps} fps
+                          </span>
+                          {project.compositionProvenance?.origin === "ai_storyboard" && (
+                            <span
+                              title={`Composed from "${project.compositionProvenance.sourceStoryboardTitle}" (${project.compositionProvenance.sceneCount} scenes)`}
+                              className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-violet-500/30 bg-violet-500/10 text-violet-300"
+                            >
+                              AI Composed
+                            </span>
+                          )}
+                        </div>
                         {health.hasMissingMedia && (
                           <button
                             type="button"

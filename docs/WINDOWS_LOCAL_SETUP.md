@@ -250,6 +250,18 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
 
 ---
 
+## Storyboard-to-Timeline Project Composition (Phase 5.5.5)
+
+- Once a storyboard's scenes have visual assignments ready, Phase 5.5.5 composes a real multi-track `Project` (`V1 Primary`, `A1 Audio`, `T1 Text`, and global `subtitles`) in **AI Video Generator** without extra Gemini calls, FFmpeg renders during composition, or IndexedDB blob copies.
+- Run the automated Phase 5.5.5 verification script in Windows PowerShell:
+  ```powershell
+  npx tsx scripts/verify_phase555.ts
+  ```
+- See `docs/STORYBOARD_TIMELINE_COMPOSITION.md` for readiness validation rules, short-video handling, provenance storage, and local FFmpeg MP4 export limits (`<= 8` clips per track, `<= 24` total clips, `<= 300s`).
+
+
+---
+
 
 ## Deploying to Production (Linux / Docker / Reverse Proxy)
 

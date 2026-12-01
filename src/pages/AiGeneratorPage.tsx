@@ -14,11 +14,13 @@ import {
 } from "lucide-react";
 import { StudioShell } from "../components/layout/StudioShell";
 import { IntegrationNotice } from "../components/common/IntegrationNotice";
+import { CompositionResultDialog } from "../components/generator/CompositionResultDialog";
 import { StoryboardReviewPanel } from "../components/generator/StoryboardReviewPanel";
 import { useStudio } from "../context/StudioContext";
 import {
   cancelCaptionJob,
   cancelTtsJob,
+  composeServerProject,
   createServerStoryboardDraft,
   deleteServerStoryboardDraft,
   fetchCaptionsStatus,
@@ -29,6 +31,7 @@ import {
   generateAudioCaptions,
   generateTtsVoiceover,
   importStockMediaApi,
+  mapServerProjectToStudioProject,
   updateServerStoryboardDraft,
   type ServerStoryboardDraftDto,
   type StockSearchItemDto,
@@ -41,6 +44,8 @@ import type {
   MediaAsset,
   StoryboardCaptionPreference,
   StoryboardCaptionSegment,
+  StoryboardCompositionOptions,
+  StoryboardCompositionResult,
   StoryboardDraftRecord,
   StoryboardGenerationStatus,
   StoryboardLanguage,
@@ -93,6 +98,11 @@ import {
   pickDefaultVoiceForLanguage,
   resolveEffectiveSceneVoiceParams,
 } from "../utils/storyboardVoiceover";
+import { deriveStoryboardCompositionReady } from "../utils/compositionValidation";
+import {
+  composeStoryboardToProject,
+  CompositionValidationError,
+} from "../utils/storyboardComposition";
 
 export function AiGeneratorPage() {
   const {
@@ -100,6 +110,9 @@ export function AiGeneratorPage() {
     sessionUser,
     integrations,
     navigate,
+    projects,
+    setActiveProjectId,
+    addComposedProject,
     mediaAssets,
     idbHydrating,
     importMediaFileWithMetadata,
@@ -187,8 +200,17 @@ export function AiGeneratorPage() {
     statusMessage: null,
   });
 
+  const [composing, setComposing] = useState(false);
+  const [compositionStatusMessage, setCompositionStatusMessage] = useState<string | null>(null);
+  const [compositionError, setCompositionError] = useState<string | null>(null);
+  const [compositionResult, setCompositionResult] = useState<StoryboardCompositionResult | null>(
+    null
+  );
+
   const abortControllerRef = useRef<AbortController | null>(null);
   const mediaPrepAbortRef = useRef<AbortController | null>(null);
+  const composeAbortRef = useRef<AbortController | null>(null);
+  const composeInFlightRef = useRef(false);
   const activeVoiceoverJobsRef = useRef<
     Map<string, { controller: AbortController; clientJobId: string }>
   >(new Map());
@@ -213,6 +235,7 @@ export function AiGeneratorPage() {
     return () => {
       abortControllerRef.current?.abort();
       mediaPrepAbortRef.current?.abort();
+      composeAbortRef.current?.abort();
       if (batchVoiceoverCancelRef.current) {
         batchVoiceoverCancelRef.current.cancelled = true;
       }
@@ -324,11 +347,22 @@ export function AiGeneratorPage() {
     void loadCaptionsCapabilities();
   }, [loadCaptionsCapabilities]);
 
+  // Keep derived compositionReady synced after IndexedDB hydration or asset relinking
+  useEffect(() => {
+    if (!storyboard) return;
+    const derived = deriveStoryboardCompositionReady(storyboard, mediaAssets, !idbHydrating);
+    if (storyboard.compositionReady !== derived) {
+      setStoryboard((prev) => (prev ? { ...prev, compositionReady: derived } : prev));
+    }
+  }, [idbHydrating, mediaAssets, storyboard]);
+
   // Keep isolated local draft synced whenever user edits an existing storyboard
   const handleStoryboardChange = useCallback(
     (next: VideoStoryboard) => {
+      const derivedReady = deriveStoryboardCompositionReady(next, mediaAssets, !idbHydrating);
       const withSummary: VideoStoryboard = {
         ...next,
+        compositionReady: derivedReady,
         mediaReadinessSummary: computeStoryboardMediaSummary(next, mediaAssets, !idbHydrating),
         voiceoverSummary: computeStoryboardVoiceoverSummary(
           next,
@@ -346,6 +380,7 @@ export function AiGeneratorPage() {
       setStoryboard(withSummary);
       setSaveStatusMessage(null);
       setSaveError(null);
+      setCompositionError(null);
       const record: StoryboardDraftRecord = {
         id: withSummary.id,
         ...(activeServerDraftId ? { serverDraftId: activeServerDraftId } : {}),
@@ -1765,6 +1800,7 @@ export function AiGeneratorPage() {
     );
     const updatedStoryboard: VideoStoryboard = {
       ...storyboard,
+      compositionReady: deriveStoryboardCompositionReady(storyboard, mediaAssets, !idbHydrating),
       mediaReadinessSummary: summary,
       voiceoverSummary: voSummary,
       captionSummary: capSummary,
@@ -1842,6 +1878,9 @@ export function AiGeneratorPage() {
     setGenerationStatus("ready");
     setErrorBanner(null);
     setSaveError(null);
+    setCompositionStatusMessage(null);
+    setCompositionError(null);
+    setCompositionResult(null);
     setMediaPrepStatusMessage(
       summary.missingOrInvalidCount > 0
         ? `${summary.missingOrInvalidCount} scene(s) in "${draft.title}" reference missing IndexedDB media on this browser — use Re-link File or Replace.`
@@ -1873,6 +1912,7 @@ export function AiGeneratorPage() {
 
   const handleClearActiveDraft = () => {
     setActiveAudioSceneId(null);
+    composeAbortRef.current?.abort();
     if (batchVoiceoverCancelRef.current) {
       batchVoiceoverCancelRef.current.cancelled = true;
     }
@@ -1903,8 +1943,174 @@ export function AiGeneratorPage() {
     setGenerationStatus("idle");
     setSaveStatusMessage(null);
     setSaveError(null);
+    setCompositionStatusMessage(null);
+    setCompositionError(null);
+    setCompositionResult(null);
     clearLocalStoryboardDraft(draftScopeKey);
   };
+
+  const handleCancelCompose = useCallback(() => {
+    composeAbortRef.current?.abort();
+  }, []);
+
+  const handleOpenLastComposedProject = useCallback(
+    (projectId: string) => {
+      setActiveProjectId(projectId);
+      navigate("editor");
+    },
+    [navigate, setActiveProjectId]
+  );
+
+  const handleComposeStoryboard = useCallback(
+    async (
+      options: StoryboardCompositionOptions,
+      openInEditorImmediately: boolean
+    ) => {
+      const current = storyboardRef.current;
+      if (!current || composeInFlightRef.current) return;
+
+      composeInFlightRef.current = true;
+      setComposing(true);
+      setCompositionError(null);
+      setCompositionStatusMessage(null);
+
+      const controller = new AbortController();
+      composeAbortRef.current = controller;
+
+      try {
+        const composed = composeStoryboardToProject({
+          storyboard: current,
+          mediaAssets,
+          options,
+          isStorageReady: !idbHydrating,
+        });
+
+        let savedProject = composed.project;
+        let reused = false;
+        let persistenceMode: "mongodb" | "local_session" = "local_session";
+
+        if (isAuthenticated) {
+          const res = await composeServerProject(composed.project, {
+            serverDraftId: activeServerDraftId || undefined,
+            forceRecompose: Boolean(options.forceRecompose),
+            signal: controller.signal,
+          });
+
+          if (res.cancelled || res.status === 499) {
+            setCompositionError(
+              "Composition request cancelled. Check Projects if the server already completed saving before the cancel signal."
+            );
+            return;
+          }
+
+          if (!res.ok || !res.data?.project) {
+            setCompositionError(
+              res.error || "Could not persist composed project to MongoDB."
+            );
+            return;
+          }
+
+          const mapped = mapServerProjectToStudioProject(res.data.project);
+          savedProject = addComposedProject(mapped, {
+            openInEditor: openInEditorImmediately,
+            markServerSaved: true,
+          });
+          reused = Boolean(res.data.reused);
+          persistenceMode = "mongodb";
+        } else {
+          const existingLocal = !options.forceRecompose
+            ? projects.find(
+                (p) => p.compositionProvenance?.requestKey === composed.requestKey
+              )
+            : undefined;
+
+          if (existingLocal) {
+            savedProject = addComposedProject(existingLocal, {
+              openInEditor: openInEditorImmediately,
+              markServerSaved: false,
+            });
+            reused = true;
+          } else {
+            savedProject = addComposedProject(composed.project, {
+              openInEditor: openInEditorImmediately,
+              markServerSaved: false,
+            });
+          }
+          persistenceMode = "local_session";
+        }
+
+        const nextStoryboard: VideoStoryboard = {
+          ...current,
+          compositionReady: true,
+          lastComposedProjectId: savedProject.id,
+          lastComposedAt:
+            savedProject.compositionProvenance?.composedAt || new Date().toISOString(),
+          lastCompositionFingerprint: composed.plan.fingerprint,
+          updatedAt: new Date().toISOString(),
+        };
+        storyboardRef.current = nextStoryboard;
+        setStoryboard(nextStoryboard);
+        saveLocalStoryboardDraft(
+          {
+            id: nextStoryboard.id,
+            ...(activeServerDraftId ? { serverDraftId: activeServerDraftId } : {}),
+            title: nextStoryboard.title,
+            status: validateStoryboardInvariants(nextStoryboard).valid ? "validated" : "draft",
+            storyboard: nextStoryboard,
+            savedAt: nextStoryboard.updatedAt,
+          },
+          draftScopeKey
+        );
+
+        setCompositionStatusMessage(
+          reused
+            ? `Opened existing composed project "${savedProject.name}".`
+            : `Composed editable project "${savedProject.name}" with ${savedProject.clips.length} clips.`
+        );
+
+        if (!openInEditorImmediately) {
+          setCompositionResult({
+            project: savedProject,
+            plan: composed.plan,
+            readiness: composed.readiness,
+            reusedExistingProject: reused,
+            persistenceMode,
+            requestKey: composed.requestKey,
+          });
+        }
+      } catch (err) {
+        if (err instanceof CompositionValidationError) {
+          setCompositionError(err.message);
+        } else {
+          setCompositionError(
+            err instanceof Error
+              ? err.message
+              : "Unexpected error while composing timeline project."
+          );
+        }
+      } finally {
+        composeInFlightRef.current = false;
+        setComposing(false);
+        if (composeAbortRef.current === controller) {
+          composeAbortRef.current = null;
+        }
+      }
+    },
+    [
+      activeServerDraftId,
+      addComposedProject,
+      draftScopeKey,
+      idbHydrating,
+      isAuthenticated,
+      mediaAssets,
+      projects,
+    ]
+  );
+
+  const lastComposedProject = useMemo(() => {
+    if (!storyboard?.lastComposedProjectId) return null;
+    return projects.find((p) => p.id === storyboard.lastComposedProjectId) ?? null;
+  }, [projects, storyboard?.lastComposedProjectId]);
 
   return (
     <StudioShell>
@@ -2456,6 +2662,13 @@ export function AiGeneratorPage() {
                 }
                 onCancelCaptionBatch={handleCancelCaptionBatch}
                 onClearAllCaptions={handleClearAllCaptions}
+                composing={composing}
+                compositionStatusMessage={compositionStatusMessage}
+                compositionError={compositionError}
+                lastComposedProject={lastComposedProject}
+                onComposeStoryboard={handleComposeStoryboard}
+                onCancelCompose={handleCancelCompose}
+                onOpenLastComposedProject={handleOpenLastComposedProject}
               />
             ) : (
               generationStatus !== "generating" && (
@@ -2571,6 +2784,20 @@ export function AiGeneratorPage() {
           </div>
         </div>
       </div>
+
+      <CompositionResultDialog
+        result={compositionResult}
+        onClose={() => setCompositionResult(null)}
+        onOpenEditor={(projectId) => {
+          setCompositionResult(null);
+          setActiveProjectId(projectId);
+          navigate("editor");
+        }}
+        onViewProjects={() => {
+          setCompositionResult(null);
+          navigate("projects");
+        }}
+      />
     </StudioShell>
   );
 }

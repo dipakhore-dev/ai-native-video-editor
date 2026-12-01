@@ -10,10 +10,10 @@ When `MONGODB_URI` is not configured (such as in the AI Studio preview sandbox),
 - `server/config/database.ts` — Mongoose connection lifecycle (`connectDatabase`, `isDatabaseConnected`, `getDatabaseStatus`).
 - `server/models/`
   - `User.ts` — Accounts, hashed passwords (`select: false`), workspace defaults.
-  - `Project.ts` — Owner-scoped (`userId`) video projects with embedded `tracks` and `clips` (including `textStyle` overlays).
+  - `Project.ts` — Owner-scoped (`userId`) video projects with embedded `tracks`, `clips` (including `textStyle` overlays), `subtitles`, and optional `compositionProvenance` (sparse unique index on `{ userId, "compositionProvenance.requestKey" }`).
   - `MediaAsset.ts` — Owner-scoped (`userId`) media metadata records (`name`, `kind`, `mimeType`, `sizeBytes`, `duration`, `width`, `height`, `storageProvider`, `storageKey`, plus `tags`, `description`, `sourceOrigin`, and optional stock attribution metadata `providerName`, `providerAssetId`, `sourceUrl`, `creatorName`, `attributionUrl`, `licenseInfo`).
   - `AiEditRequest.ts` — Audit trail of natural-language prompts, timeline snapshots, Zod-validated Gemini edit plans, and `proposed`/`applied`/`discarded` status.
-  - `StoryboardDraft.ts` — Lightweight, owner-scoped (`userId`) AI Script & Storyboard drafts storing editable scene breakdowns (including `mediaAssignment`, `mediaReadinessSummary`, `voiceover`, `voiceoverSettings`, `captionSettings`, `captionSummary`, and `scenes[].captions` without binary payloads or `blob:` URLs), narration, captions, and settings JSON separately from timeline `Project` records.
+  - `StoryboardDraft.ts` — Lightweight, owner-scoped (`userId`) AI Script & Storyboard drafts storing editable scene breakdowns (including `mediaAssignment`, `mediaReadinessSummary`, `voiceover`, `voiceoverSettings`, `captionSettings`, `captionSummary`, `captions`, derived `compositionReady`, and `lastComposed*` links without binary payloads or `blob:` URLs), narration, captions, and settings JSON separately from timeline `Project` records.
   - `ExportJob.ts` — Owner-scoped export job specifications and render status tracking.
 - `server/validators/` — Zod schemas validating request bodies for auth, projects/timelines, media metadata, AI edit requests, TTS, captions, and export jobs.
 - `server/middleware/`
@@ -34,6 +34,7 @@ When `MONGODB_URI` is not configured (such as in the AI Studio preview sandbox),
 ### Projects & Timeline Persistence (Owner-Scoped)
 - `GET /api/projects` — List projects belonging to authenticated user.
 - `POST /api/projects` — Create new project.
+- `POST /api/projects/compose` — Deterministically persist an AI-storyboard-composed `Project` with `compositionProvenance`, optional `serverDraftId` ownership check, gapless `track_v1` validation, rate limiting, and `requestKey` idempotency (`requireAuth`).
 - `GET /api/projects/:id` — Fetch single project owned by user.
 - `PATCH /api/projects/:id` — Update project settings.
 - `PUT /api/projects/:id/timeline` — Save full timeline (`aspectRatio`, `tracks`, `clips`).
