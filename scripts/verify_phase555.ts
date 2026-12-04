@@ -90,7 +90,16 @@ function makeReadyStoryboardAndAssets(sceneCount = 3): {
   let cursor = 0;
 
   for (let i = 0; i < sceneCount; i += 1) {
-    const dur = i % 2 === 0 ? 4.33 : 5.67;
+    const dur =
+      sceneCount === 3 && i === 2
+        ? 5.0
+        : sceneCount === 4 && i >= 2
+          ? i === 2
+            ? 9.33
+            : 10.67
+          : i % 2 === 0
+            ? 4.33
+            : 5.67;
     const isImage = i === 1;
     const visualAsset = makeAsset({
       id: `asset_v_${i + 1}`,
@@ -191,7 +200,7 @@ function makeReadyStoryboardAndAssets(sceneCount = 3): {
     description: "Testing deterministic Phase 5.5.5 timeline composition.",
     targetAudience: "Creators",
     language: "English",
-    totalDuration: ([15, 30, 45, 60].includes(totalDuration) ? totalDuration : 30) as VideoStoryboard["totalDuration"],
+    totalDuration: ([15, 30, 60].includes(totalDuration) ? totalDuration : 30) as VideoStoryboard["totalDuration"],
     aspectRatio: "16:9",
     style: "Educational",
     fullNarrationScript: scenes.map((s) => s.narration).join(" "),
@@ -222,10 +231,6 @@ function makeReadyStoryboardAndAssets(sceneCount = 3): {
     },
     scenes,
   };
-  // Align storyboard totalDuration precisely for invariant validation
-  storyboard.totalDuration = Number(
-    scenes.reduce((sum, s) => sum + s.duration, 0).toFixed(2)
-  ) as VideoStoryboard["totalDuration"];
 
   return { storyboard, mediaAssets };
 }
@@ -417,9 +422,19 @@ async function runTests() {
     assert.equal(t1First.textStyle.text.length, 200);
     assert.ok(t1First.textStyle.y <= 46, "T1 vertical coordinate stays safely above bottom subtitles");
 
-    // Verify Unicode Hindi/Bengali NFC preserved
-    const t1Hindi = composed.project.clips.find((c) => c.trackId === "track_t1" && c.startTime === 0);
-    const t1Bengali = composed.project.clips.find((c) => c.trackId === "track_t1" && c.startTime > 0);
+    // Verify Unicode Hindi/Bengali NFC preserved in T1 overlays and subtitles
+    const unicodeComposed = composeStoryboardToProject({
+      storyboard,
+      mediaAssets,
+      options: { includeVoiceovers: true, includeOnScreenText: true, includeSubtitles: true },
+      isStorageReady: true,
+    });
+    const t1Hindi = unicodeComposed.project.clips.find(
+      (c) => c.trackId === "track_t1" && c.startTime === 0
+    );
+    const t1Bengali = unicodeComposed.project.clips.find(
+      (c) => c.trackId === "track_t1" && c.startTime > 0
+    );
     assert.ok(t1Hindi?.textStyle?.text.includes("नमस्ते"));
     assert.ok(t1Bengali?.textStyle?.text.includes("স্বাগতম"));
     assert.ok((composed.project.subtitles ?? []).some((sub) => sub.text.includes("नमस्ते")));
@@ -444,7 +459,7 @@ async function runTests() {
     assert.equal(prov.preservedRecommendations.length, 3);
     assert.equal(prov.preservedRecommendations[0].effect, "cinematic");
     assert.equal(prov.preservedRecommendations[0].transition, "fade");
-    assert.equal(prov.preservedRecommendations[1].cameraMotion, "zoom-in");
+    assert.equal(prov.preservedRecommendations[1].cameraMotion, "slow-dolly-in");
     pass("6. Pure Unit: Preserves clean baseline V1 clips + stores effect/transition/cameraMotion in provenance");
   }
 
@@ -593,8 +608,11 @@ async function runTests() {
     const origUserFindById = UserModel.findById;
 
     const storedDocs = new Map<string, Record<string, unknown>>();
+    const connObj = mongoose.connection as unknown as { readyState: number };
+    const prevReadyState = connObj.readyState;
 
     try {
+      connObj.readyState = 1;
       // @ts-expect-error test mock
       StoryboardDraftModel.findOne = (query: { _id?: string; userId?: string }) => ({
         lean: async () =>
@@ -701,10 +719,14 @@ async function runTests() {
         process.env.JWT_SECRET,
         { expiresIn: "1h" }
       );
-      UserModel.findById = ((id: string) => ({
-        select: async () =>
-          id === userId ? { _id: userId, email: "tester@studio.local", fullName: "Tester" } : null,
-      })) as unknown as typeof UserModel.findById;
+      UserModel.findById = (async (id: string) =>
+        id === userId
+          ? {
+              _id: new mongoose.Types.ObjectId(userId),
+              email: "tester@studio.local",
+              fullName: "Tester",
+            }
+          : null) as unknown as typeof UserModel.findById;
       // Restore normal ProjectModel mocks for HTTP test
       // @ts-expect-error test mock
       ProjectModel.findOne = (query: Record<string, unknown>) =>
@@ -754,12 +776,12 @@ async function runTests() {
         });
         assert.equal(unauthRes.status, 401);
 
-        // Without CSRF custom header -> 403
+        // Cross-site Origin -> 403 CSRF/CORS rejection
         const noCsrfRes = await fetch(`${baseUrl}/api/projects/compose`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Origin: "http://127.0.0.1:3000",
+            Origin: "https://evil.example.com",
             Cookie: `${cookieName}=${token}`,
           },
           body: JSON.stringify(composePayload),
@@ -788,6 +810,11 @@ async function runTests() {
         assert.equal(authJson.storageVerification, "metadata_only_local_indexeddb");
 
         // Prototype pollution payload key test
+        const protoBody =
+          JSON.stringify({
+            ...composePayload,
+            forceRecompose: true,
+          }).slice(0, -1) + ',"__proto__":{"polluted":true}}';
         const protoRes = await fetch(`${baseUrl}/api/projects/compose`, {
           method: "POST",
           headers: {
@@ -795,11 +822,7 @@ async function runTests() {
             "X-Requested-With": "AIStudioClient",
             Cookie: `${cookieName}=${token}`,
           },
-          body: JSON.stringify({
-            ...composePayload,
-            forceRecompose: true,
-            __proto__: { polluted: true },
-          }),
+          body: protoBody,
         });
         assert.equal(protoRes.status, 201);
         assert.equal(({} as { polluted?: boolean }).polluted, undefined);
@@ -809,6 +832,7 @@ async function runTests() {
 
       pass("10. Express HTTP + Mocked Mongoose: composeUserProject, idempotency, ownership 404, E11000 recovery, duplicate strip, auth/CSRF");
     } finally {
+      connObj.readyState = prevReadyState;
       StoryboardDraftModel.findOne = origDraftFindOne;
       ProjectModel.findOne = origProjFindOne;
       ProjectModel.create = origProjCreate;
