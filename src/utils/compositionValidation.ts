@@ -8,6 +8,14 @@ import type {
   VideoStoryboard,
 } from "../types/studio";
 import { validateStoryboardInvariants } from "./storyboard";
+import {
+  clampCompositionTransitionDuration,
+  normalizeWhitelistEffectPreset,
+  normalizeWhitelistTransitionType,
+  resolveEffectiveEffectMode,
+  resolveEffectiveTransitionMode,
+  resolveStoryboardEffectsAndTransitions,
+} from "./compositionEffectsTransitions";
 
 export const SYNC_MP4_MAX_CLIPS_PER_TRACK = 8;
 export const SYNC_MP4_MAX_TOTAL_CLIPS = 24;
@@ -81,6 +89,15 @@ export function buildDefaultCompositionOptions(
     onScreenTextPosition: overrides?.onScreenTextPosition ?? "top",
     aspectFitMode: overrides?.aspectFitMode ?? "fit",
     shortVideoPolicy: overrides?.shortVideoPolicy ?? "block",
+    effectMode: resolveEffectiveEffectMode(overrides?.effectMode),
+    globalEffectPreset: normalizeWhitelistEffectPreset(overrides?.globalEffectPreset).preset,
+    transitionMode: resolveEffectiveTransitionMode(overrides?.transitionMode),
+    globalTransitionType: normalizeWhitelistTransitionType(
+      overrides?.globalTransitionType ?? "dissolve"
+    ).type,
+    transitionDurationSec: clampCompositionTransitionDuration(overrides?.transitionDurationSec),
+    fadeInFirstScene: overrides?.fadeInFirstScene ?? true,
+    fadeOutLastScene: overrides?.fadeOutLastScene ?? true,
     forceRecompose: Boolean(overrides?.forceRecompose),
   };
 }
@@ -162,6 +179,7 @@ export function evaluateStoryboardCompositionReadiness(
   let estimatedT1ClipCount = 0;
   let estimatedSubtitleCount = 0;
   let totalDurationMs = 0;
+  const sceneDescriptors: Array<{ scene: StoryboardScene; effectiveDurationSec: number }> = [];
 
   for (let i = 0; i < storyboard.scenes.length; i += 1) {
     const scene = storyboard.scenes[i];
@@ -291,6 +309,10 @@ export function evaluateStoryboardCompositionReadiness(
       options
     );
     totalDurationMs += effectiveSceneDurMs;
+    sceneDescriptors.push({
+      scene,
+      effectiveDurationSec: fromMs(effectiveSceneDurMs),
+    });
 
     // Voiceover checks
     const vo = scene.voiceover;
@@ -489,6 +511,55 @@ export function evaluateStoryboardCompositionReadiness(
       severity: "info",
       message: "Project resolution is set to 4K for editing; synchronous local MP4 export renders at 1080p or 720p.",
     });
+  }
+
+  if (sceneDescriptors.length > 0) {
+    const resolvedFx = resolveStoryboardEffectsAndTransitions({
+      scenes: sceneDescriptors,
+      effectMode: options.effectMode,
+      globalEffectPreset: options.globalEffectPreset,
+      transitionMode: options.transitionMode,
+      globalTransitionType: options.globalTransitionType,
+      transitionDurationSec: options.transitionDurationSec,
+      fadeInFirstScene: options.fadeInFirstScene,
+      fadeOutLastScene: options.fadeOutLastScene,
+    });
+
+    for (let i = 0; i < resolvedFx.perScene.length; i += 1) {
+      const fx = resolvedFx.perScene[i];
+      if (fx.effectWarning) {
+        warnings.push({
+          code: "EFFECT_PRESET_FALLBACK",
+          severity: "warning",
+          sceneId: fx.sceneId,
+          sceneIndex: i,
+          sceneTitle: fx.sceneTitle,
+          message: fx.effectWarning,
+        });
+      }
+      if (fx.transitionWarning) {
+        warnings.push({
+          code: "TRANSITION_ADJUSTED",
+          severity: "warning",
+          sceneId: fx.sceneId,
+          sceneIndex: i,
+          sceneTitle: fx.sceneTitle,
+          message: fx.transitionWarning,
+        });
+      }
+    }
+
+    if (resolvedFx.totalSeamOverlapSec > 0) {
+      const estimatedExportDur = Math.max(
+        0.1,
+        estimatedDurationSec - resolvedFx.totalSeamOverlapSec
+      );
+      infoNotes.push({
+        code: "TRANSITION_OVERLAP_DURATION_NOTE",
+        severity: "info",
+        message: `Adjacent scene transitions overlap seams by ${resolvedFx.totalSeamOverlapSec.toFixed(2)}s during MP4 export (estimated rendered duration: ${estimatedExportDur.toFixed(1)}s).`,
+      });
+    }
   }
 
   const ready = blockingErrors.length === 0 && visualReadyScenes > 0;

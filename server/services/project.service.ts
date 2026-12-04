@@ -241,6 +241,10 @@ export async function duplicateUserProject(
       ...(clip.sourceSizeBytes !== undefined ? { sourceSizeBytes: clip.sourceSizeBytes } : {}),
       ...(clip.sourceMimeType !== undefined ? { sourceMimeType: clip.sourceMimeType } : {}),
       ...(clip.textStyle ? { textStyle: { ...clip.textStyle } } : {}),
+      ...(clip.sceneId !== undefined ? { sceneId: clip.sceneId } : {}),
+      ...(clip.effectOrigin !== undefined ? { effectOrigin: clip.effectOrigin } : {}),
+      ...(clip.transitionInOrigin !== undefined ? { transitionInOrigin: clip.transitionInOrigin } : {}),
+      ...(clip.transitionOutOrigin !== undefined ? { transitionOutOrigin: clip.transitionOutOrigin } : {}),
     };
   });
 

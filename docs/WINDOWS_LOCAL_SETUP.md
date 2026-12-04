@@ -259,6 +259,17 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
   ```
 - See `docs/STORYBOARD_TIMELINE_COMPOSITION.md` for readiness validation rules, short-video handling, provenance storage, and local FFmpeg MP4 export limits (`<= 8` clips per track, `<= 24` total clips, `<= 300s`).
 
+---
+
+## Automatic Effects & Transitions on Composed Timelines (Phase 5.5.6)
+
+- By default (`effectMode="ai_recommended"`, `transitionMode="ai_recommended"`), composing a storyboard applies whitelist-normalized visual color presets (`cinematic`, `bw`, `vintage`, `warm`, `cool`, `vivid`) and adjacent scene transitions (`fade`, `dissolve`, `wipeleft`, `wiperight`, `slideleft`, `slideright`, `zoomin`) directly onto `V1 Primary` clips—fully editable and undoable in the Editor Inspector with one-click **Restore AI**.
+- Still-image Ken Burns motion (`cameraMotion`) remains off until Phase 5.5.7, and FFmpeg automatically shifts `A1`, `T1`, and subtitle timestamps during `xfade` exports so scenes never bleed across overlapping transitions.
+- Run the automated Phase 5.5.6 verification suite in Windows PowerShell:
+  ```powershell
+  npx tsx scripts/verify_phase556.ts
+  ```
+- See `docs/AUTOMATIC_EFFECTS_AND_TRANSITIONS.md` for full normalization rules, composition modes, and FFmpeg sync behavior.
 
 ---
 

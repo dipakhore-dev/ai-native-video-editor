@@ -195,6 +195,10 @@ export interface TimelineClip {
   sourceMimeType?: string;
   needsRelink?: boolean;
   textStyle?: TextOverlayStyle;
+  sceneId?: string;
+  effectOrigin?: "ai_storyboard" | "manual";
+  transitionInOrigin?: "ai_storyboard" | "manual";
+  transitionOutOrigin?: "ai_storyboard" | "manual";
 }
 
 export type AspectRatioOption = "16:9" | "9:16" | "1:1";
@@ -763,6 +767,8 @@ export type CompositionAspectFitMode = "fit" | "fill" | "preserve";
 export type CompositionTargetResolution = "720p" | "1080p" | "4K";
 export type CompositionTargetFps = 24 | 30 | 60;
 export type CompositionT1PositionPreset = "top" | "upper_third" | "center";
+export type CompositionEffectMode = "ai_recommended" | "neutral" | "global_preset";
+export type CompositionTransitionMode = "ai_recommended" | "direct_cuts" | "global_transition";
 
 export interface StoryboardCompositionOptions {
   projectTitle: string;
@@ -777,6 +783,13 @@ export interface StoryboardCompositionOptions {
   onScreenTextPosition: CompositionT1PositionPreset;
   aspectFitMode: CompositionAspectFitMode;
   shortVideoPolicy: CompositionShortVideoPolicy;
+  effectMode?: CompositionEffectMode;
+  globalEffectPreset?: EffectPreset;
+  transitionMode?: CompositionTransitionMode;
+  globalTransitionType?: TransitionType;
+  transitionDurationSec?: number;
+  fadeInFirstScene?: boolean;
+  fadeOutLastScene?: boolean;
   forceRecompose?: boolean;
 }
 
@@ -810,6 +823,11 @@ export interface StoryboardCompositionTrackItem {
   startTime: number;
   duration: number;
   sourceAssetId?: string;
+  effectPreset?: EffectPreset;
+  transitionInType?: TransitionType;
+  transitionInDurationSec?: number;
+  transitionOutType?: TransitionType;
+  transitionOutDurationSec?: number;
 }
 
 export interface StoryboardCompositionTrackSummary {
@@ -828,6 +846,13 @@ export interface ProjectCompositionSceneProvenance {
   effect: EffectPreset;
   transition: TransitionType;
   cameraMotion: StoryboardCameraMotion;
+  appliedEffect?: EffectPreset;
+  appliedTransitionIn?: TransitionType;
+  appliedTransitionInDurationSec?: number;
+  appliedTransitionOut?: TransitionType;
+  appliedTransitionOutDurationSec?: number;
+  effectWarning?: string;
+  transitionWarning?: string;
   mediaOrigin?: string;
   hasVoiceover: boolean;
   captionCount: number;
@@ -841,7 +866,7 @@ export interface ProjectCompositionProvenance {
   compositionFingerprint: string;
   requestKey?: string;
   composedAt: string;
-  composerVersion: "phase-5.5.5";
+  composerVersion: "phase-5.5.5" | "phase-5.5.6";
   sceneCount: number;
   optionsSnapshot: {
     resolution: CompositionTargetResolution;
@@ -850,8 +875,30 @@ export interface ProjectCompositionProvenance {
     includeSubtitles: boolean;
     includeOnScreenText: boolean;
     aspectFitMode: CompositionAspectFitMode;
+    effectMode?: CompositionEffectMode;
+    globalEffectPreset?: EffectPreset;
+    transitionMode?: CompositionTransitionMode;
+    globalTransitionType?: TransitionType;
+    transitionDurationSec?: number;
+    fadeInFirstScene?: boolean;
+    fadeOutLastScene?: boolean;
   };
   preservedRecommendations: ProjectCompositionSceneProvenance[];
+}
+
+export interface StoryboardAppliedSceneStylePlan {
+  sceneId: string;
+  sceneTitle: string;
+  recommendedEffect: string;
+  appliedEffect: EffectPreset;
+  recommendedTransition: string;
+  appliedTransitionIn: TransitionType;
+  appliedTransitionInDurationSec: number;
+  appliedTransitionOut: TransitionType;
+  appliedTransitionOutDurationSec: number;
+  effectAdjusted: boolean;
+  transitionAdjusted: boolean;
+  warnings: string[];
 }
 
 export interface StoryboardCompositionPlan {
@@ -861,12 +908,24 @@ export interface StoryboardCompositionPlan {
   resolution: CompositionTargetResolution;
   fps: CompositionTargetFps;
   totalDurationSec: number;
+  estimatedFfmpegOutputDurationSec: number;
   sceneCount: number;
   tracks: StoryboardCompositionTrackSummary[];
   subtitleCount: number;
   subtitleLanguage?: string;
   reusedAssetIds: string[];
   droppedCaptionStyleFields: string[];
+  effectMode: CompositionEffectMode;
+  transitionMode: CompositionTransitionMode;
+  transitionDurationSec: number;
+  appliedSceneEffectsTransitions: StoryboardAppliedSceneStylePlan[];
+  compositionSummary: {
+    effectsAppliedCount: number;
+    neutralEffectsCount: number;
+    transitionsAppliedCount: number;
+    directCutsCount: number;
+    warningsCount: number;
+  };
   preservedSceneRecommendations: Array<{
     sceneId: string;
     sceneTitle: string;

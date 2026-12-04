@@ -2459,6 +2459,47 @@ def validate_timeline_export_spec(
     )
 
 
+def _build_v1_xfade_time_map(
+    v1_prepared_clips: Sequence[dict],
+    est_overlaps: Sequence[float],
+) -> tuple[list[dict[str, float]], bool]:
+    v1_time_map: list[dict[str, float]] = []
+    raw_cursor = 0.0
+    cum_overlap = 0.0
+    has_shift = any(ov > 0.05 for ov in est_overlaps)
+    for idx, v1_item in enumerate(v1_prepared_clips):
+        seg_d = float(v1_item["seg_dur"])
+        v1_time_map.append({
+            "raw_start": raw_cursor,
+            "raw_end": raw_cursor + seg_d,
+            "cum_overlap": cum_overlap,
+        })
+        raw_cursor += seg_d
+        if idx < len(est_overlaps) and est_overlaps[idx] > 0.05:
+            cum_overlap += float(est_overlaps[idx])
+    return v1_time_map, has_shift
+
+
+def _map_point_for_xfade(
+    t_raw: float,
+    v1_time_map: Sequence[dict[str, float]],
+    *,
+    prefer_next_at_boundary: bool = True,
+) -> float:
+    if not v1_time_map or t_raw <= 0.0:
+        return max(0.0, t_raw)
+    eps = 1e-4
+    for entry in v1_time_map:
+        if prefer_next_at_boundary:
+            if t_raw < entry["raw_end"] - eps:
+                return max(0.0, t_raw - entry["cum_overlap"])
+        else:
+            if t_raw <= entry["raw_end"] + eps:
+                return max(0.0, t_raw - entry["cum_overlap"])
+    last_entry = v1_time_map[-1]
+    return max(0.0, t_raw - last_entry["cum_overlap"])
+
+
 def export_timeline_mp4(
     uploaded_files: Sequence[Path],
     output_path: Path,
@@ -2691,15 +2732,27 @@ def export_timeline_mp4(
         else:
             est_overlaps.append(0.0)
     expected_v1_dur = max(0.1, total_v1_duration - sum(est_overlaps))
+    v1_time_map, has_xfade_shift = _build_v1_xfade_time_map(v1_prepared_clips, est_overlaps)
 
     # Validate & prepare active V2 overlays upfront so they fuse cleanly into single visual pass
     v2_track_muted = "track_v2" in muted_tracks
     active_v2_overlays: list[dict] = []
     if not v2_track_muted:
         for idx, clip in enumerate(sorted_v2):
-            tl_start = max(0.0, float(clip.get("timelineStartSec", 0.0)))
+            raw_start = max(0.0, float(clip.get("timelineStartSec", 0.0)))
             tl_dur = max(0.1, float(clip.get("durationSec", 1.0)))
-            tl_end = min(expected_v1_dur, tl_start + tl_dur)
+            raw_end = raw_start + tl_dur
+            if has_xfade_shift:
+                if raw_start >= total_v1_duration - 0.02:
+                    continue
+                tl_start = _map_point_for_xfade(raw_start, v1_time_map, prefer_next_at_boundary=True)
+                tl_end = min(
+                    expected_v1_dur,
+                    _map_point_for_xfade(raw_end, v1_time_map, prefer_next_at_boundary=False),
+                )
+            else:
+                tl_start = raw_start
+                tl_end = min(expected_v1_dur, raw_end)
             v2_kf_map = _normalize_clip_keyframes(clip.get("keyframes"), tl_dur)
             base_op = float(clip.get("opacity", 1.0))
             if not _has_keyframe_or_default_above(v2_kf_map, "opacity", base_op, 0.005):
@@ -2793,14 +2846,50 @@ def export_timeline_mp4(
     t1_track_muted = "track_t1" in muted_tracks
     burn_subs = bool(timeline_spec.get("burnSubtitles"))
     if burn_subs:
-        subtitles = timeline_spec.get("subtitles")
-        if not isinstance(subtitles, list) or len(subtitles) == 0:
+        raw_subtitles = timeline_spec.get("subtitles")
+        if not isinstance(raw_subtitles, list) or len(raw_subtitles) == 0:
             raise VideoProcessingError(
                 "Subtitle burn-in is enabled, but there are no subtitle cues to burn.",
                 status_code=400,
             )
     else:
-        subtitles = []
+        raw_subtitles = []
+
+    if has_xfade_shift and raw_subtitles:
+        remapped_subs: list[dict] = []
+        for sub in raw_subtitles:
+            rs = max(0.0, float(sub.get("start", 0.0)))
+            re_val = max(rs, float(sub.get("end", rs)))
+            if rs >= total_v1_duration - 0.02:
+                continue
+            ms = _map_point_for_xfade(rs, v1_time_map, prefer_next_at_boundary=True)
+            me = min(
+                expected_v1_dur,
+                _map_point_for_xfade(re_val, v1_time_map, prefer_next_at_boundary=False),
+            )
+            if me - ms >= 0.05:
+                remapped_subs.append({
+                    **sub,
+                    "start": round(ms, 3),
+                    "end": round(me, 3),
+                    "_raw_start": rs,
+                    "_raw_end": re_val,
+                })
+        for s_idx in range(1, len(remapped_subs)):
+            prev_s = remapped_subs[s_idx - 1]
+            cur_s = remapped_subs[s_idx]
+            if (
+                prev_s["_raw_end"] <= cur_s["_raw_start"] + 0.02
+                and prev_s["end"] > cur_s["start"] - 0.005
+            ):
+                prev_s["end"] = round(max(prev_s["start"] + 0.05, cur_s["start"]), 3)
+        subtitles = [
+            {k: v for k, v in item.items() if not k.startswith("_raw_")}
+            for item in remapped_subs
+            if item["end"] - item["start"] >= 0.05
+        ]
+    else:
+        subtitles = raw_subtitles
 
     active_t1_overlays: list[dict] = []
     if not t1_track_muted:
@@ -2809,9 +2898,20 @@ def export_timeline_mp4(
             text_val = str(t_style.get("text") or clip.get("name") or "").strip()
             if not text_val:
                 continue
-            tl_start = max(0.0, float(clip.get("timelineStartSec", 0.0)))
+            raw_start = max(0.0, float(clip.get("timelineStartSec", 0.0)))
             tl_dur = max(0.1, float(clip.get("durationSec", 1.0)))
-            tl_end = min(expected_v1_dur, tl_start + tl_dur)
+            raw_end = raw_start + tl_dur
+            if has_xfade_shift:
+                if raw_start >= total_v1_duration - 0.02:
+                    continue
+                tl_start = _map_point_for_xfade(raw_start, v1_time_map, prefer_next_at_boundary=True)
+                tl_end = min(
+                    expected_v1_dur,
+                    _map_point_for_xfade(raw_end, v1_time_map, prefer_next_at_boundary=False),
+                )
+            else:
+                tl_start = raw_start
+                tl_end = min(expected_v1_dur, raw_end)
             if tl_start >= expected_v1_dur - 0.02 or tl_end - tl_start < 0.05:
                 continue
             opacity = float(clip.get("opacity", 1.0))
@@ -2821,6 +2921,8 @@ def export_timeline_mp4(
             active_t1_overlays.append({
                 "start": tl_start,
                 "end": tl_end,
+                "raw_start": raw_start,
+                "raw_end": raw_end,
                 "opacity": opacity,
                 "rotation": float(clip.get("rotation", 0.0) or 0.0),
                 "keyframes": t1_kf_map,
@@ -2828,6 +2930,15 @@ def export_timeline_mp4(
                 "transition_out": clip.get("transitionOut"),
                 "textStyle": {**t_style, "text": text_val},
             })
+        if has_xfade_shift and len(active_t1_overlays) > 1:
+            for t_idx in range(1, len(active_t1_overlays)):
+                prev_t = active_t1_overlays[t_idx - 1]
+                cur_t = active_t1_overlays[t_idx]
+                if (
+                    prev_t["raw_end"] <= cur_t["raw_start"] + 0.02
+                    and prev_t["end"] > cur_t["start"] - 0.005
+                ):
+                    prev_t["end"] = max(prev_t["start"] + 0.05, cur_t["start"])
 
     needs_ass_pass = burn_subs or len(active_t1_overlays) > 0
 
@@ -2877,7 +2988,13 @@ def export_timeline_mp4(
             if a1_track_muted or bool(clip.get("muted", False)):
                 continue
             vol = float(clip.get("volume", 1.0))
-            tl_start = max(0.0, float(clip.get("timelineStartSec", 0.0)))
+            raw_start = max(0.0, float(clip.get("timelineStartSec", 0.0)))
+            if has_xfade_shift:
+                if raw_start >= total_v1_duration - 0.02:
+                    continue
+                tl_start = _map_point_for_xfade(raw_start, v1_time_map, prefer_next_at_boundary=True)
+            else:
+                tl_start = raw_start
             if tl_start >= expected_v1_dur - 0.02:
                 continue
 
@@ -2909,6 +3026,8 @@ def export_timeline_mp4(
                 "src_in": src_in,
                 "src_out": effective_out,
                 "tl_start": tl_start,
+                "raw_start": raw_start,
+                "raw_end": raw_start + seg_rendered_dur,
                 "speed": a1_speed,
                 "volume": vol,
                 "keyframes": a1_kf_map,
@@ -2919,6 +3038,19 @@ def export_timeline_mp4(
                     clip.get("duckingAmount", 0.6) if clip.get("duckingAmount") is not None else 0.6
                 ),
             })
+
+        # Prevent sequential A1 voiceovers from overlapping when V1 xfade pulls later scenes earlier
+        if has_xfade_shift and len(active_a1_clips) > 1:
+            for a_idx in range(1, len(active_a1_clips)):
+                prev_a = active_a1_clips[a_idx - 1]
+                cur_a = active_a1_clips[a_idx]
+                if prev_a["raw_end"] <= cur_a["raw_start"] + 0.02:
+                    prev_mapped_end = prev_a["tl_start"] + (prev_a["src_out"] - prev_a["src_in"]) / prev_a["speed"]
+                    if prev_mapped_end > cur_a["tl_start"] - 0.005:
+                        allowed_dur = cur_a["tl_start"] - prev_a["tl_start"]
+                        if allowed_dur >= 0.15:
+                            prev_a["src_out"] = prev_a["src_in"] + allowed_dur * prev_a["speed"]
+                            prev_a["fade_out"] = max(prev_a["fade_out"], min(0.12, allowed_dur * 0.25))
 
         v1_has_any_audible = any(
             bool(item["src_meta"].get("has_audio"))
@@ -3012,9 +3144,29 @@ def export_timeline_mp4(
                 and any(c["ducking_enabled"] for c in active_a1_clips)
                 and v1_has_any_audible
             )
+            raw_speech_intervals = timeline_spec.get("speechIntervals")
+            if has_xfade_shift and isinstance(raw_speech_intervals, list):
+                mapped_speech: list[dict] = []
+                for iv in raw_speech_intervals:
+                    if not isinstance(iv, dict):
+                        continue
+                    rs = max(0.0, float(iv.get("start", 0.0)))
+                    re_val = max(rs, float(iv.get("end", rs)))
+                    if rs >= total_v1_duration - 0.02:
+                        continue
+                    ms = _map_point_for_xfade(rs, v1_time_map, prefer_next_at_boundary=True)
+                    me = min(
+                        expected_v1_dur,
+                        _map_point_for_xfade(re_val, v1_time_map, prefer_next_at_boundary=False),
+                    )
+                    if me - ms >= 0.05:
+                        mapped_speech.append({"start": ms, "end": me})
+            else:
+                mapped_speech = raw_speech_intervals
+
             speech_intervals = _merge_speech_intervals(
-                timeline_spec.get("speechIntervals"),
-                timeline_spec.get("subtitles"),
+                mapped_speech,
+                subtitles,
             )
 
             audio_cmd = [ffmpeg_path, "-y", "-i", str(visual_target_path)]

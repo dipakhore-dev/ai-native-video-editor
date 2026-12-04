@@ -2,7 +2,7 @@
 
 Phase 5.5.5 converts a prepared **AI `VideoStoryboard`** (from Phases 5.5.1–5.5.4) into a real, fully editable multi-track **`Project`** sequence that opens inside **Timeline Editor** (`EditorPage`), persists across refreshes in browser storage and MongoDB (`POST /api/projects/compose`), and exports cleanly through the existing local FFmpeg MP4 pipeline—at **₹0 cost**, **zero Gemini calls**, **zero FFmpeg rendering during composition**, and **zero IndexedDB binary duplication**.
 
-> **Honest Scope Boundary:** Phase 5.5.5 deterministically assembles timeline tracks (`V1 Primary`, `A1 Audio`, `T1 Text`), timed subtitles, and provenance metadata while preserving storyboard `effect`, `transition`, and `cameraMotion` plans inside `Project.compositionProvenance.preservedRecommendations`. Auto-applying transitions/color presets and Ken Burns still-image zoom/pan keyframes arrive in **Phases 5.5.6–5.5.7**, and one-click Storyboard-to-MP4 export is reserved for **Phase 5.5.8**.
+> **Honest Scope Boundary:** Phase 5.5.5 deterministically assembles timeline tracks (`V1 Primary`, `A1 Audio`, `T1 Text`), timed subtitles, and provenance metadata (`effects: "none"` / `transitionIn/Out: "none"` when `effectMode: "neutral"` and `transitionMode: "direct_cuts"`). **Phase 5.5.6** (`docs/AUTOMATIC_EFFECTS_AND_TRANSITIONS.md`) upgrades the default composition mode (`ai_recommended`) to automatically apply validated storyboard effects and seam transitions with editor origin tracking and FFmpeg `xfade` audio/subtitle sync. Still-image Ken Burns zoom/pan keyframes arrive in **Phase 5.5.7**, and one-click Storyboard-to-MP4 export is reserved for **Phase 5.5.8**.
 
 ---
 

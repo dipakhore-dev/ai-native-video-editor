@@ -25,6 +25,7 @@ import type { MediaKind, Project, TimelineClip, TrackType } from "../../types/st
 import { computeEffectiveFadeDurations, sliceWaveformPeaksForClip } from "../../utils/audio";
 import {
   EFFECT_PRESETS,
+  TRANSITION_OPTIONS,
   hasCustomEffects,
   normalizeEffects,
   normalizeTransition,
@@ -245,6 +246,12 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
     effCustomized && clip.effects?.preset && clip.effects.preset !== "none"
       ? EFFECT_PRESETS.find((p) => p.value === clip.effects?.preset)?.label ?? "FX"
       : "FX";
+  const trBadgeLabel =
+    trIn && trIn.type !== "none"
+      ? TRANSITION_OPTIONS.find((t) => t.value === trIn.type)?.label ?? trIn.type
+      : trOut && trOut.type !== "none"
+        ? `Out: ${TRANSITION_OPTIONS.find((t) => t.value === trOut.type)?.label ?? trOut.type}`
+        : null;
 
   const colorClasses =
     clip.kind === "text"
@@ -376,6 +383,9 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
             <span className="text-amber-200">Duck</span>
           )}
           {effCustomized && widthPx > 88 && <span className="text-amber-300">{effPresetLabel}</span>}
+          {trBadgeLabel && widthPx > 124 && (
+            <span className="text-amber-200/90">{trBadgeLabel}</span>
+          )}
           {clip.kind !== "audio" && clip.opacity < 0.99 && widthPx > 96 && (
             <span className="text-zinc-300">{Math.round(clip.opacity * 100)}%</span>
           )}

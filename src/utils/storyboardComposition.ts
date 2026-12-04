@@ -15,6 +15,7 @@ import {
   computeStoryboardFingerprint,
   mapCaptionStyleToProjectSubtitleStyle,
 } from "./compositionPlan";
+import { resolveStoryboardEffectsAndTransitions } from "./compositionEffectsTransitions";
 import {
   buildDefaultCompositionOptions,
   evaluateStoryboardCompositionReadiness,
@@ -128,6 +129,42 @@ export function composeStoryboardToProject(
     readiness,
   });
 
+  const sceneEntries = storyboard.scenes.map((scene, idx) => {
+    const visualAssetId = scene.mediaAssignment?.mediaAssetId;
+    const visualAsset = visualAssetId ? assetsById.get(visualAssetId) : undefined;
+    if (!visualAsset || (visualAsset.kind !== "video" && visualAsset.kind !== "image")) {
+      throw new CompositionValidationError(
+        `Scene ${idx + 1} ("${scene.title}") is missing a valid video or image asset.`,
+        readiness
+      );
+    }
+    const { durationMs: effectiveSceneDurMs } = resolveEffectiveSceneDurationMs(
+      scene,
+      visualAsset,
+      options
+    );
+    return {
+      scene,
+      visualAsset,
+      effectiveSceneDurMs,
+      effectiveDurationSec: fromMs(effectiveSceneDurMs),
+    };
+  });
+
+  const resolvedFx = resolveStoryboardEffectsAndTransitions({
+    scenes: sceneEntries.map((entry) => ({
+      scene: entry.scene,
+      effectiveDurationSec: entry.effectiveDurationSec,
+    })),
+    effectMode: options.effectMode,
+    globalEffectPreset: options.globalEffectPreset,
+    transitionMode: options.transitionMode,
+    globalTransitionType: options.globalTransitionType,
+    transitionDurationSec: options.transitionDurationSec,
+    fadeInFirstScene: options.fadeInFirstScene,
+    fadeOutLastScene: options.fadeOutLastScene,
+  });
+
   const clips: TimelineClip[] = [];
   const subtitles: SubtitleSegment[] = [];
   let cursorMs = 0;
@@ -135,24 +172,10 @@ export function composeStoryboardToProject(
   const hasSubtitlesForProject = options.includeSubtitles && readiness.captionReadyScenes > 0;
   let subtitleLanguage: string | undefined;
 
-  for (let i = 0; i < storyboard.scenes.length; i += 1) {
-    const scene = storyboard.scenes[i];
-    const visualAssetId = scene.mediaAssignment?.mediaAssetId;
-    const visualAsset = visualAssetId ? assetsById.get(visualAssetId) : undefined;
-    if (!visualAsset || (visualAsset.kind !== "video" && visualAsset.kind !== "image")) {
-      throw new CompositionValidationError(
-        `Scene ${i + 1} ("${scene.title}") is missing a valid video or image asset.`,
-        readiness
-      );
-    }
-
-    const { durationMs: effectiveSceneDurMs } = resolveEffectiveSceneDurationMs(
-      scene,
-      visualAsset,
-      options
-    );
+  for (let i = 0; i < sceneEntries.length; i += 1) {
+    const { scene, visualAsset, effectiveSceneDurMs, effectiveDurationSec: durSec } = sceneEntries[i];
+    const sceneFx = resolvedFx.perScene[i];
     const startSec = fromMs(cursorMs);
-    const durSec = fromMs(effectiveSceneDurMs);
 
     const voAsset =
       options.includeVoiceovers &&
@@ -196,16 +219,14 @@ export function composeStoryboardToProject(
       speed: 1,
       opacity: 1,
       rotation: 0,
-      // Explicitly preserve clean baseline state (NO auto-applied effects, transitions, or Ken Burns)
-      effects: {
-        preset: "none",
-        brightness: 0,
-        contrast: 1,
-        saturation: 1,
-        blur: 0,
-      },
-      transitionIn: { type: "none", durationSec: 0.5 },
-      transitionOut: { type: "none", durationSec: 0.5 },
+      // Phase 5.5.6: Automatic effects & transitions (NO Ken Burns / still-image motion keyframes)
+      effects: sceneFx.effects,
+      transitionIn: sceneFx.transitionIn,
+      transitionOut: sceneFx.transitionOut,
+      sceneId: scene.id,
+      effectOrigin: "ai_storyboard",
+      transitionInOrigin: "ai_storyboard",
+      transitionOutOrigin: "ai_storyboard",
       ...(visualAsset.width && visualAsset.width > 0
         ? { sourceWidth: Math.round(visualAsset.width) }
         : {}),
@@ -254,6 +275,7 @@ export function composeStoryboardToProject(
         // TTS audio speed is already baked into generated WAV/MP3; keep 1.0x
         speed: 1,
         opacity: 1,
+        sceneId: scene.id,
         ...(voAsset.waveformPeaks ? { waveformPeaks: voAsset.waveformPeaks } : {}),
         objectUrl: voAsset.objectUrl || "",
         sourceName: voAsset.name,
@@ -282,6 +304,7 @@ export function composeStoryboardToProject(
         opacity: 1,
         objectUrl: "",
         needsRelink: false,
+        sceneId: scene.id,
         textStyle: {
           text: clippedText,
           fontSize: storyboard.aspectRatio === "9:16" ? 36 : 40,
@@ -330,6 +353,7 @@ export function composeStoryboardToProject(
     fingerprint,
     requestKey,
     composedAt: timestamp,
+    resolvedFx,
   });
 
   const project: Project = {

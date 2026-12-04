@@ -2,7 +2,7 @@
 
 Phase 5.5.4 adds **₹0 cost, offline-capable scene caption generation, interactive cue editing, style presets, synchronized preview, and `.srt` / `.vtt` subtitle export** for every `VideoStoryboard` scene.
 
-> **Honest Scope Boundary:** Phase 5.5.4 prepares, aligns, previews, persists, and exports captions (`.srt` / `.vtt`). **Phase 5.5.5** (`docs/STORYBOARD_TIMELINE_COMPOSITION.md`) maps scene cues into global editable `Project.subtitles` (`mapCaptionStyleToProjectSubtitleStyle`, surfacing any preset fields not yet supported by the Editor in `droppedCaptionStyleFields`). Effects, transitions, Ken Burns still-image animation, and one-click storyboard-to-MP4 export arrive in Phases 5.5.6–5.5.8.
+> **Honest Scope Boundary:** Phase 5.5.4 prepares, aligns, previews, persists, and exports captions (`.srt` / `.vtt`). **Phase 5.5.5** (`docs/STORYBOARD_TIMELINE_COMPOSITION.md`) maps scene cues into global editable `Project.subtitles` (`mapCaptionStyleToProjectSubtitleStyle`, surfacing any preset fields not yet supported by the Editor in `droppedCaptionStyleFields`). **Phase 5.5.6** (`docs/AUTOMATIC_EFFECTS_AND_TRANSITIONS.md`) automates effects/transitions while keeping subtitle cues aligned across FFmpeg `xfade` seam overlaps; Ken Burns still-image animation and one-click storyboard-to-MP4 export arrive in Phases 5.5.7–5.5.8.
 
 ---
 

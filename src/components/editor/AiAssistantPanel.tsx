@@ -34,6 +34,11 @@ import {
   normalizeTransition,
 } from "../../utils/effects";
 import {
+  buildBaselineEffectsForPreset,
+  normalizeWhitelistEffectPreset,
+  normalizeWhitelistTransitionType,
+} from "../../utils/compositionEffectsTransitions";
+import {
   DEFAULT_OVERLAY_TRANSFORM,
   OVERLAY_MODE_PRESETS,
   OVERLAY_POSITION_PRESETS,
@@ -1005,23 +1010,67 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
               {(selectedClip.kind === "video" || selectedClip.kind === "image") && (() => {
                 const eff = normalizeEffects(selectedClip.effects);
                 const customized = hasCustomEffects(eff);
+                const sceneRec = selectedClip.sceneId
+                  ? project.compositionProvenance?.preservedRecommendations?.find(
+                      (r) => r.sceneId === selectedClip.sceneId
+                    )
+                  : undefined;
+                const aiTargetPreset = sceneRec
+                  ? project.compositionProvenance?.optionsSnapshot?.effectMode === "neutral"
+                    ? "none"
+                    : project.compositionProvenance?.optionsSnapshot?.effectMode === "global_preset"
+                      ? normalizeWhitelistEffectPreset(
+                          project.compositionProvenance.optionsSnapshot.globalEffectPreset
+                        ).preset
+                      : normalizeWhitelistEffectPreset(sceneRec.effect).preset
+                  : null;
+
                 return (
                   <div className="space-y-3 pt-2 border-t border-zinc-800/80">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-zinc-300">
-                        Color &amp; Effects
-                      </span>
-                      {customized && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateClip(selectedClip.id, { effects: { ...DEFAULT_CLIP_EFFECTS } })
-                          }
-                          className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:text-white"
-                        >
-                          Reset
-                        </button>
-                      )}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-medium text-zinc-300">
+                          Color &amp; Effects
+                        </span>
+                        {selectedClip.effectOrigin && (
+                          <span
+                            className={`font-mono text-[10px] ${
+                              selectedClip.effectOrigin === "ai_storyboard"
+                                ? "text-violet-300"
+                                : "text-amber-300"
+                            }`}
+                          >
+                            {selectedClip.effectOrigin === "ai_storyboard" ? "AI" : "Manual"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {sceneRec && aiTargetPreset && selectedClip.effectOrigin === "manual" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateClip(selectedClip.id, {
+                                effects: buildBaselineEffectsForPreset(aiTargetPreset),
+                                effectOrigin: "ai_storyboard",
+                              })
+                            }
+                            className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
+                          >
+                            Restore AI
+                          </button>
+                        )}
+                        {customized && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateClip(selectedClip.id, { effects: { ...DEFAULT_CLIP_EFFECTS } })
+                            }
+                            className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:text-white"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-4 gap-1">
@@ -1174,11 +1223,100 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   Math.min(2.0, Number((selectedClip.duration * 0.45).toFixed(1)))
                 );
 
+                const sceneRec = selectedClip.sceneId
+                  ? project.compositionProvenance?.preservedRecommendations?.find(
+                      (r) => r.sceneId === selectedClip.sceneId
+                    )
+                  : undefined;
+                const trOriginLabel =
+                  selectedClip.transitionInOrigin === "manual" ||
+                  selectedClip.transitionOutOrigin === "manual"
+                    ? "Manual"
+                    : selectedClip.transitionInOrigin === "ai_storyboard" ||
+                        selectedClip.transitionOutOrigin === "ai_storyboard"
+                      ? "AI"
+                      : null;
+
+                const handleRestoreAiTransitions = () => {
+                  if (!sceneRec) return;
+                  const opts = project.compositionProvenance?.optionsSnapshot;
+                  const baseDur = opts?.transitionDurationSec ?? 0.5;
+                  const v1Sorted = project.clips
+                    .filter((c) => c.trackId === "track_v1" && c.kind !== "audio")
+                    .sort((a, b) => a.startTime - b.startTime);
+                  const pos = v1Sorted.findIndex((c) => c.id === selectedClip.id);
+                  const isFirst = pos === 0;
+                  const isLast = pos >= 0 && pos === v1Sorted.length - 1;
+
+                  let restoredIn = { type: "none" as typeof trIn.type, durationSec: baseDur };
+                  let restoredOut = { type: "none" as typeof trOut.type, durationSec: baseDur };
+
+                  if (opts?.transitionMode !== "direct_cuts") {
+                    if (isFirst) {
+                      if (opts?.fadeInFirstScene !== false) {
+                        restoredIn = normalizeTransition(
+                          { type: "fade", durationSec: baseDur },
+                          selectedClip.duration
+                        );
+                      }
+                    } else {
+                      const prevClip = pos > 0 ? v1Sorted[pos - 1] : null;
+                      const boundDur = prevClip
+                        ? Math.min(prevClip.duration, selectedClip.duration)
+                        : selectedClip.duration;
+                      const desired =
+                        opts?.transitionMode === "global_transition"
+                          ? normalizeWhitelistTransitionType(opts.globalTransitionType ?? "dissolve").type
+                          : normalizeWhitelistTransitionType(sceneRec.transition).type;
+                      restoredIn = normalizeTransition(
+                        { type: desired, durationSec: baseDur },
+                        boundDur
+                      );
+                    }
+
+                    if (isLast && opts?.fadeOutLastScene !== false) {
+                      restoredOut = normalizeTransition(
+                        { type: "fade", durationSec: baseDur },
+                        selectedClip.duration
+                      );
+                    }
+                  }
+
+                  updateClip(selectedClip.id, {
+                    transitionIn: restoredIn,
+                    transitionOut: restoredOut,
+                    transitionInOrigin: "ai_storyboard",
+                    transitionOutOrigin: "ai_storyboard",
+                  });
+                };
+
                 return (
                   <div className="space-y-3 pt-2 border-t border-zinc-800/80">
-                    <span className="block text-[11px] font-medium text-zinc-300">
-                      Transitions
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-medium text-zinc-300">
+                          Transitions
+                        </span>
+                        {trOriginLabel && (
+                          <span
+                            className={`font-mono text-[10px] ${
+                              trOriginLabel === "AI" ? "text-violet-300" : "text-amber-300"
+                            }`}
+                          >
+                            {trOriginLabel}
+                          </span>
+                        )}
+                      </div>
+                      {sceneRec && trOriginLabel === "Manual" && (
+                        <button
+                          type="button"
+                          onClick={handleRestoreAiTransitions}
+                          className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
+                        >
+                          Restore AI
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="block text-[11px] text-zinc-400">

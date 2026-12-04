@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import type {
   CompositionAspectFitMode,
+  CompositionEffectMode,
   CompositionShortVideoPolicy,
   CompositionT1PositionPreset,
   CompositionTargetFps,
   CompositionTargetResolution,
+  CompositionTransitionMode,
+  EffectPreset,
   StoryboardCompositionOptions,
+  TransitionType,
 } from "../../types/studio";
+import { EFFECT_PRESETS, TRANSITION_OPTIONS } from "../../utils/effects";
 
 interface CompositionOptionsModalProps {
   open: boolean;
@@ -33,6 +38,12 @@ export function CompositionOptionsModal({
   }, [open, options]);
 
   if (!open) return null;
+
+  const effectMode = draft.effectMode ?? "ai_recommended";
+  const transitionMode = draft.transitionMode ?? "ai_recommended";
+  const transitionDurationSec = draft.transitionDurationSec ?? 0.5;
+  const fadeInFirstScene = draft.fadeInFirstScene ?? true;
+  const fadeOutLastScene = draft.fadeOutLastScene ?? true;
 
   return (
     <div
@@ -145,6 +156,194 @@ export function CompositionOptionsModal({
                 <option value="preserve">Preserve Source</option>
               </select>
             </div>
+          </div>
+
+          {/* Automatic Effects & Transitions */}
+          <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-3.5 space-y-3">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+              <h3 className="text-xs font-semibold text-zinc-200">
+                Automatic Effects &amp; Transitions
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="comp-effect-mode"
+                  className="block font-medium text-zinc-300 mb-1"
+                >
+                  Visual Effect Mode
+                </label>
+                <select
+                  id="comp-effect-mode"
+                  value={effectMode}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      effectMode: e.target.value as CompositionEffectMode,
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                >
+                  <option value="ai_recommended">AI Storyboard Recommended</option>
+                  <option value="neutral">Neutral / Original Look</option>
+                  <option value="global_preset">Uniform Preset Across All Scenes</option>
+                </select>
+              </div>
+
+              {effectMode === "global_preset" ? (
+                <div>
+                  <label
+                    htmlFor="comp-global-effect"
+                    className="block font-medium text-zinc-300 mb-1"
+                  >
+                    Global Effect Preset
+                  </label>
+                  <select
+                    id="comp-global-effect"
+                    value={draft.globalEffectPreset ?? "none"}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        globalEffectPreset: e.target.value as EffectPreset,
+                      })
+                    }
+                    className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  >
+                    {EFFECT_PRESETS.map((preset) => (
+                      <option key={preset.value} value={preset.value}>
+                        {preset.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="flex items-end text-[11px] text-zinc-500 pb-1">
+                  {effectMode === "ai_recommended"
+                    ? "Maps each scene's AI preset directly to V1 clip color filters."
+                    : "Keeps all V1 clips neutral (Original) while saving AI suggestions in provenance."}
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="comp-transition-mode"
+                  className="block font-medium text-zinc-300 mb-1"
+                >
+                  Scene Transition Mode
+                </label>
+                <select
+                  id="comp-transition-mode"
+                  value={transitionMode}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      transitionMode: e.target.value as CompositionTransitionMode,
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                >
+                  <option value="ai_recommended">AI Storyboard Recommended</option>
+                  <option value="direct_cuts">Direct Cuts Only (No Fades/Xfades)</option>
+                  <option value="global_transition">Uniform Seam Transition</option>
+                </select>
+              </div>
+
+              {transitionMode === "global_transition" ? (
+                <div>
+                  <label
+                    htmlFor="comp-global-transition"
+                    className="block font-medium text-zinc-300 mb-1"
+                  >
+                    Global Seam Transition
+                  </label>
+                  <select
+                    id="comp-global-transition"
+                    value={draft.globalTransitionType ?? "dissolve"}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        globalTransitionType: e.target.value as TransitionType,
+                      })
+                    }
+                    className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  >
+                    {TRANSITION_OPTIONS.filter((t) => t.value !== "none").map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="flex items-end text-[11px] text-zinc-500 pb-1">
+                  {transitionMode === "ai_recommended"
+                    ? "Applies each scene's AI transition safely to V1 seams (clamped to fit short clips)."
+                    : "Applies crisp hard cuts across every scene boundary."}
+                </div>
+              )}
+            </div>
+
+            {transitionMode !== "direct_cuts" && (
+              <div className="pt-2.5 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor="comp-transition-dur" className="text-[11px] text-zinc-300">
+                      Default Transition Duration
+                    </label>
+                    <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                      {transitionDurationSec.toFixed(1)}s
+                    </span>
+                  </div>
+                  <input
+                    id="comp-transition-dur"
+                    type="range"
+                    min={0.2}
+                    max={2.0}
+                    step={0.1}
+                    value={transitionDurationSec}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        transitionDurationSec: Number(e.target.value),
+                      })
+                    }
+                    className="w-full accent-amber-400"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={fadeInFirstScene}
+                      onChange={(e) =>
+                        setDraft({ ...draft, fadeInFirstScene: e.target.checked })
+                      }
+                      className="accent-amber-400"
+                    />
+                    <span>Fade in first scene from black</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={fadeOutLastScene}
+                      onChange={(e) =>
+                        setDraft({ ...draft, fadeOutLastScene: e.target.checked })
+                      }
+                      className="accent-amber-400"
+                    />
+                    <span>Fade out last scene to black</span>
+                  </label>
+                </div>
+              </div>
+            )}
+
+            <p className="text-[11px] text-zinc-500 leading-relaxed">
+              Every applied effect and transition remains editable per clip inside the Editor
+              Inspector. Camera motion styles remain saved for future animation phases.
+            </p>
           </div>
 
           {/* Tracks & Audio Mixing */}

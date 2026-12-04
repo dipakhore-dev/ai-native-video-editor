@@ -79,6 +79,10 @@ export interface ITimelineClipSubdoc {
   sourceSizeBytes?: number;
   sourceMimeType?: string;
   textStyle?: ITextOverlayStyleSubdoc;
+  sceneId?: string;
+  effectOrigin?: "ai_storyboard" | "manual";
+  transitionInOrigin?: "ai_storyboard" | "manual";
+  transitionOutOrigin?: "ai_storyboard" | "manual";
 }
 
 export interface ISubtitleSegmentSubdoc {
@@ -112,6 +116,29 @@ export interface ICompositionSceneProvenanceSubdoc {
   effect: string;
   transition: string;
   cameraMotion: string;
+  appliedEffect?: "none" | "cinematic" | "bw" | "vintage" | "warm" | "cool" | "vivid";
+  appliedTransitionIn?:
+    | "none"
+    | "fade"
+    | "dissolve"
+    | "wipeleft"
+    | "wiperight"
+    | "slideleft"
+    | "slideright"
+    | "zoomin";
+  appliedTransitionInDurationSec?: number;
+  appliedTransitionOut?:
+    | "none"
+    | "fade"
+    | "dissolve"
+    | "wipeleft"
+    | "wiperight"
+    | "slideleft"
+    | "slideright"
+    | "zoomin";
+  appliedTransitionOutDurationSec?: number;
+  effectWarning?: string;
+  transitionWarning?: string;
   mediaOrigin?: string;
   hasVoiceover: boolean;
   captionCount: number;
@@ -125,7 +152,7 @@ export interface ICompositionProvenanceSubdoc {
   compositionFingerprint: string;
   requestKey?: string;
   composedAt: string;
-  composerVersion: "phase-5.5.5";
+  composerVersion: "phase-5.5.5" | "phase-5.5.6";
   sceneCount: number;
   optionsSnapshot: {
     resolution: "720p" | "1080p" | "4K";
@@ -134,6 +161,21 @@ export interface ICompositionProvenanceSubdoc {
     includeSubtitles: boolean;
     includeOnScreenText: boolean;
     aspectFitMode: "fit" | "fill" | "preserve";
+    effectMode?: "ai_recommended" | "neutral" | "global_preset";
+    globalEffectPreset?: "none" | "cinematic" | "bw" | "vintage" | "warm" | "cool" | "vivid";
+    transitionMode?: "ai_recommended" | "direct_cuts" | "global_transition";
+    globalTransitionType?:
+      | "none"
+      | "fade"
+      | "dissolve"
+      | "wipeleft"
+      | "wiperight"
+      | "slideleft"
+      | "slideright"
+      | "zoomin";
+    transitionDurationSec?: number;
+    fadeInFirstScene?: boolean;
+    fadeOutLastScene?: boolean;
   };
   preservedRecommendations: ICompositionSceneProvenanceSubdoc[];
 }
@@ -269,6 +311,10 @@ const TimelineClipSchema = new Schema<ITimelineClipSubdoc>(
     sourceSizeBytes: { type: Number },
     sourceMimeType: { type: String },
     textStyle: { type: TextOverlayStyleSchema, required: false },
+    sceneId: { type: String, required: false, maxlength: 80 },
+    effectOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
+    transitionInOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
+    transitionOutOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
   },
   { _id: false }
 );
@@ -314,6 +360,25 @@ const CompositionSceneProvenanceSchema = new Schema<ICompositionSceneProvenanceS
     effect: { type: String, required: true, maxlength: 40 },
     transition: { type: String, required: true, maxlength: 40 },
     cameraMotion: { type: String, required: true, maxlength: 40 },
+    appliedEffect: {
+      type: String,
+      enum: ["none", "cinematic", "bw", "vintage", "warm", "cool", "vivid"],
+      required: false,
+    },
+    appliedTransitionIn: {
+      type: String,
+      enum: ["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"],
+      required: false,
+    },
+    appliedTransitionInDurationSec: { type: Number, min: 0.2, max: 2, required: false },
+    appliedTransitionOut: {
+      type: String,
+      enum: ["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"],
+      required: false,
+    },
+    appliedTransitionOutDurationSec: { type: Number, min: 0.2, max: 2, required: false },
+    effectWarning: { type: String, maxlength: 240, required: false },
+    transitionWarning: { type: String, maxlength: 240, required: false },
     mediaOrigin: { type: String, maxlength: 40 },
     hasVoiceover: { type: Boolean, default: false },
     captionCount: { type: Number, default: 0, min: 0 },
@@ -330,7 +395,7 @@ const CompositionProvenanceSchema = new Schema<ICompositionProvenanceSubdoc>(
     compositionFingerprint: { type: String, required: true, maxlength: 120 },
     requestKey: { type: String, required: false, maxlength: 140 },
     composedAt: { type: String, required: true, maxlength: 64 },
-    composerVersion: { type: String, enum: ["phase-5.5.5"], required: true },
+    composerVersion: { type: String, enum: ["phase-5.5.5", "phase-5.5.6"], required: true },
     sceneCount: { type: Number, required: true, min: 1, max: 12 },
     optionsSnapshot: {
       resolution: { type: String, enum: ["720p", "1080p", "4K"], required: true },
@@ -339,6 +404,29 @@ const CompositionProvenanceSchema = new Schema<ICompositionProvenanceSubdoc>(
       includeSubtitles: { type: Boolean, required: true },
       includeOnScreenText: { type: Boolean, required: true },
       aspectFitMode: { type: String, enum: ["fit", "fill", "preserve"], required: true },
+      effectMode: {
+        type: String,
+        enum: ["ai_recommended", "neutral", "global_preset"],
+        required: false,
+      },
+      globalEffectPreset: {
+        type: String,
+        enum: ["none", "cinematic", "bw", "vintage", "warm", "cool", "vivid"],
+        required: false,
+      },
+      transitionMode: {
+        type: String,
+        enum: ["ai_recommended", "direct_cuts", "global_transition"],
+        required: false,
+      },
+      globalTransitionType: {
+        type: String,
+        enum: ["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"],
+        required: false,
+      },
+      transitionDurationSec: { type: Number, min: 0.2, max: 2, required: false },
+      fadeInFirstScene: { type: Boolean, required: false },
+      fadeOutLastScene: { type: Boolean, required: false },
     },
     preservedRecommendations: {
       type: [CompositionSceneProvenanceSchema],

@@ -84,9 +84,10 @@ Point the service root directory to `video-processor/` and deploy using `video-p
 
 ---
 
-## Storyboard-Composed Timeline Export Compatibility (Phase 5.5.5)
+## Storyboard-Composed Timeline Export Compatibility (Phases 5.5.5–5.5.6)
 
-- **Zero Rendering During Composition**: Phase 5.5.5 timeline composition runs deterministically in TypeScript without calling FastAPI/FFmpeg.
+- **Zero Rendering During Composition**: Timeline composition runs deterministically in TypeScript without calling FastAPI/FFmpeg.
+- **Automatic Effects, Seam Transitions & `xfade` Sync (Phase 5.5.6)**: When composed `V1` clips carry `xfade` seam transitions (`dissolve`, `wipeleft`, etc.), `export_timeline_mp4` (`_build_v1_xfade_time_map` + `_map_point_for_xfade`) shifts downstream `A1`, `T1`, `V2`, `subtitles`, and `speechIntervals` earlier by the cumulative seam overlap and caps sequential narration/caption ends cleanly at handoff seams so adjacent scenes never bleed audio or text across transitions.
 - **Synchronous MP4 Export Constraints**: Composed projects open inside the standard Editor and export cleanly through `POST /api/v1/export-mp4` (`ExportModal` + `buildStructuredTimelineSpec`) whenever each track has `<= 8` clips (`<= 24` clips total, `<= 300s`). Projects generated from 9–12 scenes surface an explicit `SYNC_EXPORT_CLIP_LIMIT` advisory warning during composition so users can consolidate clips before exporting.
 
 

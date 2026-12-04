@@ -3076,6 +3076,293 @@ class TestFfmpegAndWhisperServices(unittest.TestCase):
         self.assertGreater(out_2.stat().st_size, 1000)
         self.assertAlmostEqual(meta_2["duration_seconds"], 2.5, delta=0.35)
 
+    def test_phase556_composed_multi_scene_effects_transitions_and_xfade_sync(self) -> None:
+        # Scene 1 (0..3.0s): Red video with cinematic + intro fade (0.4s)
+        src_red = self.test_root / "scene1_red.mp4"
+        proc_r = subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0xDC2828:s=640x360:r=24:d=3.5",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(src_red),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc_r.returncode, 0, proc_r.stderr)
+
+        # Scene 2 (3.0..6.0s): Bright green image with B&W effect + dissolve (0.5s)
+        src_green_img = self.test_root / "scene2_green.png"
+        proc_g = subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0x18DC28:s=640x360:d=1",
+                "-vframes",
+                "1",
+                str(src_green_img),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc_g.returncode, 0, proc_g.stderr)
+
+        # Scene 3 (6.0..9.0s): Blue video with warm effect + wipeleft (0.5s) + outro fade (0.4s)
+        src_blue = self.test_root / "scene3_blue.mp4"
+        proc_b = subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0x2850DC:s=640x360:r=24:d=3.5",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(src_blue),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc_b.returncode, 0, proc_b.stderr)
+
+        # Sequential A1 voiceover WAVs: Scene 1 loud (0.35), Scene 2 near-silent (0.01), Scene 3 loud (0.35)
+        vo_1 = self._make_tone_audio("vo_s1.wav", duration=2.9, freq=440, amplitude=0.35)
+        vo_2 = self._make_tone_audio("vo_s2.wav", duration=2.8, freq=880, amplitude=0.01)
+        vo_3 = self._make_tone_audio("vo_s3.wav", duration=2.8, freq=660, amplitude=0.35)
+
+        out_mp4 = self.test_root / "phase556_composed_out.mp4"
+        spec = {
+            "schemaVersion": "1.0",
+            "format": "mp4",
+            "project": {
+                "name": "Phase 5.5.6 Composed Cut",
+                "aspectRatio": "16:9",
+                "resolution": "720p",
+                "fps": 24,
+            },
+            "tracks": [
+                {"id": "track_v1", "name": "V1 Primary", "type": "video", "muted": False, "locked": False},
+                {"id": "track_t1", "name": "T1 Text", "type": "text", "muted": False, "locked": False},
+                {"id": "track_a1", "name": "A1 Audio", "type": "audio", "muted": False, "locked": False},
+            ],
+            "clips": [
+                {
+                    "id": "v1_s1",
+                    "trackId": "track_v1",
+                    "kind": "video",
+                    "sourceName": "scene1_red.mp4",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 3.0,
+                    "durationSec": 3.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "effects": {"preset": "cinematic", "brightness": 0, "contrast": 1, "saturation": 1, "blur": 0},
+                    "transitionIn": {"type": "fade", "durationSec": 0.4},
+                    "transitionOut": {"type": "none", "durationSec": 0.5},
+                    "fileIndex": 0,
+                },
+                {
+                    "id": "v1_s2",
+                    "trackId": "track_v1",
+                    "kind": "image",
+                    "sourceName": "scene2_green.png",
+                    "timelineStartSec": 3.0,
+                    "timelineEndSec": 6.0,
+                    "durationSec": 3.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "effects": {"preset": "bw", "brightness": 0, "contrast": 1, "saturation": 1, "blur": 0},
+                    "transitionIn": {"type": "dissolve", "durationSec": 0.5},
+                    "transitionOut": {"type": "none", "durationSec": 0.5},
+                    "fileIndex": 1,
+                },
+                {
+                    "id": "v1_s3",
+                    "trackId": "track_v1",
+                    "kind": "video",
+                    "sourceName": "scene3_blue.mp4",
+                    "timelineStartSec": 6.0,
+                    "timelineEndSec": 9.0,
+                    "durationSec": 3.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "effects": {"preset": "warm", "brightness": 0, "contrast": 1, "saturation": 1, "blur": 0},
+                    "transitionIn": {"type": "wipeleft", "durationSec": 0.5},
+                    "transitionOut": {"type": "fade", "durationSec": 0.4},
+                    "fileIndex": 2,
+                },
+                {
+                    "id": "a1_s1",
+                    "trackId": "track_a1",
+                    "kind": "audio",
+                    "sourceName": "vo_s1.wav",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 2.9,
+                    "durationSec": 2.9,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.9,
+                    "speed": 1.0,
+                    "volume": 1.0,
+                    "muted": False,
+                    "fileIndex": 3,
+                },
+                {
+                    "id": "a1_s2",
+                    "trackId": "track_a1",
+                    "kind": "audio",
+                    "sourceName": "vo_s2.wav",
+                    "timelineStartSec": 3.0,
+                    "timelineEndSec": 5.8,
+                    "durationSec": 2.8,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.8,
+                    "speed": 1.0,
+                    "volume": 1.0,
+                    "muted": False,
+                    "fileIndex": 4,
+                },
+                {
+                    "id": "a1_s3",
+                    "trackId": "track_a1",
+                    "kind": "audio",
+                    "sourceName": "vo_s3.wav",
+                    "timelineStartSec": 6.0,
+                    "timelineEndSec": 8.8,
+                    "durationSec": 2.8,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.8,
+                    "speed": 1.0,
+                    "volume": 1.0,
+                    "muted": False,
+                    "fileIndex": 5,
+                },
+                {
+                    "id": "t1_s2",
+                    "trackId": "track_t1",
+                    "kind": "text",
+                    "sourceName": "text_overlay",
+                    "timelineStartSec": 3.0,
+                    "timelineEndSec": 6.0,
+                    "durationSec": 3.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "opacity": 1.0,
+                    "textStyle": {
+                        "text": "Scene Two Caption",
+                        "fontSize": 36,
+                        "color": "#FFFFFF",
+                        "backgroundColor": "#09090B",
+                        "backgroundOpacity": 0.65,
+                        "x": 50,
+                        "y": 24,
+                        "align": "center",
+                    },
+                },
+            ],
+            "subtitles": [
+                {"id": "sub_1", "start": 0.2, "end": 2.7, "text": "Opening scene narration"},
+                {"id": "sub_2", "start": 6.1, "end": 8.5, "text": "Closing scene narration"},
+            ],
+            "subtitleStyle": {
+                "enabled": True,
+                "fontSize": 26,
+                "color": "#FFFFFF",
+                "position": "bottom",
+                "backgroundColor": "#09090B",
+                "backgroundOpacity": 0.7,
+            },
+        }
+
+        meta = export_timeline_mp4(
+            [src_red, src_green_img, src_blue, vo_1, vo_2, vo_3],
+            out_mp4,
+            timeline_spec=spec,
+            export_profile="fast_preview",
+            encoding_mode="cpu",
+        )
+        self.assertTrue(out_mp4.exists())
+        # Raw 9.0s minus two 0.5s seam xfade overlaps = 8.0s rendered duration
+        self.assertAlmostEqual(meta["duration_seconds"], 8.0, delta=0.35)
+
+        # Verify Scene 1 (t=1.2s) remains chromatic red (cinematic), while Scene 2 (t=3.6s) is grayscale (bw)
+        def sample_center_rgb(ts: float) -> tuple[int, int, int]:
+            raw = subprocess.run(
+                [
+                    self.ffmpeg,
+                    "-y",
+                    "-ss",
+                    f"{ts:.2f}",
+                    "-i",
+                    str(out_mp4),
+                    "-vframes",
+                    "1",
+                    "-vf",
+                    "crop=16:16:600:500",
+                    "-pix_fmt",
+                    "rgb24",
+                    "-f",
+                    "rawvideo",
+                    "pipe:1",
+                ],
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(raw.returncode, 0)
+            data = raw.stdout
+            self.assertGreaterEqual(len(data), 3 * 16)
+            return data[0], data[1], data[2]
+
+        r1, g1, b1 = sample_center_rgb(1.2)
+        self.assertGreater(r1 - g1, 40, f"Expected red cinematic pixel in scene 1, got {(r1, g1, b1)}")
+
+        r2, g2, b2 = sample_center_rgb(3.6)
+        self.assertLessEqual(
+            max(abs(r2 - g2), abs(g2 - b2), abs(r2 - b2)),
+            8,
+            f"Expected grayscale B&W pixel in scene 2, got {(r2, g2, b2)}",
+        )
+
+        # Verify A1 sync after xfade shift:
+        # Scene 1 A1 (440Hz, amp 0.35) plays at 0.5..2.0s, gets capped at 2.5s (Scene 2 mapped start)
+        # Scene 2 window [2.75..4.5s] only has near-silent vo_2 (no bleed from Scene 1!)
+        # Scene 3 A1 shifted from raw 6.0s -> 5.0s, audible in [5.3..7.3s]
+        rms_s1 = self._measure_pcm_rms(out_mp4, 0.5, 1.5)
+        rms_s2 = self._measure_pcm_rms(out_mp4, 2.75, 1.6)
+        rms_s3 = self._measure_pcm_rms(out_mp4, 5.3, 1.8)
+        self.assertGreater(rms_s1, 0.10, f"Scene 1 A1 should be audible, rms={rms_s1}")
+        self.assertLess(rms_s2, 0.03, f"Scene 1 A1 must NOT bleed past xfade seam into Scene 2, rms={rms_s2}")
+        self.assertGreater(rms_s3, 0.10, f"Scene 3 A1 should shift to xfade-aligned start (5.0s), rms={rms_s3}")
+
 
 if __name__ == "__main__":
     unittest.main()

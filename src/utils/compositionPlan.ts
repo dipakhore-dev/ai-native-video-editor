@@ -2,6 +2,7 @@ import type {
   MediaAsset,
   ProjectCompositionProvenance,
   ProjectCompositionSceneProvenance,
+  StoryboardAppliedSceneStylePlan,
   StoryboardCaptionSettings,
   StoryboardCompositionOptions,
   StoryboardCompositionPlan,
@@ -11,6 +12,10 @@ import type {
   SubtitleStyle,
   VideoStoryboard,
 } from "../types/studio";
+import {
+  resolveStoryboardEffectsAndTransitions,
+  type ResolveStoryboardEffectsTransitionsResult,
+} from "./compositionEffectsTransitions";
 import {
   buildDefaultCompositionOptions,
   fromMs,
@@ -103,6 +108,13 @@ export function computeStoryboardFingerprint(
       onScreenTextPosition: options.onScreenTextPosition,
       aspectFitMode: options.aspectFitMode,
       shortVideoPolicy: options.shortVideoPolicy,
+      effectMode: options.effectMode,
+      globalEffectPreset: options.globalEffectPreset,
+      transitionMode: options.transitionMode,
+      globalTransitionType: options.globalTransitionType,
+      transitionDurationSec: options.transitionDurationSec,
+      fadeInFirstScene: options.fadeInFirstScene,
+      fadeOutLastScene: options.fadeOutLastScene,
     },
     captionStyle: storyboard.captionSettings?.style ?? null,
     captionsEnabled: storyboard.captionSettings?.enabled ?? false,
@@ -143,27 +155,58 @@ export function buildProjectCompositionProvenance(params: {
   fingerprint: string;
   requestKey?: string;
   composedAt: string;
+  resolvedFx?: ResolveStoryboardEffectsTransitionsResult;
 }): ProjectCompositionProvenance {
   const { storyboard, options, fingerprint, requestKey, composedAt } = params;
+  const resolvedFx =
+    params.resolvedFx ??
+    resolveStoryboardEffectsAndTransitions({
+      scenes: storyboard.scenes.map((scene) => ({
+        scene,
+        effectiveDurationSec: scene.duration,
+      })),
+      effectMode: options.effectMode,
+      globalEffectPreset: options.globalEffectPreset,
+      transitionMode: options.transitionMode,
+      globalTransitionType: options.globalTransitionType,
+      transitionDurationSec: options.transitionDurationSec,
+      fadeInFirstScene: options.fadeInFirstScene,
+      fadeOutLastScene: options.fadeOutLastScene,
+    });
+
   const preservedRecommendations: ProjectCompositionSceneProvenance[] = storyboard.scenes.map(
-    (scene) => ({
-      sceneId: scene.id,
-      title: scene.title,
-      startTime: Number(scene.startTime.toFixed(3)),
-      duration: Number(scene.duration.toFixed(3)),
-      effect: scene.effect,
-      transition: scene.transition,
-      cameraMotion: scene.cameraMotion,
-      ...(scene.mediaAssignment?.mediaSource
-        ? { mediaOrigin: scene.mediaAssignment.mediaSource }
-        : {}),
-      hasVoiceover: Boolean(
-        options.includeVoiceovers &&
-          scene.voiceover?.status === "ready" &&
-          scene.voiceover.mediaAssetId
-      ),
-      captionCount: options.includeSubtitles ? (scene.captions?.segments.length ?? 0) : 0,
-    })
+    (scene, idx) => {
+      const fx = resolvedFx.perScene[idx];
+      return {
+        sceneId: scene.id,
+        title: scene.title,
+        startTime: Number(scene.startTime.toFixed(3)),
+        duration: Number(scene.duration.toFixed(3)),
+        effect: scene.effect,
+        transition: scene.transition,
+        cameraMotion: scene.cameraMotion,
+        ...(fx
+          ? {
+              appliedEffect: fx.appliedEffect,
+              appliedTransitionIn: fx.transitionIn.type,
+              appliedTransitionInDurationSec: fx.transitionIn.durationSec,
+              appliedTransitionOut: fx.transitionOut.type,
+              appliedTransitionOutDurationSec: fx.transitionOut.durationSec,
+              ...(fx.effectWarning ? { effectWarning: fx.effectWarning } : {}),
+              ...(fx.transitionWarning ? { transitionWarning: fx.transitionWarning } : {}),
+            }
+          : {}),
+        ...(scene.mediaAssignment?.mediaSource
+          ? { mediaOrigin: scene.mediaAssignment.mediaSource }
+          : {}),
+        hasVoiceover: Boolean(
+          options.includeVoiceovers &&
+            scene.voiceover?.status === "ready" &&
+            scene.voiceover.mediaAssetId
+        ),
+        captionCount: options.includeSubtitles ? (scene.captions?.segments.length ?? 0) : 0,
+      };
+    }
   );
 
   return {
@@ -174,7 +217,7 @@ export function buildProjectCompositionProvenance(params: {
     compositionFingerprint: fingerprint,
     ...(requestKey ? { requestKey } : {}),
     composedAt,
-    composerVersion: "phase-5.5.5",
+    composerVersion: "phase-5.5.6",
     sceneCount: storyboard.scenes.length,
     optionsSnapshot: {
       resolution: options.resolution,
@@ -183,6 +226,13 @@ export function buildProjectCompositionProvenance(params: {
       includeSubtitles: options.includeSubtitles,
       includeOnScreenText: options.includeOnScreenText,
       aspectFitMode: options.aspectFitMode,
+      effectMode: resolvedFx.effectMode,
+      globalEffectPreset: resolvedFx.globalEffectPreset,
+      transitionMode: resolvedFx.transitionMode,
+      globalTransitionType: resolvedFx.globalTransitionType,
+      transitionDurationSec: resolvedFx.transitionDurationSec,
+      fadeInFirstScene: resolvedFx.fadeInFirstScene,
+      fadeOutLastScene: resolvedFx.fadeOutLastScene,
     },
     preservedRecommendations,
   };
@@ -199,6 +249,36 @@ export function buildStoryboardCompositionPlan(params: {
   const assetsById = new Map(mediaAssets.map((a) => [a.id, a]));
   const fingerprint = computeStoryboardFingerprint(storyboard, options);
 
+  const sceneEntries = storyboard.scenes.map((scene) => {
+    const visualAssetId = scene.mediaAssignment?.mediaAssetId;
+    const visualAsset = visualAssetId ? assetsById.get(visualAssetId) : undefined;
+    const { durationMs: effectiveSceneDurMs } = resolveEffectiveSceneDurationMs(
+      scene,
+      visualAsset,
+      options
+    );
+    return {
+      scene,
+      visualAsset,
+      effectiveSceneDurMs,
+      effectiveDurationSec: fromMs(effectiveSceneDurMs),
+    };
+  });
+
+  const resolvedFx = resolveStoryboardEffectsAndTransitions({
+    scenes: sceneEntries.map((entry) => ({
+      scene: entry.scene,
+      effectiveDurationSec: entry.effectiveDurationSec,
+    })),
+    effectMode: options.effectMode,
+    globalEffectPreset: options.globalEffectPreset,
+    transitionMode: options.transitionMode,
+    globalTransitionType: options.globalTransitionType,
+    transitionDurationSec: options.transitionDurationSec,
+    fadeInFirstScene: options.fadeInFirstScene,
+    fadeOutLastScene: options.fadeOutLastScene,
+  });
+
   const v1Items: StoryboardCompositionTrackItem[] = [];
   const a1Items: StoryboardCompositionTrackItem[] = [];
   const t1Items: StoryboardCompositionTrackItem[] = [];
@@ -208,17 +288,10 @@ export function buildStoryboardCompositionPlan(params: {
   let subtitleCount = 0;
   let subtitleLanguage: string | undefined;
 
-  for (let i = 0; i < storyboard.scenes.length; i += 1) {
-    const scene = storyboard.scenes[i];
-    const visualAssetId = scene.mediaAssignment?.mediaAssetId;
-    const visualAsset = visualAssetId ? assetsById.get(visualAssetId) : undefined;
-    const { durationMs: effectiveSceneDurMs } = resolveEffectiveSceneDurationMs(
-      scene,
-      visualAsset,
-      options
-    );
+  for (let i = 0; i < sceneEntries.length; i += 1) {
+    const { scene, visualAsset, effectiveSceneDurMs, effectiveDurationSec: durSec } = sceneEntries[i];
+    const sceneFx = resolvedFx.perScene[i];
     const startSec = fromMs(cursorMs);
-    const durSec = fromMs(effectiveSceneDurMs);
 
     if (visualAsset && (visualAsset.kind === "video" || visualAsset.kind === "image")) {
       reusedAssetsSet.add(visualAsset.id);
@@ -231,6 +304,15 @@ export function buildStoryboardCompositionPlan(params: {
         startTime: startSec,
         duration: durSec,
         sourceAssetId: visualAsset.id,
+        ...(sceneFx
+          ? {
+              effectPreset: sceneFx.appliedEffect,
+              transitionInType: sceneFx.transitionIn.type,
+              transitionInDurationSec: sceneFx.transitionIn.durationSec,
+              transitionOutType: sceneFx.transitionOut.type,
+              transitionOutDurationSec: sceneFx.transitionOut.durationSec,
+            }
+          : {}),
       });
     }
 
@@ -322,19 +404,50 @@ export function buildStoryboardCompositionPlan(params: {
     },
   ];
 
+  const totalDurationSec = fromMs(cursorMs);
+  const estimatedFfmpegOutputDurationSec =
+    v1Items.length > 0
+      ? Number(Math.max(0.1, totalDurationSec - resolvedFx.totalSeamOverlapSec).toFixed(3))
+      : 0;
+
+  const appliedSceneEffectsTransitions: StoryboardAppliedSceneStylePlan[] = resolvedFx.perScene.map(
+    (fx) => ({
+      sceneId: fx.sceneId,
+      sceneTitle: fx.sceneTitle,
+      recommendedEffect: fx.recommendedEffect,
+      appliedEffect: fx.appliedEffect,
+      recommendedTransition: fx.recommendedTransition,
+      appliedTransitionIn: fx.transitionIn.type,
+      appliedTransitionInDurationSec: fx.transitionIn.durationSec,
+      appliedTransitionOut: fx.transitionOut.type,
+      appliedTransitionOutDurationSec: fx.transitionOut.durationSec,
+      effectAdjusted: fx.effectAdjusted,
+      transitionAdjusted: fx.transitionAdjusted,
+      warnings: [fx.effectWarning, fx.transitionWarning].filter(
+        (w): w is string => Boolean(w)
+      ),
+    })
+  );
+
   return {
     fingerprint,
     projectTitle: options.projectTitle,
     aspectRatio: storyboard.aspectRatio,
     resolution: options.resolution,
     fps: options.fps,
-    totalDurationSec: fromMs(cursorMs),
+    totalDurationSec,
+    estimatedFfmpegOutputDurationSec,
     sceneCount: storyboard.scenes.length,
     tracks,
     subtitleCount,
     ...(subtitleLanguage ? { subtitleLanguage } : {}),
     reusedAssetIds: Array.from(reusedAssetsSet),
     droppedCaptionStyleFields: droppedFields,
+    effectMode: resolvedFx.effectMode,
+    transitionMode: resolvedFx.transitionMode,
+    transitionDurationSec: resolvedFx.transitionDurationSec,
+    appliedSceneEffectsTransitions,
+    compositionSummary: resolvedFx.summary,
     preservedSceneRecommendations: storyboard.scenes.map((scene) => ({
       sceneId: scene.id,
       sceneTitle: scene.title,

@@ -994,6 +994,10 @@ export function serializeClipForServer(clip: TimelineClip) {
     ...(clip.sourceSizeBytes !== undefined ? { sourceSizeBytes: clip.sourceSizeBytes } : {}),
     ...(clip.sourceMimeType ? { sourceMimeType: clip.sourceMimeType } : {}),
     ...(clip.textStyle ? { textStyle: clip.textStyle } : {}),
+    ...(clip.sceneId ? { sceneId: clip.sceneId } : {}),
+    ...(clip.effectOrigin ? { effectOrigin: clip.effectOrigin } : {}),
+    ...(clip.transitionInOrigin ? { transitionInOrigin: clip.transitionInOrigin } : {}),
+    ...(clip.transitionOutOrigin ? { transitionOutOrigin: clip.transitionOutOrigin } : {}),
   };
 }
 

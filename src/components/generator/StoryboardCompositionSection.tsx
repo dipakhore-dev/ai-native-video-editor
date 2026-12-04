@@ -114,7 +114,7 @@ export function StoryboardCompositionSection({
               <Layers className="h-4 w-4 text-violet-400 shrink-0" />
             )}
             <h3 className="text-xs font-semibold text-white">
-              Timeline Composition &amp; Project Generation (Phase 5.5.5)
+              Timeline Composition &amp; Project Generation
             </h3>
             <span
               className={`font-mono text-[11px] tabular-nums ${
@@ -127,8 +127,8 @@ export function StoryboardCompositionSection({
             </span>
           </div>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
-            Assemble a real multi-track Project (V1, A1, T1 &amp; Subtitles) referencing your
-            existing IndexedDB files cleanly — ₹0 cost, zero Gemini calls, zero blob copies.
+            Assemble a multi-track Project (V1, A1, T1, Subtitles, Effects &amp; Transitions)
+            referencing your IndexedDB media cleanly — ₹0 cost, zero Gemini calls, zero blob copies.
           </p>
         </div>
 
@@ -206,7 +206,18 @@ export function StoryboardCompositionSection({
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
         <span className="font-mono tabular-nums">
           Target: {effectiveOptions.resolution} · {effectiveOptions.fps}fps ·{" "}
-          {effectiveOptions.includeVoiceovers ? "A1 Voiceover On" : "A1 Off"} ·{" "}
+          {effectiveOptions.effectMode === "neutral"
+            ? "FX Neutral"
+            : effectiveOptions.effectMode === "global_preset"
+              ? `FX ${effectiveOptions.globalEffectPreset || "none"}`
+              : "FX AI"}{" "}
+          ·{" "}
+          {effectiveOptions.transitionMode === "direct_cuts"
+            ? "Direct Cuts"
+            : effectiveOptions.transitionMode === "global_transition"
+              ? `Seam ${effectiveOptions.globalTransitionType || "dissolve"} ${(effectiveOptions.transitionDurationSec ?? 0.5).toFixed(1)}s`
+              : `Transitions AI ${(effectiveOptions.transitionDurationSec ?? 0.5).toFixed(1)}s`}{" "}
+          · {effectiveOptions.includeVoiceovers ? "A1 On" : "A1 Off"} ·{" "}
           {effectiveOptions.includeSubtitles ? "Subtitles On" : "Subtitles Off"} ·{" "}
           {effectiveOptions.includeOnScreenText
             ? `T1 (${effectiveOptions.onScreenTextPosition})`

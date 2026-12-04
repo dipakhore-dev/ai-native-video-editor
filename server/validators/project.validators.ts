@@ -23,15 +23,15 @@ export const ClipTransitionSchema = z.object({
   type: z
     .enum(["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"])
     .default("none"),
-  durationSec: z.number().min(0.2).max(2).default(0.6),
+  durationSec: z.number().finite().min(0.2).max(2).default(0.6),
 });
 
 export const ClipVisualEffectsSchema = z.object({
   preset: z.enum(["none", "cinematic", "bw", "vintage", "warm", "cool", "vivid"]).default("none"),
-  brightness: z.number().min(-0.5).max(0.5).default(0),
-  contrast: z.number().min(0.5).max(1.8).default(1),
-  saturation: z.number().min(0).max(2).default(1),
-  blur: z.number().min(0).max(10).default(0),
+  brightness: z.number().finite().min(-0.5).max(0.5).default(0),
+  contrast: z.number().finite().min(0.5).max(1.8).default(1),
+  saturation: z.number().finite().min(0).max(2).default(1),
+  blur: z.number().finite().min(0).max(10).default(0),
 });
 
 export const OverlayTransformSchema = z.object({
@@ -99,6 +99,10 @@ export const TimelineClipSchema = z.object({
   sourceSizeBytes: z.number().min(0).optional(),
   sourceMimeType: z.string().optional(),
   textStyle: TextOverlayStyleSchema.optional(),
+  sceneId: z.string().trim().min(1).max(80).optional(),
+  effectOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
+  transitionInOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
+  transitionOutOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
 });
 
 export const SubtitleSegmentSchema = z
@@ -136,6 +140,19 @@ export const CompositionSceneProvenanceSchema = z.object({
   effect: z.string().trim().min(1).max(40),
   transition: z.string().trim().min(1).max(40),
   cameraMotion: z.string().trim().min(1).max(40),
+  appliedEffect: z
+    .enum(["none", "cinematic", "bw", "vintage", "warm", "cool", "vivid"])
+    .optional(),
+  appliedTransitionIn: z
+    .enum(["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"])
+    .optional(),
+  appliedTransitionInDurationSec: z.number().finite().min(0.2).max(2).optional(),
+  appliedTransitionOut: z
+    .enum(["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"])
+    .optional(),
+  appliedTransitionOutDurationSec: z.number().finite().min(0.2).max(2).optional(),
+  effectWarning: z.string().trim().max(240).optional(),
+  transitionWarning: z.string().trim().max(240).optional(),
   mediaOrigin: z.string().trim().max(40).optional(),
   hasVoiceover: z.boolean().default(false),
   captionCount: z.number().int().min(0).max(500).default(0),
@@ -149,7 +166,7 @@ export const CompositionProvenanceSchema = z.object({
   compositionFingerprint: z.string().trim().min(1).max(120),
   requestKey: z.string().trim().min(1).max(140).optional(),
   composedAt: z.string().trim().min(1).max(64),
-  composerVersion: z.literal("phase-5.5.5"),
+  composerVersion: z.enum(["phase-5.5.5", "phase-5.5.6"]),
   sceneCount: z.number().int().min(1).max(12),
   optionsSnapshot: z.object({
     resolution: z.enum(["720p", "1080p", "4K"]),
@@ -158,6 +175,17 @@ export const CompositionProvenanceSchema = z.object({
     includeSubtitles: z.boolean(),
     includeOnScreenText: z.boolean(),
     aspectFitMode: z.enum(["fit", "fill", "preserve"]),
+    effectMode: z.enum(["ai_recommended", "neutral", "global_preset"]).optional(),
+    globalEffectPreset: z
+      .enum(["none", "cinematic", "bw", "vintage", "warm", "cool", "vivid"])
+      .optional(),
+    transitionMode: z.enum(["ai_recommended", "direct_cuts", "global_transition"]).optional(),
+    globalTransitionType: z
+      .enum(["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"])
+      .optional(),
+    transitionDurationSec: z.number().finite().min(0.2).max(2).optional(),
+    fadeInFirstScene: z.boolean().optional(),
+    fadeOutLastScene: z.boolean().optional(),
   }),
   preservedRecommendations: z.array(CompositionSceneProvenanceSchema).max(12),
 });

@@ -95,6 +95,7 @@ import {
   type AiEditOperation,
   type ApplyOperationsResult,
 } from "../utils/aiOperations";
+import { reconcileTrackTransitionsAfterMutation } from "../utils/compositionEffectsTransitions";
 import {
   DEFAULT_SUBTITLE_STYLE,
   sortSubtitles,
@@ -1860,22 +1861,41 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         if (patch.speed !== undefined && !syncBase && track?.locked) {
           return proj;
         }
+        const originPatch: Partial<TimelineClip> = {
+          ...(patch.effects !== undefined && patch.effectOrigin === undefined
+            ? { effectOrigin: "manual" }
+            : {}),
+          ...(patch.transitionIn !== undefined && patch.transitionInOrigin === undefined
+            ? { transitionInOrigin: "manual" }
+            : {}),
+          ...(patch.transitionOut !== undefined && patch.transitionOutOrigin === undefined
+            ? { transitionOutOrigin: "manual" }
+            : {}),
+        };
         if (patch.speed !== undefined && !syncBase && patch.duration === undefined) {
           const { speed, ...restPatch } = patch;
-          const patchedClip: TimelineClip = { ...beforeClip, ...restPatch };
+          const patchedClip: TimelineClip = { ...beforeClip, ...restPatch, ...originPatch };
           const patchedClips = proj.clips.map((c) => (c.id === clipId ? patchedClip : c));
           const speedResult = applyClipSpeedOnTimeline(patchedClips, clipId, speed);
+          const reconciledClips =
+            beforeClip.trackId === "track_v1"
+              ? reconcileTrackTransitionsAfterMutation(speedResult.clips, "track_v1")
+              : speedResult.clips;
           const nextProj = {
             ...proj,
-            clips: speedResult.clips,
+            clips: reconciledClips,
           };
           return {
             ...nextProj,
             subtitles: syncSubtitlesForProjectClips(proj, nextProj),
           };
         }
-        const afterClip = { ...beforeClip, ...patch };
-        const nextClips = proj.clips.map((c) => (c.id === clipId ? afterClip : c));
+        const afterClip = { ...beforeClip, ...patch, ...originPatch };
+        const rawNextClips = proj.clips.map((c) => (c.id === clipId ? afterClip : c));
+        const nextClips =
+          beforeClip.trackId === "track_v1" && patch.duration !== undefined
+            ? reconcileTrackTransitionsAfterMutation(rawNextClips, "track_v1")
+            : rawNextClips;
         const nextSubtitles = syncSubtitlesForClipUpdate(
           syncBase ? syncBase.subtitles : proj.subtitles,
           syncBase ? syncBase.clip : beforeClip,
@@ -1905,9 +1925,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         if (!speedResult.updatedClip) return proj;
         didUpdate = true;
 
+        const reconciledClips =
+          beforeClip.trackId === "track_v1"
+            ? reconcileTrackTransitionsAfterMutation(speedResult.clips, "track_v1")
+            : speedResult.clips;
+
         const nextProj = {
           ...proj,
-          clips: speedResult.clips,
+          clips: reconciledClips,
         };
         return {
           ...nextProj,
@@ -1986,9 +2011,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         didMove = result.moved;
         if (!result.moved) return proj;
 
+        const reconciledClips =
+          target.trackId === "track_v1"
+            ? reconcileTrackTransitionsAfterMutation(result.clips, "track_v1")
+            : result.clips;
+
         const nextProj = {
           ...proj,
-          clips: result.clips,
+          clips: reconciledClips,
         };
         return {
           ...nextProj,
@@ -2013,9 +2043,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         didMove = result.moved;
         if (!result.moved) return proj;
 
+        const reconciledClips =
+          target.trackId === "track_v1"
+            ? reconcileTrackTransitionsAfterMutation(result.clips, "track_v1")
+            : result.clips;
+
         const nextProj = {
           ...proj,
-          clips: result.clips,
+          clips: reconciledClips,
         };
         return {
           ...nextProj,
@@ -2053,9 +2088,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         const baseProj = syncBase
           ? { ...proj, clips: syncBase.clips, subtitles: syncBase.subtitles }
           : proj;
+        const reconciledClips =
+          destTrackId === "track_v1" || target.trackId === "track_v1"
+            ? reconcileTrackTransitionsAfterMutation(movedResult.clips, "track_v1")
+            : movedResult.clips;
         const nextProj = {
           ...proj,
-          clips: movedResult.clips,
+          clips: reconciledClips,
         };
         return {
           ...nextProj,
@@ -2077,9 +2116,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         didChange = result.changed;
         if (!result.changed) return proj;
 
+        const reconciledClips =
+          trackId === "track_v1"
+            ? reconcileTrackTransitionsAfterMutation(result.clips, "track_v1")
+            : result.clips;
+
         const nextProj = {
           ...proj,
-          clips: result.clips,
+          clips: reconciledClips,
         };
         return {
           ...nextProj,
@@ -2102,10 +2146,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
         const { clips: nextClips, duplicated } = duplicateClipWithoutOverlap(proj.clips, clipId);
         if (!duplicated) return proj;
-        created = duplicated;
+        const reconciledClips =
+          target.trackId === "track_v1"
+            ? reconcileTrackTransitionsAfterMutation(nextClips, "track_v1")
+            : nextClips;
+        created = reconciledClips.find((c) => c.id === duplicated.id) ?? duplicated;
         const nextProj = {
           ...proj,
-          clips: nextClips,
+          clips: reconciledClips,
         };
         return {
           ...nextProj,
@@ -2120,11 +2168,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const deleteClip = useCallback(
     (clipId: string) => {
       mutateActiveProject(
-        (proj) => ({
-          ...proj,
-          clips: proj.clips.filter((c) => c.id !== clipId),
-          subtitles: syncSubtitlesForClipDelete(proj.subtitles, clipId),
-        }),
+        (proj) => {
+          const remaining = proj.clips.filter((c) => c.id !== clipId);
+          return {
+            ...proj,
+            clips: reconcileTrackTransitionsAfterMutation(remaining, "track_v1"),
+            subtitles: syncSubtitlesForClipDelete(proj.subtitles, clipId),
+          };
+        },
         true
       );
     },
@@ -2167,11 +2218,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
       mutateActiveProject((proj) => {
         result = applyAiOperationsToProject(proj, operations, selectedClipId);
-        const syncedSubs = syncSubtitlesForProjectClips(proj, result.project);
+        const reconciledProject: Project = {
+          ...result.project,
+          clips: reconcileTrackTransitionsAfterMutation(result.project.clips, "track_v1"),
+        };
+        const syncedSubs = syncSubtitlesForProjectClips(proj, reconciledProject);
         result = {
           ...result,
           project: {
-            ...result.project,
+            ...reconciledProject,
             subtitles: syncedSubs,
           },
         };

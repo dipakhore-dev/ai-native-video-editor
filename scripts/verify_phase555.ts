@@ -442,10 +442,15 @@ async function runTests() {
     pass("5. Pure Unit: Voiceover speed=1/cap, stale/mismatch caption warnings, T1 cap & Hindi/Bengali NFC");
   }
 
-  // 1.6 NO auto-applied effects, transitions, or Ken Burns + Provenance preservedRecommendations
+  // 1.6 Neutral baseline option disables auto-applied effects/transitions while never adding Ken Burns + Provenance preservedRecommendations
   {
     const { storyboard, mediaAssets } = makeReadyStoryboardAndAssets(3);
-    const composed = composeStoryboardToProject({ storyboard, mediaAssets, isStorageReady: true });
+    const composed = composeStoryboardToProject({
+      storyboard,
+      mediaAssets,
+      options: { effectMode: "neutral", transitionMode: "direct_cuts" },
+      isStorageReady: true,
+    });
     for (const v1 of composed.project.clips.filter((c) => c.trackId === "track_v1")) {
       assert.equal(v1.effects?.preset, "none");
       assert.equal(v1.transitionIn?.type, "none");
@@ -848,7 +853,13 @@ async function runTests() {
     const composed = composeStoryboardToProject({
       storyboard,
       mediaAssets,
-      options: { includeVoiceovers: true, includeOnScreenText: true, includeSubtitles: true },
+      options: {
+        includeVoiceovers: true,
+        includeOnScreenText: true,
+        includeSubtitles: true,
+        effectMode: "neutral",
+        transitionMode: "direct_cuts",
+      },
       isStorageReady: true,
     });
     const spec = buildStructuredTimelineSpec(composed.project);
@@ -860,9 +871,9 @@ async function runTests() {
     assert.equal(v1Clips.length, 4);
     assert.ok((spec.speechIntervals ?? []).length > 0);
     for (const c of v1Clips) {
-      assert.equal(c.effects, undefined, "No custom effects written to export payload");
-      assert.equal(c.transitionIn, undefined, "No custom transitionIn written to export payload");
-      assert.equal(c.transitionOut, undefined, "No custom transitionOut written to export payload");
+      assert.equal(c.effects, undefined, "No custom effects written to export payload when neutral");
+      assert.equal(c.transitionIn, undefined, "No custom transitionIn written to export payload when direct_cuts");
+      assert.equal(c.transitionOut, undefined, "No custom transitionOut written to export payload when direct_cuts");
     }
     pass("11. Compatibility: Composed project generates valid gapless RenderTimelinePayload for local FFmpeg MP4 export");
   }
@@ -941,7 +952,7 @@ async function runTests() {
         onCancelCompose: () => {},
       })
     );
-    assert.ok(sectionHtml.includes("Timeline Composition &amp; Project Generation (Phase 5.5.5)"));
+    assert.ok(sectionHtml.includes("Timeline Composition &amp; Project Generation"));
 
     const projectsPageHtml = renderToString(
       React.createElement(
