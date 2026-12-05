@@ -844,6 +844,12 @@ async def export_mp4_endpoint(
             measurable=True,
             result=out_meta,
         )
+        video_info = out_meta.get("video") if isinstance(out_meta.get("video"), dict) else {}
+        dimensions_header = (
+            f"{video_info.get('width')}x{video_info.get('height')}"
+            if video_info.get("width") and video_info.get("height")
+            else ""
+        )
         return FileResponse(
             path=output_path,
             media_type="video/mp4",
@@ -853,6 +859,9 @@ async def export_mp4_endpoint(
                 "X-Export-Profile": str(out_meta.get("export_profile") or eff_profile_id or "legacy"),
                 "X-Export-Encoder": str(out_meta.get("encoder_used") or "libx264"),
                 "X-Export-Fallback": "1" if out_meta.get("hardware_fallback_used") else "0",
+                "X-Export-Validated": "1" if out_meta.get("validated") else "0",
+                "X-Export-Duration": str(out_meta.get("duration_seconds") or ""),
+                **({"X-Export-Dimensions": dimensions_header} if dimensions_header else {}),
             },
             background=BackgroundTask(cleanup_path, job_dir),
         )

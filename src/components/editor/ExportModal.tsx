@@ -12,6 +12,7 @@ import {
   Ban,
   Cpu,
   Zap,
+  ShieldCheck,
 } from "lucide-react";
 import { useStudio } from "../../context/StudioContext";
 import {
@@ -90,7 +91,9 @@ function formatElapsedDuration(ms: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function validateTimelineForLocalMp4(
+export const MAX_LOCAL_MP4_EXPORT_DURATION_SEC = 300;
+
+export function validateTimelineForLocalMp4(
   project: Project,
   format: "mp4" | "webm" | "mov",
   resolution: string,
@@ -137,6 +140,12 @@ function validateTimelineForLocalMp4(
     if (clip.kind !== "text" && clip.needsRelink) {
       return `Clip '${clip.name}' is missing from local IndexedDB storage. Use "Re-link File" in the Media Bin or Timeline before exporting.`;
     }
+    if (!Number.isFinite(clip.startTime) || clip.startTime < 0) {
+      return `Clip '${clip.name}' has an invalid timeline start time.`;
+    }
+    if (!Number.isFinite(clip.duration) || clip.duration <= 0) {
+      return `Clip '${clip.name}' must have a positive duration greater than 0s.`;
+    }
     if (!Number.isFinite(clip.speed) || clip.speed < 0.5 || clip.speed > 2.0) {
       return `Clip '${clip.name}' uses unsupported ${clip.speed}x speed. Supported export speed range is 0.5x to 2.0x.`;
     }
@@ -150,6 +159,22 @@ function validateTimelineForLocalMp4(
     }
     if (!Number.isFinite(clip.opacity) || clip.opacity < 0 || clip.opacity > 1) {
       return `Clip '${clip.name}' opacity (${Math.round(clip.opacity * 100)}%) must be between 0% and 100%.`;
+    }
+    if (
+      clip.rotation !== undefined &&
+      (!Number.isFinite(clip.rotation) || clip.rotation < -360 || clip.rotation > 360)
+    ) {
+      return `Clip '${clip.name}' rotation must be between -360 and 360 degrees.`;
+    }
+    if (clip.keyframes && clip.keyframes.length > 256) {
+      return `Clip '${clip.name}' exceeds the 256-keyframe export limit.`;
+    }
+    if (clip.keyframes) {
+      for (const kf of clip.keyframes) {
+        if (!Number.isFinite(kf.timeSec) || kf.timeSec < 0 || !Number.isFinite(kf.value)) {
+          return `Clip '${clip.name}' contains invalid keyframe timing or value.`;
+        }
+      }
     }
     for (const [label, tr] of [
       ["Transition In", clip.transitionIn],
@@ -182,15 +207,23 @@ function validateTimelineForLocalMp4(
     return "Timeline starts with an empty gap before the first V1 clip. Move the first clip to 00:00 before exporting.";
   }
 
-  for (let i = 0; i < sortedV1.length - 1; i++) {
-    const curEnd = sortedV1[i].startTime + sortedV1[i].duration;
-    const gap = sortedV1[i + 1].startTime - curEnd;
-    if (gap < -0.05) {
-      return "Overlapping clips on track V1 are not supported in FFmpeg MP4 export. Arrange clips sequentially without overlap.";
+  let totalV1Duration = 0;
+  for (let i = 0; i < sortedV1.length; i++) {
+    totalV1Duration += sortedV1[i].duration;
+    if (i < sortedV1.length - 1) {
+      const curEnd = sortedV1[i].startTime + sortedV1[i].duration;
+      const gap = sortedV1[i + 1].startTime - curEnd;
+      if (gap < -0.05) {
+        return "Overlapping clips on track V1 are not supported in FFmpeg MP4 export. Arrange clips sequentially without overlap.";
+      }
+      if (gap > 0.15) {
+        return "Empty gaps between clips on track V1 are not supported in FFmpeg MP4 export. Close timeline gaps before exporting.";
+      }
     }
-    if (gap > 0.15) {
-      return "Empty gaps between clips on track V1 are not supported in FFmpeg MP4 export. Close timeline gaps before exporting.";
-    }
+  }
+
+  if (totalV1Duration > MAX_LOCAL_MP4_EXPORT_DURATION_SEC) {
+    return `Combined timeline duration (${totalV1Duration.toFixed(1)}s) exceeds the ${MAX_LOCAL_MP4_EXPORT_DURATION_SEC}s (5-minute) synchronous MP4 export limit.`;
   }
 
   return null;
@@ -211,7 +244,7 @@ export function ExportModal({
   initialRetryConfig,
   onClose,
 }: ExportModalProps) {
-  const { mediaAssets, recordExportAttempt, navigate, setExportInProgress } = useStudio();
+  const { mediaAssets, idbHydrating, recordExportAttempt, navigate, setExportInProgress } = useStudio();
   const [format, setFormat] = useState<"mp4" | "webm" | "mov">(
     initialRetryConfig?.format ?? "mp4"
   );
@@ -260,6 +293,50 @@ export function ExportModal({
   const [cancelling, setCancelling] = useState(false);
   const [liveProgress, setLiveProgress] = useState<LiveExportProgress | null>(null);
   const [feedback, setFeedback] = useState<ExportFeedbackState | null>(null);
+  const [previewPlaybackError, setPreviewPlaybackError] = useState<string | null>(null);
+
+  const isRestoringLocalMedia = useMemo(
+    () => Boolean(idbHydrating && project.clips.some((c) => c.kind !== "text" && !c.objectUrl)),
+    [idbHydrating, project.clips]
+  );
+  const missingRelinkCount = useMemo(
+    () =>
+      idbHydrating
+        ? 0
+        : project.clips.filter((c) => c.kind !== "text" && c.needsRelink).length,
+    [idbHydrating, project.clips]
+  );
+  const preflightSummary = useMemo(() => {
+    let effectsCount = 0;
+    let transitionsCount = 0;
+    let kenBurnsCount = 0;
+    let audioCount = 0;
+    for (const c of project.clips) {
+      if (
+        c.effects &&
+        ((c.effects.preset && c.effects.preset !== "none") ||
+          Math.abs(c.effects.brightness) > 0.01 ||
+          Math.abs(c.effects.contrast - 1) > 0.01 ||
+          Math.abs(c.effects.saturation - 1) > 0.01 ||
+          c.effects.blur > 0.05)
+      ) {
+        effectsCount += 1;
+      }
+      if (
+        (c.transitionIn && c.transitionIn.type !== "none") ||
+        (c.transitionOut && c.transitionOut.type !== "none")
+      ) {
+        transitionsCount += 1;
+      }
+      if (c.kind === "image" && c.keyframes && c.keyframes.length >= 2) {
+        kenBurnsCount += 1;
+      }
+      if (c.kind === "audio" && !c.muted) {
+        audioCount += 1;
+      }
+    }
+    return { effectsCount, transitionsCount, kenBurnsCount, audioCount };
+  }, [project.clips]);
 
   const activeJobIdRef = useRef<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -416,11 +493,12 @@ export function ExportModal({
 
   const handleExportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || isRestoringLocalMedia) return;
     if (feedback?.downloadUrl) {
       URL.revokeObjectURL(feedback.downloadUrl);
     }
     setFeedback(null);
+    setPreviewPlaybackError(null);
 
     const shouldBurnSubtitles = burnSubtitles && validSubtitles.length > 0;
     const validationError = validateTimelineForLocalMp4(project, format, resolution, fps);
@@ -724,6 +802,9 @@ export function ExportModal({
       }
 
       if (res.ok && res.data) {
+        if (!res.data.blob || res.data.blob.size === 0) {
+          throw new Error("Export completed with an empty MP4 output file.");
+        }
         const downloadUrl = URL.createObjectURL(res.data.blob);
         triggerBrowserDownload(downloadUrl, res.data.filename);
 
@@ -731,7 +812,8 @@ export function ExportModal({
         const encoderNote = res.data.encoderUsed
           ? `${activeProfileMeta.label} · ${res.data.encoderUsed}${res.data.hardwareFallbackUsed ? " (CPU fallback)" : ""}`
           : activeProfileMeta.label;
-        const successMsg = `Exported ${res.data.filename} (${formatBytes(res.data.sizeBytes)}, ${encoderNote}) in ${elapsedSec}s.`;
+        const validatedNote = res.data.validated ? " · Verified MP4" : "";
+        const successMsg = `Exported ${res.data.filename} (${formatBytes(res.data.sizeBytes)}, ${encoderNote}${validatedNote}) in ${elapsedSec}s.`;
         setFeedback({
           kind: "success",
           message: successMsg,
@@ -910,7 +992,7 @@ export function ExportModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl">
+      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl">
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
           <div className="flex items-center gap-2">
             <Download className="h-4 w-4 text-violet-400" />
@@ -1054,8 +1136,38 @@ export function ExportModal({
             </div>
           </label>
 
+          <div className="rounded-lg border border-zinc-800/80 bg-[#09090B] px-3 py-2 text-[11px] space-y-1">
+            <div className="flex items-center justify-between gap-2 text-zinc-300">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <span>Pipeline Check</span>
+              </span>
+              <span className="font-mono text-zinc-400 tabular-nums">
+                {[
+                  preflightSummary.effectsCount > 0 ? `${preflightSummary.effectsCount} FX` : null,
+                  preflightSummary.transitionsCount > 0 ? `${preflightSummary.transitionsCount} trans` : null,
+                  preflightSummary.kenBurnsCount > 0 ? `${preflightSummary.kenBurnsCount} Ken Burns` : null,
+                  preflightSummary.audioCount > 0 ? `${preflightSummary.audioCount} audio` : null,
+                  burnSubtitles && validSubtitles.length > 0 ? `${validSubtitles.length} captions` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "V1 base cut"}
+              </span>
+            </div>
+            {isRestoringLocalMedia && (
+              <p className="text-amber-300">
+                Restoring local IndexedDB media files... Export unlocks automatically in a moment.
+              </p>
+            )}
+            {!isRestoringLocalMedia && missingRelinkCount > 0 && (
+              <p className="text-rose-300">
+                {missingRelinkCount} clip{missingRelinkCount === 1 ? "" : "s"} need re-linking before local MP4 export can start.
+              </p>
+            )}
+          </div>
+
           <p className="text-[11px] text-zinc-500 leading-relaxed">
-            Renders V1 video/images, V2 overlays, T1 text titles, playback speed (0.5x–2x with pitch preservation), transitions, color grading &amp; blur effects, opacity, A1 audio mixing, and optional burned subtitles into {project.aspectRatio} MP4 via local FFmpeg.
+            Renders V1 video/images, V2 overlays, T1 text titles, playback speed (0.5x–2x with pitch preservation), transitions, color grading &amp; blur effects, Ken Burns motion, opacity, A1 audio mixing, and optional burned subtitles into {project.aspectRatio} MP4 via local FFmpeg.
           </p>
 
           {submitting && liveProgress && (
@@ -1114,6 +1226,27 @@ export function ExportModal({
                 )}
                 <p className="leading-relaxed">{feedback.message}</p>
               </div>
+
+              {feedback.kind === "success" && feedback.downloadUrl && (
+                <div className="space-y-1.5 pt-1">
+                  <video
+                    key={feedback.downloadUrl}
+                    src={feedback.downloadUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onError={() =>
+                      setPreviewPlaybackError(
+                        "Inline browser preview failed to decode, but your MP4 file is downloaded and ready for local playback."
+                      )
+                    }
+                    className="w-full max-h-52 rounded-lg border border-zinc-800 bg-black object-contain"
+                  />
+                  {previewPlaybackError && (
+                    <p className="text-[11px] text-amber-300">{previewPlaybackError}</p>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-3">
                 {feedback.downloadUrl && feedback.filename && (
@@ -1178,7 +1311,8 @@ export function ExportModal({
               ) : (
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500"
+                  disabled={isRestoringLocalMedia}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-50"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Export MP4</span>

@@ -3597,6 +3597,340 @@ class TestFfmpegAndWhisperServices(unittest.TestCase):
         self.assertGreater(sum(v_left_late) / 3.0, 45.0, f"Vertical 9:16 left black border: {v_left_late}")
         self.assertGreater(sum(v_right_late) / 3.0, 45.0, f"Vertical 9:16 right black border: {v_right_late}")
 
+    def test_phase558_validate_rendered_mp4_output_guards(self) -> None:
+        from app.services.ffmpeg_service import validate_rendered_mp4_output
+
+        # 1) Missing file -> 500
+        with self.assertRaises(VideoProcessingError) as ctx_missing:
+            validate_rendered_mp4_output(self.test_root / "does_not_exist.mp4")
+        self.assertEqual(ctx_missing.exception.status_code, 500)
+
+        # 2) Zero-byte file -> 500 & unlinked
+        zero_mp4 = self.test_root / "zero_bytes.mp4"
+        zero_mp4.write_bytes(b"")
+        with self.assertRaises(VideoProcessingError) as ctx_zero:
+            validate_rendered_mp4_output(zero_mp4)
+        self.assertEqual(ctx_zero.exception.status_code, 500)
+        self.assertFalse(zero_mp4.exists())
+
+        # 3) Corrupt non-MP4 bytes -> 500 & unlinked
+        corrupt_mp4 = self.test_root / "corrupt_header.mp4"
+        corrupt_mp4.write_bytes(b"corrupted_non_mp4_payload_bytes")
+        with self.assertRaises(VideoProcessingError) as ctx_corrupt:
+            validate_rendered_mp4_output(corrupt_mp4)
+        self.assertEqual(ctx_corrupt.exception.status_code, 500)
+        self.assertFalse(corrupt_mp4.exists())
+
+        # 4) Valid silent MP4 fails when audio or different dimensions/duration are expected
+        valid_silent = self._make_clip("val_silent.mp4", duration=1.5, size="640x360", with_audio=False)
+        silent_copy_audio_fail = self.test_root / "val_silent_audio_fail.mp4"
+        silent_copy_audio_fail.write_bytes(valid_silent.read_bytes())
+        with self.assertRaises(VideoProcessingError):
+            validate_rendered_mp4_output(
+                silent_copy_audio_fail,
+                expect_audio=True,
+                expected_width=640,
+                expected_height=360,
+            )
+
+        silent_copy_dim_fail = self.test_root / "val_silent_dim_fail.mp4"
+        silent_copy_dim_fail.write_bytes(valid_silent.read_bytes())
+        with self.assertRaises(VideoProcessingError):
+            validate_rendered_mp4_output(
+                silent_copy_dim_fail,
+                expect_audio=False,
+                expected_width=1280,
+                expected_height=720,
+            )
+
+        silent_copy_dur_fail = self.test_root / "val_silent_dur_fail.mp4"
+        silent_copy_dur_fail.write_bytes(valid_silent.read_bytes())
+        with self.assertRaises(VideoProcessingError):
+            validate_rendered_mp4_output(
+                silent_copy_dur_fail,
+                expect_audio=False,
+                expected_duration_sec=10.0,
+            )
+
+        # 5) Valid audio+video MP4 passes validation with validated=True summary
+        valid_av = self._make_clip("val_av.mp4", duration=2.0, size="640x360", with_audio=True)
+        meta = validate_rendered_mp4_output(
+            valid_av,
+            expect_video=True,
+            expect_audio=True,
+            expected_width=640,
+            expected_height=360,
+            expected_duration_sec=2.0,
+        )
+        self.assertTrue(meta["validated"])
+        self.assertEqual(meta["validation"]["width"], 640)
+        self.assertEqual(meta["validation"]["height"], 360)
+        self.assertTrue(meta["validation"]["has_audio"])
+
+    def test_phase558_end_to_end_storyboard_timeline_mp4_delivery(self) -> None:
+        img_scene = self.test_root / "p558_scene1.png"
+        subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#2864AA:s=1280x720:d=1",
+                "-vframes",
+                "1",
+                str(img_scene),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        vid_scene = self._make_clip("p558_scene2.mp4", duration=2.5, size="640x360", with_audio=False)
+        v2_badge = self.test_root / "p558_badge.png"
+        subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#F59E0B:s=160x90:d=1",
+                "-vframes",
+                "1",
+                str(v2_badge),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        vo_wav = self._make_tone_audio("p558_vo.wav", duration=2.2, freq=520, amplitude=0.4)
+        bgm_wav = self._make_tone_audio("p558_bgm.wav", duration=4.2, freq=220, amplitude=0.2)
+
+        out_dir = self.test_root / "p558_out_dir"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_mp4 = out_dir / "phase558_final.mp4"
+        seen_stages: list[tuple[str, int]] = []
+
+        def on_prog(stage: str, _label: str, pct: int, _measurable: bool) -> None:
+            seen_stages.append((stage, pct))
+
+        spec = {
+            "schemaVersion": "1.0",
+            "format": "mp4",
+            "exportProfile": "fast_preview",
+            "encodingMode": "cpu",
+            "project": {
+                "name": "Phase 558 Final Delivery",
+                "aspectRatio": "16:9",
+                "resolution": "720p",
+                "fps": 24,
+            },
+            "tracks": [
+                {"id": "track_t1", "name": "T1 Text", "type": "text", "muted": False, "locked": False},
+                {"id": "track_v2", "name": "V2 Overlay", "type": "overlay", "muted": False, "locked": False},
+                {"id": "track_v1", "name": "V1 Primary", "type": "video", "muted": False, "locked": False},
+                {"id": "track_a1", "name": "A1 Audio", "type": "audio", "muted": False, "locked": False},
+            ],
+            "clips": [
+                {
+                    "id": "v1_s1",
+                    "trackId": "track_v1",
+                    "kind": "image",
+                    "sourceName": "p558_scene1.png",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 2.5,
+                    "durationSec": 2.5,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.5,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "effects": {"preset": "cinematic", "brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "blur": 0.0},
+                    "keyframes": [
+                        {"id": "kb1", "property": "scale", "timeSec": 0.0, "value": 1.0, "easing": "ease-in-out"},
+                        {"id": "kb2", "property": "scale", "timeSec": 2.5, "value": 1.12, "easing": "ease-in-out"},
+                    ],
+                    "fileIndex": 0,
+                },
+                {
+                    "id": "v1_s2",
+                    "trackId": "track_v1",
+                    "kind": "video",
+                    "sourceName": "p558_scene2.mp4",
+                    "timelineStartSec": 2.5,
+                    "timelineEndSec": 4.5,
+                    "durationSec": 2.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "effects": {"preset": "vivid", "brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "blur": 0.0},
+                    "transitionIn": {"type": "dissolve", "durationSec": 0.5},
+                    "fileIndex": 1,
+                },
+                {
+                    "id": "v2_logo",
+                    "trackId": "track_v2",
+                    "kind": "image",
+                    "sourceName": "p558_badge.png",
+                    "timelineStartSec": 0.2,
+                    "timelineEndSec": 3.5,
+                    "durationSec": 3.3,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.3,
+                    "speed": 1.0,
+                    "volume": 1.0,
+                    "opacity": 0.9,
+                    "overlayTransform": {"x": 85.0, "y": 15.0, "widthPct": 18.0, "heightPct": 18.0, "scale": 1.0, "lockAspectRatio": True},
+                    "fileIndex": 2,
+                },
+                {
+                    "id": "t1_title",
+                    "trackId": "track_t1",
+                    "kind": "text",
+                    "sourceName": "Title",
+                    "timelineStartSec": 0.2,
+                    "timelineEndSec": 2.2,
+                    "durationSec": 2.0,
+                    "opacity": 1.0,
+                    "textStyle": {
+                        "text": "Phase 5.5.8 Final",
+                        "fontSize": 32,
+                        "color": "#FFFFFF",
+                        "backgroundColor": "#09090B",
+                        "backgroundOpacity": 0.65,
+                        "x": 50,
+                        "y": 20,
+                        "align": "center",
+                    },
+                },
+                {
+                    "id": "a1_vo",
+                    "trackId": "track_a1",
+                    "kind": "audio",
+                    "sourceName": "p558_vo.wav",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 2.2,
+                    "durationSec": 2.2,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.2,
+                    "speed": 1.0,
+                    "volume": 1.0,
+                    "muted": False,
+                    "fileIndex": 3,
+                },
+                {
+                    "id": "a1_bgm",
+                    "trackId": "track_a1",
+                    "kind": "audio",
+                    "sourceName": "p558_bgm.wav",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 4.0,
+                    "durationSec": 4.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 4.0,
+                    "speed": 1.0,
+                    "volume": 0.5,
+                    "muted": False,
+                    "duckingEnabled": True,
+                    "duckingAmount": 0.6,
+                    "fadeInSec": 0.2,
+                    "fadeOutSec": 0.3,
+                    "fileIndex": 4,
+                },
+            ],
+            "burnSubtitles": True,
+            "subtitles": [{"id": "sub1", "start": 0.2, "end": 2.0, "text": "End-to-end delivery"}],
+            "speechIntervals": [{"start": 0.2, "end": 2.0}],
+        }
+
+        meta = export_timeline_mp4(
+            [img_scene, vid_scene, v2_badge, vo_wav, bgm_wav],
+            out_mp4,
+            timeline_spec=spec,
+            export_profile="fast_preview",
+            encoding_mode="cpu",
+            progress_cb=on_prog,
+        )
+        self.assertTrue(out_mp4.exists())
+        self.assertGreater(out_mp4.stat().st_size, 1024)
+        self.assertIn(b"ftyp", out_mp4.read_bytes()[:32])
+        self.assertTrue(meta["validated"])
+        self.assertTrue(meta["has_video"])
+        self.assertTrue(meta["has_audio"])
+        self.assertEqual(meta["video"]["width"], 1280)
+        self.assertEqual(meta["video"]["height"], 720)
+        self.assertAlmostEqual(meta["duration_seconds"], 4.0, delta=0.4)
+        self.assertGreater(self._measure_pcm_rms(out_mp4, 0.4, 1.4), 0.03)
+
+        stage_names = [s for s, _ in seen_stages]
+        self.assertIn("probing", stage_names)
+        self.assertIn("rendering_v1", stage_names)
+        self.assertIn("mixing_audio", stage_names)
+        self.assertIn("validating", stage_names)
+        self.assertIn("finalizing", stage_names)
+        self.assertLess(stage_names.index("validating"), stage_names.index("finalizing"))
+        leftover_work_dirs = [p for p in out_dir.iterdir() if p.is_dir() and p.name.startswith("_timeline_work_")]
+        self.assertEqual(leftover_work_dirs, [])
+
+    def test_phase558_fastapi_export_validation_headers(self) -> None:
+        try:
+            from fastapi.testclient import TestClient
+            from app.main import app
+        except Exception as exc:  # noqa: BLE001
+            self.skipTest(f"FastAPI TestClient unavailable: {exc}")
+            return
+
+        import json
+
+        client = TestClient(app)
+        clip = self._make_clip("p558_http.mp4", duration=1.5, with_audio=True)
+        spec = {
+            "schemaVersion": "1.0",
+            "format": "mp4",
+            "exportProfile": "fast_preview",
+            "encodingMode": "cpu",
+            "project": {"aspectRatio": "16:9", "resolution": "720p", "fps": 24},
+            "tracks": [{"id": "track_v1", "name": "V1", "type": "video", "muted": False, "locked": False}],
+            "clips": [
+                {
+                    "id": "v1_http_p558",
+                    "trackId": "track_v1",
+                    "kind": "video",
+                    "sourceName": "p558_http.mp4",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 1.5,
+                    "durationSec": 1.5,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 1.5,
+                    "speed": 1.0,
+                    "volume": 1.0,
+                    "opacity": 1.0,
+                    "fileIndex": 0,
+                }
+            ],
+        }
+        job_id = "p558-http-valid-1"
+        with clip.open("rb") as f:
+            res = client.post(
+                "/api/v1/export-mp4",
+                data={"timelineSpec": json.dumps(spec), "client_job_id": job_id},
+                files=[("files", ("p558_http.mp4", f, "video/mp4"))],
+            )
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.headers.get("content-type"), "video/mp4")
+        self.assertEqual(res.headers.get("x-export-validated"), "1")
+        self.assertEqual(res.headers.get("x-export-dimensions"), "1280x720")
+        self.assertTrue(len(res.content) > 1024)
+        self.assertIn(b"ftyp", res.content[:32])
+
+        job_res = client.get(f"/api/v1/jobs/{job_id}")
+        self.assertEqual(job_res.status_code, 200)
+        job_json = job_res.json()
+        self.assertEqual(job_json["status"], "completed")
+        self.assertTrue(job_json["result"]["validated"])
+
 
 if __name__ == "__main__":
     unittest.main()

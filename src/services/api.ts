@@ -561,6 +561,9 @@ export interface ExportMp4BinaryResult {
   exportProfile?: string;
   encoderUsed?: string;
   hardwareFallbackUsed?: boolean;
+  validated?: boolean;
+  outputDurationSeconds?: number;
+  outputDimensions?: string;
 }
 
 export interface ExportProgressSnapshot {
@@ -739,6 +742,18 @@ export function exportTimelineMp4(
         return;
       }
 
+      if (
+        responseBlob.type &&
+        (responseBlob.type.includes("application/json") || responseBlob.type.startsWith("text/"))
+      ) {
+        finish({
+          ok: false,
+          status: 502,
+          error: "Server returned a non-video response instead of an MP4 file.",
+        });
+        return;
+      }
+
       const disposition = xhr.getResponseHeader("content-disposition") || "";
       const match = /filename="?([^";]+)"?/i.exec(disposition);
       const filename = match?.[1] || "export.mp4";
@@ -746,6 +761,11 @@ export function exportTimelineMp4(
       const exportProfile = xhr.getResponseHeader("x-export-profile") || undefined;
       const encoderUsed = xhr.getResponseHeader("x-export-encoder") || undefined;
       const hardwareFallbackUsed = xhr.getResponseHeader("x-export-fallback") === "1";
+      const validated = xhr.getResponseHeader("x-export-validated") === "1";
+      const rawDuration = Number(xhr.getResponseHeader("x-export-duration"));
+      const outputDurationSeconds =
+        Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : undefined;
+      const outputDimensions = xhr.getResponseHeader("x-export-dimensions") || undefined;
 
       finish({
         ok: true,
@@ -758,6 +778,9 @@ export function exportTimelineMp4(
           exportProfile,
           encoderUsed,
           hardwareFallbackUsed,
+          validated,
+          outputDurationSeconds,
+          outputDimensions,
         },
       });
     };

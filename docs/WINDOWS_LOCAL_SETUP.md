@@ -285,6 +285,18 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
 
 ---
 
+## Final MP4 Generation & End-to-End Video Delivery (Phase 5.5.8)
+
+- **Pre-Flight & Integrity Validation**: `ExportModal` locks export while local IndexedDB media finishes restoring, summarizes active tracks (`FX`, `trans`, `Ken Burns`, `audio`, `captions`), enforces the 300s synchronous export ceiling, and pairs with Python `validate_rendered_mp4_output` (FFprobe stream/dimension/duration check) + Express `validateExportedMp4Buffer`.
+- **In-App Preview & History Playback**: Completed exports preview inline via `<video>` inside `ExportModal` and lazily from **Export History -> Play** (`ExportsPage`, bounded IndexedDB cache of 5 MP4 files / 150 MB).
+- Run the automated Phase 5.5.8 verification suite in Windows PowerShell:
+  ```powershell
+  npx tsx scripts/verify_phase558.ts
+  ```
+- See `docs/FINAL_MP4_GENERATION.md` for complete architecture details and hardware/CPU notes for Windows 10/11 (Intel Core i3-1115G4 / 8 GB RAM).
+
+---
+
 
 ## Deploying to Production (Linux / Docker / Reverse Proxy)
 

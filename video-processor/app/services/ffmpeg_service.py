@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Callable, Literal, Optional, Sequence
 
-from .ffprobe_service import check_binary, extract_audio_metadata, extract_video_metadata
+from .ffprobe_service import VideoMetadataError, check_binary, extract_audio_metadata, extract_video_metadata
 from .job_store import sanitize_error_text, terminate_subprocess_tree
 
 logger = logging.getLogger("video_processor.ffmpeg")
@@ -994,6 +994,140 @@ def merge_video_clips(
     return extract_video_metadata(output_path, ffprobe_bin=ffprobe_bin)
 
 
+def validate_rendered_mp4_output(
+    output_path: Path,
+    *,
+    ffprobe_bin: str = "ffprobe",
+    expect_video: bool = True,
+    expect_audio: bool | None = None,
+    expected_width: int | None = None,
+    expected_height: int | None = None,
+    expected_duration_sec: float | None = None,
+    rendered_meta: dict | None = None,
+) -> dict:
+    resolved = output_path.resolve()
+    if not resolved.exists() or not resolved.is_file():
+        raise VideoProcessingError(
+            "FFmpeg did not produce an output MP4 file.",
+            status_code=500,
+        )
+    size_bytes = resolved.stat().st_size
+    if size_bytes <= 0:
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            "FFmpeg produced an empty (0-byte) MP4 output file.",
+            status_code=500,
+        )
+
+    try:
+        with resolved.open("rb") as handle:
+            header = handle.read(32)
+    except OSError as exc:
+        raise VideoProcessingError(
+            "Rendered MP4 file could not be read for validation.",
+            status_code=500,
+        ) from exc
+
+    if len(header) < 8 or (
+        b"ftyp" not in header
+        and header[4:8] not in (b"moov", b"mdat", b"wide", b"free")
+    ):
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            "Rendered output does not have a valid MP4 container header.",
+            status_code=500,
+        )
+
+    try:
+        meta = (
+            dict(rendered_meta)
+            if isinstance(rendered_meta, dict)
+            else extract_video_metadata(resolved, ffprobe_bin=ffprobe_bin)
+        )
+    except VideoMetadataError as exc:
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            f"Rendered MP4 failed FFprobe verification: {exc}",
+            status_code=500,
+        ) from exc
+
+    fmt_tokens = {
+        part.strip().lower()
+        for part in str(meta.get("format_name") or "").split(",")
+        if part.strip()
+    }
+    if not ({"mp4", "mov", "m4a", "3gp"} & fmt_tokens):
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            f"Rendered file container '{meta.get('format_name')}' is not a valid MP4 container.",
+            status_code=500,
+        )
+
+    has_video = bool(meta.get("has_video"))
+    has_audio = bool(meta.get("has_audio"))
+    video_info = meta.get("video") if isinstance(meta.get("video"), dict) else {}
+    actual_w = int(video_info.get("width") or 0)
+    actual_h = int(video_info.get("height") or 0)
+
+    if expect_video and (not has_video or actual_w <= 0 or actual_h <= 0):
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            "Rendered MP4 is missing a valid video stream.",
+            status_code=500,
+        )
+
+    if expected_width is not None and actual_w != expected_width:
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            f"Rendered MP4 width mismatch (expected {expected_width}px, got {actual_w}px).",
+            status_code=500,
+        )
+    if expected_height is not None and actual_h != expected_height:
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            f"Rendered MP4 height mismatch (expected {expected_height}px, got {actual_h}px).",
+            status_code=500,
+        )
+
+    if expect_audio is True and not has_audio:
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            "Rendered MP4 is missing its expected mixed audio track.",
+            status_code=500,
+        )
+
+    actual_dur = float(meta.get("duration_seconds") or 0.0)
+    if not math.isfinite(actual_dur) or actual_dur <= 0.02:
+        resolved.unlink(missing_ok=True)
+        raise VideoProcessingError(
+            "Rendered MP4 has invalid zero duration.",
+            status_code=500,
+        )
+
+    if expected_duration_sec is not None and expected_duration_sec >= 1.0:
+        tolerance = max(1.5, float(expected_duration_sec) * 0.25)
+        if abs(actual_dur - float(expected_duration_sec)) > tolerance:
+            resolved.unlink(missing_ok=True)
+            raise VideoProcessingError(
+                f"Rendered MP4 duration mismatch (expected ~{expected_duration_sec:.2f}s, got {actual_dur:.2f}s).",
+                status_code=500,
+            )
+
+    meta["size_bytes"] = size_bytes
+    meta["validated"] = True
+    meta["validation"] = {
+        "validated": True,
+        "format_name": meta.get("format_name"),
+        "size_bytes": size_bytes,
+        "width": actual_w,
+        "height": actual_h,
+        "duration_seconds": round(actual_dur, 3),
+        "has_video": has_video,
+        "has_audio": has_audio,
+    }
+    return meta
+
+
 def export_mp4(
     input_path: Path,
     output_path: Path,
@@ -1082,8 +1216,19 @@ def export_mp4(
         process_cb=process_cb,
     )
     if progress_cb is not None:
+        progress_cb("validating", "Validating rendered MP4 output", 96, False)
+    validated_meta = validate_rendered_mp4_output(
+        output_path,
+        ffprobe_bin=ffprobe_bin,
+        expect_video=True,
+        expect_audio=bool(meta["has_audio"]),
+        expected_width=w,
+        expected_height=h,
+        expected_duration_sec=dur_sec if dur_sec > 0.05 else None,
+    )
+    if progress_cb is not None:
         progress_cb("finalizing", "Finalizing MP4 metadata", 98, False)
-    return extract_video_metadata(output_path, ffprobe_bin=ffprobe_bin)
+    return validated_meta
 
 
 def _resolve_export_dimensions(
@@ -3506,7 +3651,24 @@ def export_timeline_mp4(
             raise VideoProcessingCancelledError()
 
         if progress_cb is not None:
-            progress_cb("finalizing", "Finalizing MP4 metadata", 98, False)
+            progress_cb("validating", "Validating rendered MP4 output", 97, False)
+
+        rendered_meta = validate_rendered_mp4_output(
+            output_path.resolve(),
+            ffprobe_bin=ffprobe_bin,
+            expect_video=True,
+            expect_audio=has_output_audio,
+            expected_width=target_w,
+            expected_height=target_h,
+            expected_duration_sec=expected_v1_dur,
+            rendered_meta=rendered_meta,
+        )
+
+        if cancel_event is not None and cancel_event.is_set():
+            raise VideoProcessingCancelledError()
+
+        if progress_cb is not None:
+            progress_cb("finalizing", "Finalizing MP4 metadata", 99, False)
 
         rendered_meta["export_profile"] = resolved_profile_id or "legacy"
         rendered_meta["encoder_used"] = encoder_used

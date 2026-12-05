@@ -440,6 +440,14 @@ interface ParsedTimelineExportSpec {
     duckingEnabled?: boolean;
     duckingAmount?: number;
     opacity?: number;
+    rotation?: number;
+    keyframes?: Array<{
+      id?: string;
+      property?: string;
+      timeSec?: number;
+      value?: number;
+      easing?: string;
+    }>;
     transitionIn?: { type?: string; durationSec?: number };
     transitionOut?: { type?: string; durationSec?: number };
     effects?: {
@@ -511,6 +519,22 @@ const VALID_EFFECT_PRESETS = new Set([
 
 const VALID_EXPORT_PROFILES = new Set(["fast_preview", "balanced", "high_quality"]);
 const VALID_ENCODING_MODES = new Set(["auto", "cpu", "gpu"]);
+const KEYFRAME_BOUNDS: Record<string, [number, number]> = {
+  x: [0, 100],
+  y: [0, 100],
+  scale: [0.1, 2.0],
+  rotation: [-360, 360],
+  opacity: [0, 1],
+  volume: [0, 2],
+};
+const VALID_KEYFRAME_EASINGS = new Set([
+  "linear",
+  "ease-in",
+  "ease-out",
+  "ease-in-out",
+  "hold",
+]);
+const MAX_SYNC_TIMELINE_DURATION_SEC = 300;
 
 function validateTimelineExportSpec(
   spec: ParsedTimelineExportSpec,
@@ -612,6 +636,58 @@ function validateTimelineExportSpec(
     const opacity = Number(clip.opacity ?? 1);
     if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
       return `Clip '${name}' opacity must be between 0% and 100%.`;
+    }
+
+    if (clip.timelineStartSec !== undefined) {
+      const startSec = Number(clip.timelineStartSec);
+      if (!Number.isFinite(startSec) || startSec < 0) {
+        return `Clip '${name}' timelineStartSec must be >= 0.`;
+      }
+    }
+    if (clip.durationSec !== undefined) {
+      const durSec = Number(clip.durationSec);
+      if (!Number.isFinite(durSec) || durSec <= 0) {
+        return `Clip '${name}' durationSec must be > 0.`;
+      }
+    }
+
+    if (clip.rotation !== undefined) {
+      const rot = Number(clip.rotation);
+      if (!Number.isFinite(rot) || rot < -360 || rot > 360) {
+        return `Clip '${name}' rotation must be between -360 and 360 degrees.`;
+      }
+    }
+
+    if (clip.keyframes !== undefined) {
+      if (!Array.isArray(clip.keyframes)) {
+        return `Clip '${name}' keyframes must be an array.`;
+      }
+      if (clip.keyframes.length > 256) {
+        return `Clip '${name}' exceeds maximum supported keyframe count (256).`;
+      }
+      for (let kIdx = 0; kIdx < clip.keyframes.length; kIdx += 1) {
+        const kf = clip.keyframes[kIdx];
+        if (!kf || typeof kf !== "object") {
+          return `Clip '${name}' keyframe #${kIdx + 1} must be an object.`;
+        }
+        const prop = String(kf.property || "").trim();
+        const bounds = KEYFRAME_BOUNDS[prop];
+        if (!bounds) {
+          return `Clip '${name}' keyframe #${kIdx + 1} has unsupported property '${prop}'.`;
+        }
+        const timeSec = Number(kf.timeSec);
+        if (!Number.isFinite(timeSec) || timeSec < 0) {
+          return `Clip '${name}' keyframe #${kIdx + 1} timeSec must be >= 0.`;
+        }
+        const val = Number(kf.value);
+        if (!Number.isFinite(val) || val < bounds[0] || val > bounds[1]) {
+          return `Clip '${name}' keyframe #${kIdx + 1} '${prop}' value must be between ${bounds[0]} and ${bounds[1]}.`;
+        }
+        const easing = String(kf.easing || "linear").trim();
+        if (!VALID_KEYFRAME_EASINGS.has(easing)) {
+          return `Clip '${name}' keyframe #${kIdx + 1} has unsupported easing '${easing}'.`;
+        }
+      }
     }
 
     for (const [label, tr] of [
@@ -741,6 +817,21 @@ function validateTimelineExportSpec(
     if (gap > 0.15) {
       return "Empty timeline gaps between clips on track V1 are not supported in FFmpeg MP4 export. Close gaps before exporting.";
     }
+  }
+
+  let totalV1DurationSec = 0;
+  for (const clip of sortedV1) {
+    if (clip.durationSec !== undefined) {
+      totalV1DurationSec += Math.max(0, Number(clip.durationSec));
+    } else if (clip.timelineEndSec !== undefined) {
+      totalV1DurationSec += Math.max(
+        0,
+        Number(clip.timelineEndSec) - Number(clip.timelineStartSec ?? 0)
+      );
+    }
+  }
+  if (totalV1DurationSec > MAX_SYNC_TIMELINE_DURATION_SEC) {
+    return `Combined timeline duration (${totalV1DurationSec.toFixed(1)}s) exceeds synchronous short-video limit (${MAX_SYNC_TIMELINE_DURATION_SEC}s).`;
   }
 
   if (Array.isArray(spec.speechIntervals)) {
@@ -1047,6 +1138,15 @@ export async function exportMp4VideoController(
       res.setHeader("X-Export-Encoder", result.encoderUsed);
     }
     res.setHeader("X-Export-Fallback", result.hardwareFallbackUsed ? "1" : "0");
+    if (result.exportValidated) {
+      res.setHeader("X-Export-Validated", "1");
+    }
+    if (result.outputDurationSeconds !== undefined) {
+      res.setHeader("X-Export-Duration", String(result.outputDurationSeconds));
+    }
+    if (result.outputDimensions) {
+      res.setHeader("X-Export-Dimensions", result.outputDimensions);
+    }
     res.send(result.buffer);
   } catch (err) {
     sendProcessorError(res, err, "Failed to export MP4 video.");

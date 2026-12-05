@@ -91,5 +91,14 @@ Point the service root directory to `video-processor/` and deploy using `video-p
 - **Still-Image Ken Burns Keyframes (Phase 5.5.7)**: Composed `V1` still-image clips carry border-safe `scale`/`x`/`y` `ease-in-out` keyframes (`1.0 .. 1.12`, `pan <= ±4%`). `_render_unified_visual_mp4` normalizes each image to exact canvas dimensions before keyframe-evaluated scaling/panning over black canvas bounds, preserving zero black borders across `16:9`, `9:16`, and `1:1` exports (`docs/AUTOMATIC_CAMERA_MOVEMENT.md`).
 - **Synchronous MP4 Export Constraints**: Composed projects open inside the standard Editor and export cleanly through `POST /api/v1/export-mp4` (`ExportModal` + `buildStructuredTimelineSpec`) whenever each track has `<= 8` clips (`<= 24` clips total, `<= 300s`). Projects generated from 9–12 scenes surface an explicit `SYNC_EXPORT_CLIP_LIMIT` advisory warning during composition so users can consolidate clips before exporting.
 
+---
+
+## Final MP4 Output Validation & Delivery Hardening (Phase 5.5.8)
+
+- **Zero-Re-Encode Output Verification**: Both `export_mp4` and `export_timeline_mp4` run `validate_rendered_mp4_output` (FFprobe container/video/audio/dimension/duration verification + ISOBMFF `ftyp` header check) at the `validating` stage (`96%–97%`) before `finalizing`, deleting any corrupt/empty file on error.
+- **Validation Response Headers**: `POST /api/v1/export-mp4` returns `X-Export-Validated: 1`, `X-Export-Duration`, and `X-Export-Dimensions` alongside `X-Export-Profile`, `X-Export-Encoder`, and `X-Export-Fallback`; Express validates returned MP4 binary buffers before marking `VideoJobModel` `completed` and forwards headers to the browser.
+- **Reference**: See `docs/FINAL_MP4_GENERATION.md` for complete pre-flight bounds, in-app `<video>` preview playback, and bounded IndexedDB MP4 caching (`5` files / `150 MB`).
+
+
 
 

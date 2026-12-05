@@ -1242,6 +1242,38 @@ export async function processVideoMetadataRequest(params: {
   }
 }
 
+function validateExportedMp4Buffer(buffer: Buffer, contentType: string): void {
+  if (!buffer || buffer.length === 0) {
+    throw Object.assign(new Error("Video processor returned an empty MP4 output file."), {
+      statusCode: 502,
+    });
+  }
+  const normalizedType = contentType.toLowerCase();
+  if (normalizedType.includes("application/json") || normalizedType.startsWith("text/")) {
+    throw Object.assign(
+      new Error("Video processor returned a text/JSON payload instead of a valid MP4 binary."),
+      { statusCode: 502 }
+    );
+  }
+  if (buffer.length < 8) {
+    throw Object.assign(
+      new Error("Video processor returned a truncated MP4 file."),
+      { statusCode: 502 }
+    );
+  }
+  const head = buffer.subarray(0, 32);
+  const hasFtyp = head.includes("ftyp");
+  const boxTag = head.subarray(4, 8).toString("ascii");
+  const hasIsoBox =
+    boxTag === "moov" || boxTag === "mdat" || boxTag === "wide" || boxTag === "free";
+  if (!hasFtyp && !hasIsoBox) {
+    throw Object.assign(
+      new Error("Video processor returned an invalid or corrupted MP4 container header."),
+      { statusCode: 502 }
+    );
+  }
+}
+
 export async function runSyncBinaryVideoOperation(params: {
   userId: string;
   operation: VideoOperationType;
@@ -1262,6 +1294,9 @@ export async function runSyncBinaryVideoOperation(params: {
   exportProfile: string;
   encoderUsed: string;
   hardwareFallbackUsed: boolean;
+  exportValidated: boolean;
+  outputDurationSeconds?: number;
+  outputDimensions?: string;
 }> {
   await assertOwnedReferences(params.userId, params.projectId, null);
 
@@ -1383,6 +1418,13 @@ export async function runSyncBinaryVideoOperation(params: {
       });
     }
 
+    if (activeEntry && params.operation === "export_mp4" && !hasCancelled()) {
+      activeEntry.stage = "validating";
+      activeEntry.stageLabel = "Validating rendered MP4 output";
+      activeEntry.progress = 97;
+      activeEntry.measurable = false;
+    }
+
     const arrayBuf = await res.arrayBuffer();
     if (hasCancelled()) {
       throw Object.assign(new Error("Export cancelled by user."), {
@@ -1393,10 +1435,21 @@ export async function runSyncBinaryVideoOperation(params: {
 
     const buffer = Buffer.from(arrayBuf);
     const contentType = res.headers.get("content-type") || params.defaultContentType;
+    if (params.operation === "export_mp4") {
+      validateExportedMp4Buffer(buffer, contentType);
+    }
+
     const processorJobId = res.headers.get("x-processor-job-id") || "";
     const exportProfile = res.headers.get("x-export-profile") || "";
     const encoderUsed = res.headers.get("x-export-encoder") || "";
     const hardwareFallbackUsed = res.headers.get("x-export-fallback") === "1";
+    const rawValidatedHeader = res.headers.get("x-export-validated");
+    const exportValidated =
+      params.operation === "export_mp4" && rawValidatedHeader !== "0";
+    const rawDurationHeader = Number(res.headers.get("x-export-duration"));
+    const outputDurationSeconds =
+      Number.isFinite(rawDurationHeader) && rawDurationHeader > 0 ? rawDurationHeader : undefined;
+    const outputDimensions = res.headers.get("x-export-dimensions") || undefined;
     const disposition = res.headers.get("content-disposition") || "";
     const nameMatch = /filename="?([^";]+)"?/i.exec(disposition);
     const filename = sanitizeFilenameForDisposition(
@@ -1424,6 +1477,9 @@ export async function runSyncBinaryVideoOperation(params: {
       outputSizeBytes: buffer.length,
       contentType,
       exportDurationMs,
+      ...(params.operation === "export_mp4" ? { validated: exportValidated } : {}),
+      ...(outputDurationSeconds !== undefined ? { outputDurationSeconds } : {}),
+      ...(outputDimensions ? { outputDimensions } : {}),
       ...(exportProfile ? { exportProfile } : {}),
       ...(encoderUsed ? { encoderUsed, hardwareFallbackUsed } : {}),
     };
@@ -1465,6 +1521,9 @@ export async function runSyncBinaryVideoOperation(params: {
       exportProfile,
       encoderUsed,
       hardwareFallbackUsed,
+      exportValidated,
+      outputDurationSeconds,
+      outputDimensions,
     };
   } catch (err) {
     const statusCode = (err as { statusCode?: number }).statusCode;
