@@ -1,6 +1,7 @@
 import React from "react";
-import { Captions, Film, Layers, Music, Sparkles, Type } from "lucide-react";
+import { Captions, Film, Layers, Move, Music, Sparkles, Type } from "lucide-react";
 import type { StoryboardCompositionPlan } from "../../types/studio";
+import { formatCameraMotionLabel } from "../../utils/cameraMotion";
 
 interface CompositionPlanPreviewProps {
   plan: StoryboardCompositionPlan;
@@ -40,7 +41,8 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
           <span>·</span>
           <span>
             {plan.compositionSummary.effectsAppliedCount} FX /{" "}
-            {plan.compositionSummary.transitionsAppliedCount} seam transitions
+            {plan.compositionSummary.transitionsAppliedCount} seam transitions /{" "}
+            {plan.compositionSummary.cameraMotionAppliedCount} Ken Burns
           </span>
         </div>
       </div>
@@ -99,6 +101,13 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
                               Out: {item.transitionOutType} {(item.transitionOutDurationSec ?? 0.5).toFixed(1)}s
                             </span>
                           )}
+                          {item.kind === "image" ? (
+                            <span className={item.cameraMotionApplied ? "text-cyan-300" : "text-zinc-500"}>
+                              Motion: {item.cameraMotionApplied ? formatCameraMotionLabel(item.cameraMotionAction) : "Static"}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-500">Motion: Native Video</span>
+                          )}
                         </div>
                       )}
                     </li>
@@ -155,6 +164,66 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
         </div>
       )}
 
+      {/* Per-Scene Camera Motion / Ken Burns Breakdown */}
+      {plan.appliedSceneCameraMotions.length > 0 && (
+        <div className="rounded-md border border-zinc-800 bg-[#09090B] p-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium text-zinc-200 flex items-center gap-1.5">
+              <Move className="h-3.5 w-3.5 text-cyan-400" />
+              Scene Camera Motion &amp; Ken Burns Plan
+            </span>
+            <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
+              Mode: {plan.cameraMotionMode} · {plan.compositionSummary.cameraMotionAppliedCount} animated ·{" "}
+              {plan.compositionSummary.cameraMotionSkippedVideoCount} video skipped ·{" "}
+              {plan.compositionSummary.cameraMotionStaticImageCount} static
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
+            {plan.appliedSceneCameraMotions.map((entry, idx) => (
+              <div
+                key={entry.sceneId}
+                className="rounded border border-zinc-800/80 bg-[#111114] px-2.5 py-1.5 text-[11px] space-y-0.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-200 font-medium truncate">
+                    Scene {idx + 1}: {entry.sceneTitle} ({entry.mediaKind})
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] shrink-0 ${
+                      entry.applied
+                        ? "text-cyan-300"
+                        : entry.mediaKind === "video"
+                          ? "text-zinc-500"
+                          : "text-zinc-400"
+                    }`}
+                  >
+                    {entry.applied
+                      ? formatCameraMotionLabel(entry.appliedCameraMotion)
+                      : entry.mediaKind === "video"
+                        ? "Skipped (Video)"
+                        : "Static"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400">
+                  <span className="truncate">
+                    AI: {entry.recommendedCameraMotion || "static"}
+                  </span>
+                  {entry.applied ? (
+                    <span className="text-zinc-300 shrink-0">
+                      {entry.properties.join(", ")} ({entry.keyframesCount} kf)
+                    </span>
+                  ) : (
+                    <span className="text-zinc-500 truncate">
+                      {entry.skipReason || "Static framing"}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Subtitles & Transparency Notes */}
       <div className="space-y-2 pt-1 border-t border-zinc-800/80 text-[11px] text-zinc-400">
         <div className="flex items-center gap-2">
@@ -169,9 +238,8 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
         <div className="flex items-start gap-2">
           <Sparkles className="h-3.5 w-3.5 text-violet-400 shrink-0 mt-0.5" />
           <span>
-            Effects and transitions are written directly onto V1 clips as editable inspector
-            properties, while camera motion styles remain preserved in provenance without
-            auto-generating Ken Burns keyframes.
+            Effects, transitions, and still-image Ken Burns camera keyframes are written directly
+            onto V1 clips as editable timeline properties. Video clips keep native footage uncropped.
           </span>
         </div>
 

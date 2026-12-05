@@ -998,6 +998,8 @@ export function serializeClipForServer(clip: TimelineClip) {
     ...(clip.effectOrigin ? { effectOrigin: clip.effectOrigin } : {}),
     ...(clip.transitionInOrigin ? { transitionInOrigin: clip.transitionInOrigin } : {}),
     ...(clip.transitionOutOrigin ? { transitionOutOrigin: clip.transitionOutOrigin } : {}),
+    ...(clip.cameraMotionOrigin ? { cameraMotionOrigin: clip.cameraMotionOrigin } : {}),
+    ...(clip.cameraMotionAction ? { cameraMotionAction: clip.cameraMotionAction } : {}),
   };
 }
 

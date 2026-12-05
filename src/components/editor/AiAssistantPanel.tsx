@@ -38,6 +38,7 @@ import {
   normalizeWhitelistEffectPreset,
   normalizeWhitelistTransitionType,
 } from "../../utils/compositionEffectsTransitions";
+import { restoreAiCameraMotionForClip } from "../../utils/cameraMotion";
 import {
   DEFAULT_OVERLAY_TRANSFORM,
   OVERLAY_MODE_PRESETS,
@@ -749,6 +750,29 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                 playbackClock={playbackClock}
                 onSeek={onSeek}
                 onUpdateClip={updateClip}
+                cameraMotionOrigin={selectedClip.cameraMotionOrigin}
+                cameraMotionAction={selectedClip.cameraMotionAction}
+                canRestoreAiCameraMotion={Boolean(
+                  selectedClip.trackId === "track_v1" &&
+                    selectedClip.kind === "image" &&
+                    selectedClip.sceneId &&
+                    project.compositionProvenance
+                )}
+                onRestoreAiCameraMotion={() => {
+                  const res = restoreAiCameraMotionForClip(
+                    selectedClip,
+                    project.compositionProvenance,
+                    project.aspectRatio
+                  );
+                  if (res.ok) {
+                    updateClip(selectedClip.id, {
+                      keyframes: res.keyframes ?? [],
+                      cameraMotionOrigin: "ai_storyboard",
+                      cameraMotionAction: res.action ?? "none",
+                    });
+                  }
+                  return res;
+                }}
               />
 
               {selectedClip.trackId === "track_v2" &&

@@ -16,6 +16,7 @@ import {
   mapCaptionStyleToProjectSubtitleStyle,
 } from "./compositionPlan";
 import { resolveStoryboardEffectsAndTransitions } from "./compositionEffectsTransitions";
+import { resolveStoryboardCameraMotions } from "./cameraMotion";
 import {
   buildDefaultCompositionOptions,
   evaluateStoryboardCompositionReadiness,
@@ -165,6 +166,16 @@ export function composeStoryboardToProject(
     fadeOutLastScene: options.fadeOutLastScene,
   });
 
+  const resolvedCamera = resolveStoryboardCameraMotions({
+    scenes: sceneEntries.map((entry) => ({
+      scene: entry.scene,
+      effectiveDurationSec: entry.effectiveDurationSec,
+      mediaKind: entry.visualAsset.kind === "image" ? "image" : "video",
+    })),
+    cameraMotionMode: options.cameraMotionMode,
+    aspectRatio: storyboard.aspectRatio,
+  });
+
   const clips: TimelineClip[] = [];
   const subtitles: SubtitleSegment[] = [];
   let cursorMs = 0;
@@ -175,6 +186,7 @@ export function composeStoryboardToProject(
   for (let i = 0; i < sceneEntries.length; i += 1) {
     const { scene, visualAsset, effectiveSceneDurMs, effectiveDurationSec: durSec } = sceneEntries[i];
     const sceneFx = resolvedFx.perScene[i];
+    const sceneCam = resolvedCamera.perScene[i];
     const startSec = fromMs(cursorMs);
 
     const voAsset =
@@ -219,7 +231,19 @@ export function composeStoryboardToProject(
       speed: 1,
       opacity: 1,
       rotation: 0,
-      // Phase 5.5.6: Automatic effects & transitions (NO Ken Burns / still-image motion keyframes)
+      // Phase 5.5.6: Automatic effects & transitions + Phase 5.5.7: Ken Burns keyframes on still-image V1 clips only
+      ...(visualAsset.kind === "image" && sceneCam?.applied && sceneCam.keyframes.length > 0
+        ? {
+            keyframes: sceneCam.keyframes,
+            cameraMotionOrigin: "ai_storyboard" as const,
+            cameraMotionAction: sceneCam.appliedAction,
+          }
+        : visualAsset.kind === "image"
+          ? {
+              cameraMotionOrigin: "ai_storyboard" as const,
+              cameraMotionAction: "none" as const,
+            }
+          : {}),
       effects: sceneFx.effects,
       transitionIn: sceneFx.transitionIn,
       transitionOut: sceneFx.transitionOut,
@@ -349,11 +373,13 @@ export function composeStoryboardToProject(
 
   const provenance = buildProjectCompositionProvenance({
     storyboard,
+    mediaAssets,
     options,
     fingerprint,
     requestKey,
     composedAt: timestamp,
     resolvedFx,
+    resolvedCamera,
   });
 
   const project: Project = {

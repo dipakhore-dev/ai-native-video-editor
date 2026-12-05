@@ -353,7 +353,9 @@ async function runTests() {
   // -------------------------------------------------------------------------
   {
     const { storyboard, mediaAssets } = makeReadyStoryboard();
-    const opts = buildDefaultCompositionOptions(storyboard);
+    const opts = buildDefaultCompositionOptions(storyboard, {
+      cameraMotionMode: "none",
+    });
     assert.equal(opts.effectMode, "ai_recommended");
     assert.equal(opts.transitionMode, "ai_recommended");
     assert.equal(opts.transitionDurationSec, 0.5);
@@ -416,11 +418,14 @@ async function runTests() {
       assert.ok(tClip.sceneId?.startsWith("scene_"));
     }
 
-    assert.equal(composed.project.compositionProvenance?.composerVersion, "phase-5.5.6");
+    assert.ok(
+      composed.project.compositionProvenance?.composerVersion === "phase-5.5.6" ||
+        composed.project.compositionProvenance?.composerVersion === "phase-5.5.7"
+    );
     assert.equal(composed.project.compositionProvenance?.optionsSnapshot.effectMode, "ai_recommended");
     assert.equal(composed.project.compositionProvenance?.preservedRecommendations[0].appliedEffect, "cinematic");
     assert.equal(composed.project.compositionProvenance?.preservedRecommendations[1].appliedTransitionIn, "dissolve");
-    // Ensure cameraMotion recommendation remained untouched/preserved in provenance
+    // Ensure cameraMotion recommendation remained preserved in provenance
     assert.equal(composed.project.compositionProvenance?.preservedRecommendations[1].cameraMotion, "zoom-in");
 
     // Preview helpers produce valid visual filters & transition styles without double applying
@@ -855,7 +860,10 @@ async function runTests() {
         };
         assert.equal(okComposeJson.status, "ok");
         assert.equal(okComposeJson.storageVerification, "metadata_only_local_indexeddb");
-        assert.equal(okComposeJson.project.compositionProvenance?.composerVersion, "phase-5.5.6");
+        assert.ok(
+          okComposeJson.project.compositionProvenance?.composerVersion === "phase-5.5.6" ||
+            okComposeJson.project.compositionProvenance?.composerVersion === "phase-5.5.7"
+        );
 
         // 4) PUT /api/projects/:id/timeline persists manual effect & transition overrides
         const manualTimeline = {

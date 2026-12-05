@@ -8,11 +8,13 @@ import {
   Trash2,
 } from "lucide-react";
 import type {
+  CameraMotionAction,
   ClipKeyframe,
   KeyframeEasing,
   KeyframeProperty,
   TimelineClip,
 } from "../../types/studio";
+import { formatCameraMotionLabel } from "../../utils/cameraMotion";
 import {
   KEYFRAME_EASING_OPTIONS,
   KEYFRAME_PROPERTY_SPECS,
@@ -35,6 +37,10 @@ interface ClipKeyframeInspectorProps {
   playbackClock?: TimelinePlaybackClock;
   onSeek: (time: number) => void;
   onUpdateClip: (clipId: string, patch: Partial<TimelineClip>, recordHistory?: boolean) => void;
+  cameraMotionOrigin?: "ai_storyboard" | "manual";
+  cameraMotionAction?: CameraMotionAction;
+  canRestoreAiCameraMotion?: boolean;
+  onRestoreAiCameraMotion?: () => { ok: boolean; notice?: string; error?: string } | void;
 }
 
 export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
@@ -43,6 +49,10 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
   playbackClock,
   onSeek,
   onUpdateClip,
+  cameraMotionOrigin,
+  cameraMotionAction,
+  canRestoreAiCameraMotion = false,
+  onRestoreAiCameraMotion,
 }: ClipKeyframeInspectorProps) {
   const currentTime = usePlaybackTime(playbackClock, {
     fallbackTime: playheadTime,
@@ -58,6 +68,10 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
     supportedProps[0] ?? "opacity"
   );
   const [selectedEasing, setSelectedEasing] = useState<KeyframeEasing>("linear");
+  const [restoreFeedback, setRestoreFeedback] = useState<{
+    type: "notice" | "error";
+    text: string;
+  } | null>(null);
 
   const activeProperty: KeyframeProperty = supportedProps.includes(selectedProperty)
     ? selectedProperty
@@ -154,32 +168,86 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
 
   const totalClipKeyframeCount = clip.keyframes?.length ?? 0;
 
+  const motionOriginLabel =
+    cameraMotionOrigin === "manual"
+      ? "Manual"
+      : cameraMotionOrigin === "ai_storyboard"
+        ? "AI"
+        : null;
+
+  const handleRestoreClick = () => {
+    if (!onRestoreAiCameraMotion) return;
+    const result = onRestoreAiCameraMotion();
+    if (result && !result.ok && result.error) {
+      setRestoreFeedback({ type: "error", text: result.error });
+    } else if (result && result.ok && result.notice) {
+      setRestoreFeedback({ type: "notice", text: result.notice });
+    } else {
+      setRestoreFeedback(null);
+    }
+  };
+
   return (
     <div className="space-y-3 pt-2 border-t border-zinc-800/80" data-testid="clip-keyframe-inspector">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Diamond className="h-3.5 w-3.5 text-amber-400" />
-          <span className="text-[11px] font-medium text-zinc-200">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Diamond className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+          <span className="text-[11px] font-medium text-zinc-200 truncate">
             Animation &amp; Keyframes
           </span>
           {totalClipKeyframeCount > 0 && (
-            <span className="font-mono text-[10px] text-amber-300 tabular-nums">
+            <span className="font-mono text-[10px] text-amber-300 tabular-nums shrink-0">
               ({totalClipKeyframeCount})
             </span>
           )}
+          {motionOriginLabel && (
+            <span
+              className={`font-mono text-[10px] shrink-0 ${
+                motionOriginLabel === "AI" ? "text-violet-300" : "text-amber-300"
+              }`}
+              title={
+                cameraMotionAction && cameraMotionAction !== "none"
+                  ? `Ken Burns: ${formatCameraMotionLabel(cameraMotionAction)}`
+                  : undefined
+              }
+            >
+              {motionOriginLabel}
+            </span>
+          )}
         </div>
-        {propKeyframes.length > 0 && (
-          <button
-            type="button"
-            onClick={handleClearProperty}
-            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white"
-            title={`Clear all ${propSpec.label} keyframes`}
-          >
-            <RotateCcw className="h-2.5 w-2.5" />
-            <span>Clear</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {canRestoreAiCameraMotion && motionOriginLabel === "Manual" && onRestoreAiCameraMotion && (
+            <button
+              type="button"
+              onClick={handleRestoreClick}
+              className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
+            >
+              Restore AI
+            </button>
+          )}
+          {propKeyframes.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearProperty}
+              className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white"
+              title={`Clear all ${propSpec.label} keyframes`}
+            >
+              <RotateCcw className="h-2.5 w-2.5" />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {restoreFeedback && (
+        <p
+          className={`text-[10px] leading-snug ${
+            restoreFeedback.type === "error" ? "text-rose-300" : "text-cyan-300"
+          }`}
+        >
+          {restoreFeedback.text}
+        </p>
+      )}
 
       {/* Property Selector + Easing Selector */}
       <div className="grid grid-cols-2 gap-2">

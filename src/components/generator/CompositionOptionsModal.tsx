@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import type {
   CompositionAspectFitMode,
+  CompositionCameraMotionMode,
   CompositionEffectMode,
   CompositionShortVideoPolicy,
   CompositionT1PositionPreset,
@@ -44,6 +45,7 @@ export function CompositionOptionsModal({
   const transitionDurationSec = draft.transitionDurationSec ?? 0.5;
   const fadeInFirstScene = draft.fadeInFirstScene ?? true;
   const fadeOutLastScene = draft.fadeOutLastScene ?? true;
+  const cameraMotionMode = draft.cameraMotionMode ?? "ai_recommended";
 
   return (
     <div
@@ -340,9 +342,40 @@ export function CompositionOptionsModal({
               </div>
             )}
 
+            <div className="pt-2.5 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <div>
+                <label
+                  htmlFor="comp-camera-motion-mode"
+                  className="block font-medium text-zinc-300 mb-1"
+                >
+                  Camera Motion / Ken Burns Mode
+                </label>
+                <select
+                  id="comp-camera-motion-mode"
+                  value={cameraMotionMode}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      cameraMotionMode: e.target.value as CompositionCameraMotionMode,
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                >
+                  <option value="ai_recommended">
+                    AI Recommended (Still Images Only)
+                  </option>
+                  <option value="none">None / Static (No Ken Burns Keyframes)</option>
+                </select>
+              </div>
+              <p className="text-[11px] text-zinc-500 leading-relaxed">
+                Automatic camera movement is applied only to supported still-image clips. Existing
+                video clips and manual animations are preserved.
+              </p>
+            </div>
+
             <p className="text-[11px] text-zinc-500 leading-relaxed">
-              Every applied effect and transition remains editable per clip inside the Editor
-              Inspector. Camera motion styles remain saved for future animation phases.
+              Every applied effect, transition, and Ken Burns keyframe curve remains editable per
+              clip inside the Editor Inspector.
             </p>
           </div>
 

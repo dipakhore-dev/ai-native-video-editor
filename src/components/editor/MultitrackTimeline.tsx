@@ -383,6 +383,14 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
             <span className="text-amber-200">Duck</span>
           )}
           {effCustomized && widthPx > 88 && <span className="text-amber-300">{effPresetLabel}</span>}
+          {clip.trackId === "track_v1" &&
+            clip.kind === "image" &&
+            Boolean(
+              clip.keyframes?.some(
+                (k) => k.property === "scale" || k.property === "x" || k.property === "y"
+              )
+            ) &&
+            widthPx > 104 && <span className="text-cyan-300">KB</span>}
           {trBadgeLabel && widthPx > 124 && (
             <span className="text-amber-200/90">{trBadgeLabel}</span>
           )}

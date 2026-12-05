@@ -923,7 +923,16 @@ export function applyAiOperationsToProject(
       next = {
         ...next,
         clips: next.clips.map((c) =>
-          c.id === target.id ? { ...c, keyframes: workingKeyframes } : c
+          c.id === target.id
+            ? {
+                ...c,
+                keyframes: workingKeyframes,
+                ...(c.cameraMotionOrigin !== undefined ||
+                (c.trackId === "track_v1" && c.kind === "image")
+                  ? { cameraMotionOrigin: "manual" as const }
+                  : {}),
+              }
+            : c
         ),
       };
       appliedCount++;
@@ -940,7 +949,16 @@ export function applyAiOperationsToProject(
       next = {
         ...next,
         clips: next.clips.map((c) =>
-          c.id === target.id ? { ...c, keyframes: remaining } : c
+          c.id === target.id
+            ? {
+                ...c,
+                keyframes: remaining,
+                ...(c.cameraMotionOrigin !== undefined ||
+                (c.trackId === "track_v1" && c.kind === "image")
+                  ? { cameraMotionOrigin: "manual" as const }
+                  : {}),
+              }
+            : c
         ),
       };
       appliedCount++;

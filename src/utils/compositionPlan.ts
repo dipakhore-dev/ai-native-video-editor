@@ -17,6 +17,10 @@ import {
   type ResolveStoryboardEffectsTransitionsResult,
 } from "./compositionEffectsTransitions";
 import {
+  resolveStoryboardCameraMotions,
+  type ResolveStoryboardCameraMotionsResult,
+} from "./cameraMotion";
+import {
   buildDefaultCompositionOptions,
   fromMs,
   MAX_TEXT_OVERLAY_CHARS,
@@ -115,6 +119,7 @@ export function computeStoryboardFingerprint(
       transitionDurationSec: options.transitionDurationSec,
       fadeInFirstScene: options.fadeInFirstScene,
       fadeOutLastScene: options.fadeOutLastScene,
+      cameraMotionMode: options.cameraMotionMode,
     },
     captionStyle: storyboard.captionSettings?.style ?? null,
     captionsEnabled: storyboard.captionSettings?.enabled ?? false,
@@ -151,13 +156,15 @@ export function computeStoryboardFingerprint(
 
 export function buildProjectCompositionProvenance(params: {
   storyboard: VideoStoryboard;
+  mediaAssets?: MediaAsset[];
   options: StoryboardCompositionOptions;
   fingerprint: string;
   requestKey?: string;
   composedAt: string;
   resolvedFx?: ResolveStoryboardEffectsTransitionsResult;
+  resolvedCamera?: ResolveStoryboardCameraMotionsResult;
 }): ProjectCompositionProvenance {
-  const { storyboard, options, fingerprint, requestKey, composedAt } = params;
+  const { storyboard, mediaAssets, options, fingerprint, requestKey, composedAt } = params;
   const resolvedFx =
     params.resolvedFx ??
     resolveStoryboardEffectsAndTransitions({
@@ -174,9 +181,38 @@ export function buildProjectCompositionProvenance(params: {
       fadeOutLastScene: options.fadeOutLastScene,
     });
 
+  const assetsById = new Map((mediaAssets ?? []).map((a) => [a.id, a]));
+  const resolvedCamera =
+    params.resolvedCamera ??
+    resolveStoryboardCameraMotions({
+      scenes: storyboard.scenes.map((scene) => {
+        const asset = scene.mediaAssignment?.mediaAssetId
+          ? assetsById.get(scene.mediaAssignment.mediaAssetId)
+          : undefined;
+        const kind =
+          asset?.kind === "image"
+            ? "image"
+            : asset?.kind === "video"
+              ? "video"
+              : scene.mediaType === "image"
+                ? "image"
+                : scene.mediaType === "video"
+                  ? "video"
+                  : "unknown";
+        return {
+          scene,
+          effectiveDurationSec: scene.duration,
+          mediaKind: kind,
+        };
+      }),
+      cameraMotionMode: options.cameraMotionMode,
+      aspectRatio: storyboard.aspectRatio,
+    });
+
   const preservedRecommendations: ProjectCompositionSceneProvenance[] = storyboard.scenes.map(
     (scene, idx) => {
       const fx = resolvedFx.perScene[idx];
+      const cam = resolvedCamera.perScene[idx];
       return {
         sceneId: scene.id,
         title: scene.title,
@@ -194,6 +230,16 @@ export function buildProjectCompositionProvenance(params: {
               appliedTransitionOutDurationSec: fx.transitionOut.durationSec,
               ...(fx.effectWarning ? { effectWarning: fx.effectWarning } : {}),
               ...(fx.transitionWarning ? { transitionWarning: fx.transitionWarning } : {}),
+            }
+          : {}),
+        ...(cam
+          ? {
+              appliedCameraMotion: cam.appliedAction,
+              cameraMotionApplied: cam.applied,
+              cameraMotionProperties: cam.properties,
+              cameraMotionKeyframesCount: cam.keyframes.length,
+              ...(cam.skipReason ? { cameraMotionSkipReason: cam.skipReason } : {}),
+              ...(cam.warning ? { cameraMotionWarning: cam.warning } : {}),
             }
           : {}),
         ...(scene.mediaAssignment?.mediaSource
@@ -217,7 +263,7 @@ export function buildProjectCompositionProvenance(params: {
     compositionFingerprint: fingerprint,
     ...(requestKey ? { requestKey } : {}),
     composedAt,
-    composerVersion: "phase-5.5.6",
+    composerVersion: "phase-5.5.7",
     sceneCount: storyboard.scenes.length,
     optionsSnapshot: {
       resolution: options.resolution,
@@ -233,6 +279,7 @@ export function buildProjectCompositionProvenance(params: {
       transitionDurationSec: resolvedFx.transitionDurationSec,
       fadeInFirstScene: resolvedFx.fadeInFirstScene,
       fadeOutLastScene: resolvedFx.fadeOutLastScene,
+      cameraMotionMode: resolvedCamera.effectiveMode,
     },
     preservedRecommendations,
   };
@@ -279,6 +326,21 @@ export function buildStoryboardCompositionPlan(params: {
     fadeOutLastScene: options.fadeOutLastScene,
   });
 
+  const resolvedCamera = resolveStoryboardCameraMotions({
+    scenes: sceneEntries.map((entry) => ({
+      scene: entry.scene,
+      effectiveDurationSec: entry.effectiveDurationSec,
+      mediaKind:
+        entry.visualAsset?.kind === "image"
+          ? "image"
+          : entry.visualAsset?.kind === "video"
+            ? "video"
+            : "unknown",
+    })),
+    cameraMotionMode: options.cameraMotionMode,
+    aspectRatio: storyboard.aspectRatio,
+  });
+
   const v1Items: StoryboardCompositionTrackItem[] = [];
   const a1Items: StoryboardCompositionTrackItem[] = [];
   const t1Items: StoryboardCompositionTrackItem[] = [];
@@ -291,6 +353,7 @@ export function buildStoryboardCompositionPlan(params: {
   for (let i = 0; i < sceneEntries.length; i += 1) {
     const { scene, visualAsset, effectiveSceneDurMs, effectiveDurationSec: durSec } = sceneEntries[i];
     const sceneFx = resolvedFx.perScene[i];
+    const sceneCam = resolvedCamera.perScene[i];
     const startSec = fromMs(cursorMs);
 
     if (visualAsset && (visualAsset.kind === "video" || visualAsset.kind === "image")) {
@@ -311,6 +374,14 @@ export function buildStoryboardCompositionPlan(params: {
               transitionInDurationSec: sceneFx.transitionIn.durationSec,
               transitionOutType: sceneFx.transitionOut.type,
               transitionOutDurationSec: sceneFx.transitionOut.durationSec,
+            }
+          : {}),
+        ...(sceneCam
+          ? {
+              cameraMotionAction: sceneCam.appliedAction,
+              cameraMotionApplied: sceneCam.applied,
+              cameraMotionProperties: sceneCam.properties,
+              ...(sceneCam.skipReason ? { cameraMotionSkipReason: sceneCam.skipReason } : {}),
             }
           : {}),
       });
@@ -446,8 +517,19 @@ export function buildStoryboardCompositionPlan(params: {
     effectMode: resolvedFx.effectMode,
     transitionMode: resolvedFx.transitionMode,
     transitionDurationSec: resolvedFx.transitionDurationSec,
+    cameraMotionMode: resolvedCamera.effectiveMode,
     appliedSceneEffectsTransitions,
-    compositionSummary: resolvedFx.summary,
+    appliedSceneCameraMotions: resolvedCamera.planEntries,
+    compositionSummary: {
+      effectsAppliedCount: resolvedFx.summary.effectsAppliedCount,
+      neutralEffectsCount: resolvedFx.summary.neutralEffectsCount,
+      transitionsAppliedCount: resolvedFx.summary.transitionsAppliedCount,
+      directCutsCount: resolvedFx.summary.directCutsCount,
+      cameraMotionAppliedCount: resolvedCamera.summary.appliedCount,
+      cameraMotionStaticImageCount: resolvedCamera.summary.staticImageCount,
+      cameraMotionSkippedVideoCount: resolvedCamera.summary.skippedVideoCount,
+      warningsCount: resolvedFx.summary.warningsCount + resolvedCamera.summary.warningsCount,
+    },
     preservedSceneRecommendations: storyboard.scenes.map((scene) => ({
       sceneId: scene.id,
       sceneTitle: scene.title,

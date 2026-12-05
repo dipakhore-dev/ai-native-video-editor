@@ -245,6 +245,8 @@ export async function duplicateUserProject(
       ...(clip.effectOrigin !== undefined ? { effectOrigin: clip.effectOrigin } : {}),
       ...(clip.transitionInOrigin !== undefined ? { transitionInOrigin: clip.transitionInOrigin } : {}),
       ...(clip.transitionOutOrigin !== undefined ? { transitionOutOrigin: clip.transitionOutOrigin } : {}),
+      ...(clip.cameraMotionOrigin !== undefined ? { cameraMotionOrigin: clip.cameraMotionOrigin } : {}),
+      ...(clip.cameraMotionAction !== undefined ? { cameraMotionAction: clip.cameraMotionAction } : {}),
     };
   });
 

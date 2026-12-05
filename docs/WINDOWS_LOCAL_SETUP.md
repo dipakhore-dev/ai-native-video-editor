@@ -264,12 +264,24 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
 ## Automatic Effects & Transitions on Composed Timelines (Phase 5.5.6)
 
 - By default (`effectMode="ai_recommended"`, `transitionMode="ai_recommended"`), composing a storyboard applies whitelist-normalized visual color presets (`cinematic`, `bw`, `vintage`, `warm`, `cool`, `vivid`) and adjacent scene transitions (`fade`, `dissolve`, `wipeleft`, `wiperight`, `slideleft`, `slideright`, `zoomin`) directly onto `V1 Primary` clips—fully editable and undoable in the Editor Inspector with one-click **Restore AI**.
-- Still-image Ken Burns motion (`cameraMotion`) remains off until Phase 5.5.7, and FFmpeg automatically shifts `A1`, `T1`, and subtitle timestamps during `xfade` exports so scenes never bleed across overlapping transitions.
+- FFmpeg automatically shifts `A1`, `T1`, and subtitle timestamps during `xfade` exports so scenes never bleed across overlapping transitions.
 - Run the automated Phase 5.5.6 verification suite in Windows PowerShell:
   ```powershell
   npx tsx scripts/verify_phase556.ts
   ```
 - See `docs/AUTOMATIC_EFFECTS_AND_TRANSITIONS.md` for full normalization rules, composition modes, and FFmpeg sync behavior.
+
+---
+
+## Automatic Camera Movement & Ken Burns Animation (Phase 5.5.7)
+
+- By default (`cameraMotionMode="ai_recommended"`), composing a storyboard deterministically maps `scene.cameraMotion` (`zoom_in`, `zoom_out`, `pan_left/right/up/down`, `zoom_in_pan_*`, `static`) onto **`V1 Primary` still-image clips only** (`kind === "image"`) as real, editable `scale`/`x`/`y` keyframes (`ease-in-out`, zero black borders across `16:9`, `9:16`, and `1:1`). Native `video`, `audio`, `text`, and `V2` clips remain untouched.
+- Edit any image's keyframes in the Editor Keyframe Inspector (`Manual` origin badge) or click **Restore AI** to revert to its storyboard motion.
+- Run the automated Phase 5.5.7 verification suite in Windows PowerShell:
+  ```powershell
+  npx tsx scripts/verify_phase557.ts
+  ```
+- See `docs/AUTOMATIC_CAMERA_MOVEMENT.md` for border-safe overscan math, short-clip clamping, and FFmpeg render alignment.
 
 ---
 

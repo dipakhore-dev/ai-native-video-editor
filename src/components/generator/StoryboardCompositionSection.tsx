@@ -217,7 +217,8 @@ export function StoryboardCompositionSection({
             : effectiveOptions.transitionMode === "global_transition"
               ? `Seam ${effectiveOptions.globalTransitionType || "dissolve"} ${(effectiveOptions.transitionDurationSec ?? 0.5).toFixed(1)}s`
               : `Transitions AI ${(effectiveOptions.transitionDurationSec ?? 0.5).toFixed(1)}s`}{" "}
-          · {effectiveOptions.includeVoiceovers ? "A1 On" : "A1 Off"} ·{" "}
+          · {effectiveOptions.cameraMotionMode === "none" ? "Motion Off" : "Motion AI"} ·{" "}
+          {effectiveOptions.includeVoiceovers ? "A1 On" : "A1 Off"} ·{" "}
           {effectiveOptions.includeSubtitles ? "Subtitles On" : "Subtitles Off"} ·{" "}
           {effectiveOptions.includeOnScreenText
             ? `T1 (${effectiveOptions.onScreenTextPosition})`

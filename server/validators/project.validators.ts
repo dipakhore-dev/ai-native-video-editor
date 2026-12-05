@@ -69,6 +69,20 @@ export const ClipKeyframeSchema = z
     }
   });
 
+export const CameraMotionActionSchema = z.enum([
+  "none",
+  "zoom_in",
+  "zoom_out",
+  "pan_left",
+  "pan_right",
+  "pan_up",
+  "pan_down",
+  "zoom_in_pan_left",
+  "zoom_in_pan_right",
+  "zoom_in_pan_up",
+  "zoom_in_pan_down",
+]);
+
 export const TimelineClipSchema = z.object({
   id: z.string().min(1),
   assetId: z.string().min(1),
@@ -103,6 +117,8 @@ export const TimelineClipSchema = z.object({
   effectOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
   transitionInOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
   transitionOutOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
+  cameraMotionOrigin: z.enum(["ai_storyboard", "manual"]).optional(),
+  cameraMotionAction: CameraMotionActionSchema.optional(),
 });
 
 export const SubtitleSegmentSchema = z
@@ -151,6 +167,12 @@ export const CompositionSceneProvenanceSchema = z.object({
     .enum(["none", "fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "zoomin"])
     .optional(),
   appliedTransitionOutDurationSec: z.number().finite().min(0.2).max(2).optional(),
+  appliedCameraMotion: CameraMotionActionSchema.optional(),
+  cameraMotionApplied: z.boolean().optional(),
+  cameraMotionProperties: z.array(z.enum(["scale", "x", "y"])).max(3).optional(),
+  cameraMotionKeyframesCount: z.number().int().min(0).max(32).optional(),
+  cameraMotionSkipReason: z.string().trim().max(240).optional(),
+  cameraMotionWarning: z.string().trim().max(240).optional(),
   effectWarning: z.string().trim().max(240).optional(),
   transitionWarning: z.string().trim().max(240).optional(),
   mediaOrigin: z.string().trim().max(40).optional(),
@@ -166,7 +188,7 @@ export const CompositionProvenanceSchema = z.object({
   compositionFingerprint: z.string().trim().min(1).max(120),
   requestKey: z.string().trim().min(1).max(140).optional(),
   composedAt: z.string().trim().min(1).max(64),
-  composerVersion: z.enum(["phase-5.5.5", "phase-5.5.6"]),
+  composerVersion: z.enum(["phase-5.5.5", "phase-5.5.6", "phase-5.5.7"]),
   sceneCount: z.number().int().min(1).max(12),
   optionsSnapshot: z.object({
     resolution: z.enum(["720p", "1080p", "4K"]),
@@ -186,6 +208,7 @@ export const CompositionProvenanceSchema = z.object({
     transitionDurationSec: z.number().finite().min(0.2).max(2).optional(),
     fadeInFirstScene: z.boolean().optional(),
     fadeOutLastScene: z.boolean().optional(),
+    cameraMotionMode: z.enum(["ai_recommended", "none"]).optional(),
   }),
   preservedRecommendations: z.array(CompositionSceneProvenanceSchema).max(12),
 });

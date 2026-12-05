@@ -1871,6 +1871,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           ...(patch.transitionOut !== undefined && patch.transitionOutOrigin === undefined
             ? { transitionOutOrigin: "manual" }
             : {}),
+          ...("keyframes" in patch && patch.cameraMotionOrigin === undefined
+            ? { cameraMotionOrigin: "manual" }
+            : {}),
         };
         if (patch.speed !== undefined && !syncBase && patch.duration === undefined) {
           const { speed, ...restPatch } = patch;

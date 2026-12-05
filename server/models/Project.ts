@@ -49,6 +49,19 @@ export interface IClipKeyframeSubdoc {
   easing: "linear" | "ease-in" | "ease-out" | "ease-in-out" | "hold";
 }
 
+export type CameraMotionActionSubdoc =
+  | "none"
+  | "zoom_in"
+  | "zoom_out"
+  | "pan_left"
+  | "pan_right"
+  | "pan_up"
+  | "pan_down"
+  | "zoom_in_pan_left"
+  | "zoom_in_pan_right"
+  | "zoom_in_pan_up"
+  | "zoom_in_pan_down";
+
 export interface ITimelineClipSubdoc {
   id: string;
   assetId: string;
@@ -83,6 +96,8 @@ export interface ITimelineClipSubdoc {
   effectOrigin?: "ai_storyboard" | "manual";
   transitionInOrigin?: "ai_storyboard" | "manual";
   transitionOutOrigin?: "ai_storyboard" | "manual";
+  cameraMotionOrigin?: "ai_storyboard" | "manual";
+  cameraMotionAction?: CameraMotionActionSubdoc;
 }
 
 export interface ISubtitleSegmentSubdoc {
@@ -137,6 +152,12 @@ export interface ICompositionSceneProvenanceSubdoc {
     | "slideright"
     | "zoomin";
   appliedTransitionOutDurationSec?: number;
+  appliedCameraMotion?: CameraMotionActionSubdoc;
+  cameraMotionApplied?: boolean;
+  cameraMotionProperties?: Array<"scale" | "x" | "y">;
+  cameraMotionKeyframesCount?: number;
+  cameraMotionSkipReason?: string;
+  cameraMotionWarning?: string;
   effectWarning?: string;
   transitionWarning?: string;
   mediaOrigin?: string;
@@ -152,7 +173,7 @@ export interface ICompositionProvenanceSubdoc {
   compositionFingerprint: string;
   requestKey?: string;
   composedAt: string;
-  composerVersion: "phase-5.5.5" | "phase-5.5.6";
+  composerVersion: "phase-5.5.5" | "phase-5.5.6" | "phase-5.5.7";
   sceneCount: number;
   optionsSnapshot: {
     resolution: "720p" | "1080p" | "4K";
@@ -176,6 +197,7 @@ export interface ICompositionProvenanceSubdoc {
     transitionDurationSec?: number;
     fadeInFirstScene?: boolean;
     fadeOutLastScene?: boolean;
+    cameraMotionMode?: "ai_recommended" | "none";
   };
   preservedRecommendations: ICompositionSceneProvenanceSubdoc[];
 }
@@ -315,6 +337,24 @@ const TimelineClipSchema = new Schema<ITimelineClipSubdoc>(
     effectOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
     transitionInOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
     transitionOutOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
+    cameraMotionOrigin: { type: String, enum: ["ai_storyboard", "manual"], required: false },
+    cameraMotionAction: {
+      type: String,
+      enum: [
+        "none",
+        "zoom_in",
+        "zoom_out",
+        "pan_left",
+        "pan_right",
+        "pan_up",
+        "pan_down",
+        "zoom_in_pan_left",
+        "zoom_in_pan_right",
+        "zoom_in_pan_up",
+        "zoom_in_pan_down",
+      ],
+      required: false,
+    },
   },
   { _id: false }
 );
@@ -377,6 +417,33 @@ const CompositionSceneProvenanceSchema = new Schema<ICompositionSceneProvenanceS
       required: false,
     },
     appliedTransitionOutDurationSec: { type: Number, min: 0.2, max: 2, required: false },
+    appliedCameraMotion: {
+      type: String,
+      enum: [
+        "none",
+        "zoom_in",
+        "zoom_out",
+        "pan_left",
+        "pan_right",
+        "pan_up",
+        "pan_down",
+        "zoom_in_pan_left",
+        "zoom_in_pan_right",
+        "zoom_in_pan_up",
+        "zoom_in_pan_down",
+      ],
+      required: false,
+    },
+    cameraMotionApplied: { type: Boolean, required: false },
+    cameraMotionProperties: {
+      type: [String],
+      enum: ["scale", "x", "y"],
+      required: false,
+      default: undefined,
+    },
+    cameraMotionKeyframesCount: { type: Number, min: 0, max: 32, required: false },
+    cameraMotionSkipReason: { type: String, maxlength: 240, required: false },
+    cameraMotionWarning: { type: String, maxlength: 240, required: false },
     effectWarning: { type: String, maxlength: 240, required: false },
     transitionWarning: { type: String, maxlength: 240, required: false },
     mediaOrigin: { type: String, maxlength: 40 },
@@ -395,7 +462,11 @@ const CompositionProvenanceSchema = new Schema<ICompositionProvenanceSubdoc>(
     compositionFingerprint: { type: String, required: true, maxlength: 120 },
     requestKey: { type: String, required: false, maxlength: 140 },
     composedAt: { type: String, required: true, maxlength: 64 },
-    composerVersion: { type: String, enum: ["phase-5.5.5", "phase-5.5.6"], required: true },
+    composerVersion: {
+      type: String,
+      enum: ["phase-5.5.5", "phase-5.5.6", "phase-5.5.7"],
+      required: true,
+    },
     sceneCount: { type: Number, required: true, min: 1, max: 12 },
     optionsSnapshot: {
       resolution: { type: String, enum: ["720p", "1080p", "4K"], required: true },
@@ -427,6 +498,11 @@ const CompositionProvenanceSchema = new Schema<ICompositionProvenanceSubdoc>(
       transitionDurationSec: { type: Number, min: 0.2, max: 2, required: false },
       fadeInFirstScene: { type: Boolean, required: false },
       fadeOutLastScene: { type: Boolean, required: false },
+      cameraMotionMode: {
+        type: String,
+        enum: ["ai_recommended", "none"],
+        required: false,
+      },
     },
     preservedRecommendations: {
       type: [CompositionSceneProvenanceSchema],

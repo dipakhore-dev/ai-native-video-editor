@@ -448,7 +448,7 @@ async function runTests() {
     const composed = composeStoryboardToProject({
       storyboard,
       mediaAssets,
-      options: { effectMode: "neutral", transitionMode: "direct_cuts" },
+      options: { effectMode: "neutral", transitionMode: "direct_cuts", cameraMotionMode: "none" },
       isStorageReady: true,
     });
     for (const v1 of composed.project.clips.filter((c) => c.trackId === "track_v1")) {
@@ -859,6 +859,7 @@ async function runTests() {
         includeSubtitles: true,
         effectMode: "neutral",
         transitionMode: "direct_cuts",
+        cameraMotionMode: "none",
       },
       isStorageReady: true,
     });

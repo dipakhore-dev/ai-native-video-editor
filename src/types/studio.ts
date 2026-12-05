@@ -161,6 +161,21 @@ export interface ClipKeyframe {
   easing: KeyframeEasing;
 }
 
+export type CameraMotionAction =
+  | "none"
+  | "zoom_in"
+  | "zoom_out"
+  | "pan_left"
+  | "pan_right"
+  | "pan_up"
+  | "pan_down"
+  | "zoom_in_pan_left"
+  | "zoom_in_pan_right"
+  | "zoom_in_pan_up"
+  | "zoom_in_pan_down";
+
+export type CompositionCameraMotionMode = "ai_recommended" | "none";
+
 export interface TimelineClip {
   id: string;
   assetId: string;
@@ -199,6 +214,8 @@ export interface TimelineClip {
   effectOrigin?: "ai_storyboard" | "manual";
   transitionInOrigin?: "ai_storyboard" | "manual";
   transitionOutOrigin?: "ai_storyboard" | "manual";
+  cameraMotionOrigin?: "ai_storyboard" | "manual";
+  cameraMotionAction?: CameraMotionAction;
 }
 
 export type AspectRatioOption = "16:9" | "9:16" | "1:1";
@@ -790,6 +807,7 @@ export interface StoryboardCompositionOptions {
   transitionDurationSec?: number;
   fadeInFirstScene?: boolean;
   fadeOutLastScene?: boolean;
+  cameraMotionMode?: CompositionCameraMotionMode;
   forceRecompose?: boolean;
 }
 
@@ -828,6 +846,10 @@ export interface StoryboardCompositionTrackItem {
   transitionInDurationSec?: number;
   transitionOutType?: TransitionType;
   transitionOutDurationSec?: number;
+  cameraMotionAction?: CameraMotionAction;
+  cameraMotionApplied?: boolean;
+  cameraMotionProperties?: Array<"scale" | "x" | "y">;
+  cameraMotionSkipReason?: string;
 }
 
 export interface StoryboardCompositionTrackSummary {
@@ -851,6 +873,12 @@ export interface ProjectCompositionSceneProvenance {
   appliedTransitionInDurationSec?: number;
   appliedTransitionOut?: TransitionType;
   appliedTransitionOutDurationSec?: number;
+  appliedCameraMotion?: CameraMotionAction;
+  cameraMotionApplied?: boolean;
+  cameraMotionProperties?: Array<"scale" | "x" | "y">;
+  cameraMotionKeyframesCount?: number;
+  cameraMotionSkipReason?: string;
+  cameraMotionWarning?: string;
   effectWarning?: string;
   transitionWarning?: string;
   mediaOrigin?: string;
@@ -866,7 +894,7 @@ export interface ProjectCompositionProvenance {
   compositionFingerprint: string;
   requestKey?: string;
   composedAt: string;
-  composerVersion: "phase-5.5.5" | "phase-5.5.6";
+  composerVersion: "phase-5.5.5" | "phase-5.5.6" | "phase-5.5.7";
   sceneCount: number;
   optionsSnapshot: {
     resolution: CompositionTargetResolution;
@@ -882,6 +910,7 @@ export interface ProjectCompositionProvenance {
     transitionDurationSec?: number;
     fadeInFirstScene?: boolean;
     fadeOutLastScene?: boolean;
+    cameraMotionMode?: CompositionCameraMotionMode;
   };
   preservedRecommendations: ProjectCompositionSceneProvenance[];
 }
@@ -901,6 +930,19 @@ export interface StoryboardAppliedSceneStylePlan {
   warnings: string[];
 }
 
+export interface StoryboardAppliedSceneCameraMotionPlan {
+  sceneId: string;
+  sceneTitle: string;
+  mediaKind: "image" | "video" | "unknown";
+  recommendedCameraMotion: string;
+  appliedCameraMotion: CameraMotionAction;
+  applied: boolean;
+  properties: Array<"scale" | "x" | "y">;
+  keyframesCount: number;
+  skipReason?: string;
+  warning?: string;
+}
+
 export interface StoryboardCompositionPlan {
   fingerprint: string;
   projectTitle: string;
@@ -918,12 +960,17 @@ export interface StoryboardCompositionPlan {
   effectMode: CompositionEffectMode;
   transitionMode: CompositionTransitionMode;
   transitionDurationSec: number;
+  cameraMotionMode: CompositionCameraMotionMode;
   appliedSceneEffectsTransitions: StoryboardAppliedSceneStylePlan[];
+  appliedSceneCameraMotions: StoryboardAppliedSceneCameraMotionPlan[];
   compositionSummary: {
     effectsAppliedCount: number;
     neutralEffectsCount: number;
     transitionsAppliedCount: number;
     directCutsCount: number;
+    cameraMotionAppliedCount: number;
+    cameraMotionStaticImageCount: number;
+    cameraMotionSkippedVideoCount: number;
     warningsCount: number;
   };
   preservedSceneRecommendations: Array<{

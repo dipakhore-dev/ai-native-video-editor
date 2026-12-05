@@ -3363,6 +3363,240 @@ class TestFfmpegAndWhisperServices(unittest.TestCase):
         self.assertLess(rms_s2, 0.03, f"Scene 1 A1 must NOT bleed past xfade seam into Scene 2, rms={rms_s2}")
         self.assertGreater(rms_s3, 0.10, f"Scene 3 A1 should shift to xfade-aligned start (5.0s), rms={rms_s3}")
 
+    def test_phase557_ken_burns_still_image_zoom_pan_and_vertical_no_black_border(self) -> None:
+        img_zoom = self.test_root / "kb_zoom.png"
+        img_pan = self.test_root / "kb_pan.png"
+        img_vert = self.test_root / "kb_vert.png"
+        vo_wav = self.test_root / "kb_vo.wav"
+
+        # High-contrast radial/gradient PNGs with minimum edge luminance >= 60 so any black bleed is detectable
+        subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#336699:s=1280x720:d=1,"
+                "geq=r='80+150*exp(-((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))/(120*120))':"
+                "g='90+110*(X/W)':b='110+110*(Y/H)'",
+                "-frames:v",
+                "1",
+                str(img_zoom),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#446688:s=1280x720:d=1,"
+                "geq=r='70+175*(X/W)':g='85+120*(Y/H)':b='95+90*(1-X/W)'",
+                "-frames:v",
+                "1",
+                str(img_pan),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#557799:s=720x1280:d=1,"
+                "geq=r='80+160*(X/W)':g='90+140*(Y/H)':b='120'",
+                "-frames:v",
+                "1",
+                str(img_vert),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        subprocess.run(
+            [
+                self.ffmpeg,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:sample_rate=44100:duration=2.5",
+                str(vo_wav),
+            ],
+            capture_output=True,
+            check=True,
+        )
+
+        # 1) 16:9 multi-scene Ken Burns (zoom_in + pan_left) + xfade dissolve + effect + A1 + subtitles
+        out_16x9 = self.test_root / "phase557_kb_16x9.mp4"
+        spec_16x9 = {
+            "format": "mp4",
+            "project": {"aspectRatio": "16:9", "resolution": "720p", "fps": 24},
+            "tracks": [
+                {"id": "track_v1", "name": "V1 Primary", "type": "video", "muted": False, "locked": False},
+                {"id": "track_a1", "name": "A1 Audio", "type": "audio", "muted": False, "locked": False},
+            ],
+            "clips": [
+                {
+                    "id": "kb_scene_1",
+                    "trackId": "track_v1",
+                    "kind": "image",
+                    "sourceName": "kb_zoom.png",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 3.0,
+                    "durationSec": 3.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "rotation": 0.0,
+                    "effects": {"preset": "vivid", "brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "blur": 0.0},
+                    "keyframes": [
+                        {"id": "s1_sc0", "property": "scale", "timeSec": 0.0, "value": 1.0, "easing": "ease-in-out"},
+                        {"id": "s1_sc1", "property": "scale", "timeSec": 3.0, "value": 1.12, "easing": "ease-in-out"},
+                    ],
+                    "fileIndex": 0,
+                },
+                {
+                    "id": "kb_scene_2",
+                    "trackId": "track_v1",
+                    "kind": "image",
+                    "sourceName": "kb_pan.png",
+                    "timelineStartSec": 3.0,
+                    "timelineEndSec": 6.0,
+                    "durationSec": 3.0,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 3.0,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "rotation": 0.0,
+                    "transitionIn": {"type": "dissolve", "durationSec": 0.5},
+                    "keyframes": [
+                        {"id": "s2_sc0", "property": "scale", "timeSec": 0.0, "value": 1.12, "easing": "ease-in-out"},
+                        {"id": "s2_sc1", "property": "scale", "timeSec": 3.0, "value": 1.12, "easing": "ease-in-out"},
+                        {"id": "s2_x0", "property": "x", "timeSec": 0.0, "value": 54.0, "easing": "ease-in-out"},
+                        {"id": "s2_x1", "property": "x", "timeSec": 3.0, "value": 46.0, "easing": "ease-in-out"},
+                    ],
+                    "fileIndex": 1,
+                },
+                {
+                    "id": "vo_1",
+                    "trackId": "track_a1",
+                    "kind": "audio",
+                    "sourceName": "kb_vo.wav",
+                    "timelineStartSec": 0.2,
+                    "timelineEndSec": 2.4,
+                    "durationSec": 2.2,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.2,
+                    "speed": 1.0,
+                    "volume": 0.9,
+                    "muted": False,
+                    "fileIndex": 2,
+                },
+            ],
+            "subtitles": [
+                {"id": "sub_kb_1", "start": 0.3, "end": 2.5, "text": "Ken Burns Motion Test"},
+            ],
+            "subtitleStyle": {
+                "enabled": True,
+                "fontSize": 24,
+                "color": "#FFFFFF",
+                "position": "bottom",
+                "backgroundColor": "#09090B",
+                "backgroundOpacity": 0.65,
+            },
+        }
+        meta_16x9 = export_timeline_mp4(
+            [img_zoom, img_pan, vo_wav],
+            out_16x9,
+            timeline_spec=spec_16x9,
+            export_profile="fast_preview",
+            encoding_mode="cpu",
+        )
+        self.assertTrue(out_16x9.exists())
+        self.assertEqual(meta_16x9["video"]["width"], 1280)
+        self.assertEqual(meta_16x9["video"]["height"], 720)
+        # 6.0s minus 0.5s dissolve overlap = 5.5s rendered duration
+        self.assertAlmostEqual(meta_16x9["duration_seconds"], 5.5, delta=0.35)
+
+        # Scene 1 zoom_in: ring region around radial spot expands outward between t=0.2s and t=2.2s
+        ring_early = self._measure_region_rgb_mean(out_16x9, 0.2, w=1280, h=720, rx=520, ry=330, rw=40, rh=40)
+        ring_late = self._measure_region_rgb_mean(out_16x9, 2.2, w=1280, h=720, rx=520, ry=330, rw=40, rh=40)
+        self.assertGreater(abs(ring_late[0] - ring_early[0]), 2.0)
+
+        # Scene 2 pan_left (timeline t=3.2..5.2): check edge bands are NEVER black and horizontal gradient shifts left->right
+        pan_early_c = self._measure_region_rgb_mean(out_16x9, 3.2, w=1280, h=720, rx=600, ry=320, rw=60, rh=60)
+        pan_late_c = self._measure_region_rgb_mean(out_16x9, 5.2, w=1280, h=720, rx=600, ry=320, rw=60, rh=60)
+        self.assertGreater(pan_late_c[0] - pan_early_c[0], 5.0)
+
+        for ts in (3.2, 4.2, 5.2):
+            left_edge = self._measure_region_rgb_mean(out_16x9, ts, w=1280, h=720, rx=2, ry=300, rw=20, rh=60)
+            right_edge = self._measure_region_rgb_mean(out_16x9, ts, w=1280, h=720, rx=1258, ry=300, rw=20, rh=60)
+            top_edge = self._measure_region_rgb_mean(out_16x9, ts, w=1280, h=720, rx=600, ry=2, rw=60, rh=20)
+            self.assertGreater(sum(left_edge) / 3.0, 40.0, f"Black border on left edge at {ts}s: {left_edge}")
+            self.assertGreater(sum(right_edge) / 3.0, 40.0, f"Black border on right edge at {ts}s: {right_edge}")
+            self.assertGreater(sum(top_edge) / 3.0, 40.0, f"Black border on top edge at {ts}s: {top_edge}")
+
+        # 2) 9:16 Vertical zoom_in_pan_right export checks dimensions and zero black borders
+        out_9x16 = self.test_root / "phase557_kb_9x16.mp4"
+        spec_9x16 = {
+            "format": "mp4",
+            "project": {"aspectRatio": "9:16", "resolution": "720p", "fps": 24},
+            "tracks": [
+                {"id": "track_v1", "name": "V1 Primary", "type": "video", "muted": False, "locked": False},
+            ],
+            "clips": [
+                {
+                    "id": "kb_vert_1",
+                    "trackId": "track_v1",
+                    "kind": "image",
+                    "sourceName": "kb_vert.png",
+                    "timelineStartSec": 0.0,
+                    "timelineEndSec": 2.4,
+                    "durationSec": 2.4,
+                    "sourceInSec": 0.0,
+                    "sourceOutSec": 2.4,
+                    "speed": 1.0,
+                    "volume": 0.0,
+                    "muted": True,
+                    "opacity": 1.0,
+                    "rotation": 0.0,
+                    "keyframes": [
+                        {"id": "v_sc0", "property": "scale", "timeSec": 0.0, "value": 1.02, "easing": "ease-in-out"},
+                        {"id": "v_sc1", "property": "scale", "timeSec": 2.4, "value": 1.12, "easing": "ease-in-out"},
+                        {"id": "v_x0", "property": "x", "timeSec": 0.0, "value": 50.0, "easing": "ease-in-out"},
+                        {"id": "v_x1", "property": "x", "timeSec": 2.4, "value": 54.0, "easing": "ease-in-out"},
+                    ],
+                    "fileIndex": 0,
+                },
+            ],
+        }
+        meta_9x16 = export_timeline_mp4(
+            [img_vert],
+            out_9x16,
+            timeline_spec=spec_9x16,
+            export_profile="fast_preview",
+            encoding_mode="cpu",
+        )
+        self.assertTrue(out_9x16.exists())
+        self.assertEqual(meta_9x16["video"]["width"], 720)
+        self.assertEqual(meta_9x16["video"]["height"], 1280)
+        v_left_late = self._measure_region_rgb_mean(out_9x16, 2.1, w=720, h=1280, rx=2, ry=600, rw=20, rh=60)
+        v_right_late = self._measure_region_rgb_mean(out_9x16, 2.1, w=720, h=1280, rx=698, ry=600, rw=20, rh=60)
+        self.assertGreater(sum(v_left_late) / 3.0, 45.0, f"Vertical 9:16 left black border: {v_left_late}")
+        self.assertGreater(sum(v_right_late) / 3.0, 45.0, f"Vertical 9:16 right black border: {v_right_late}")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1653,6 +1653,30 @@ def _render_unified_visual_mp4(
             has_effects_or_tr = True
             # Ensure clip timestamps start at 0 before frame-evaluated transform expressions
             chain_steps.append("setpts=PTS-STARTPTS")
+            v1_needs_alpha = (
+                v1_op_anim
+                or scalar_op < 0.995
+                or v1_rot_anim
+                or abs(scalar_rot) > 0.05
+            )
+            if v1_needs_alpha:
+                chain_steps.append("format=rgba")
+                if v1_op_anim:
+                    op_expr_t = _build_ffmpeg_keyframe_expr(op_kfs, base_op, time_offset=0.0, time_var="T")
+                    chain_steps.append(
+                        f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*({op_expr_t})'"
+                    )
+                elif scalar_op < 0.995:
+                    chain_steps.append(f"colorchannelmixer=aa={scalar_op:.3f}")
+
+                if v1_rot_anim or abs(scalar_rot) > 0.05:
+                    rot_expr = _build_ffmpeg_keyframe_expr(rot_kfs, base_rot, time_offset=0.0, time_var="t")
+                    chain_steps.append(
+                        f"rotate=a='({rot_expr})*PI/180':ow='hypot(iw,ih)':oh='hypot(iw,ih)':c=black@0"
+                    )
+            else:
+                chain_steps.append("format=yuv420p")
+
             if v1_sc_anim:
                 sc_expr = _build_ffmpeg_keyframe_expr(scale_kfs, 1.0, time_offset=0.0, time_var="t")
                 chain_steps.append(
@@ -1663,26 +1687,12 @@ def _render_unified_visual_mp4(
                 sh = max(4, int(round(height * scalar_sc / 2.0) * 2))
                 chain_steps.append(f"scale={sw}:{sh},setsar=1")
 
-            chain_steps.append("format=rgba")
-            if v1_op_anim:
-                op_expr_t = _build_ffmpeg_keyframe_expr(op_kfs, base_op, time_offset=0.0, time_var="T")
-                chain_steps.append(
-                    f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*({op_expr_t})'"
-                )
-            elif scalar_op < 0.995:
-                chain_steps.append(f"colorchannelmixer=aa={scalar_op:.3f}")
-
-            if v1_rot_anim or abs(scalar_rot) > 0.05:
-                rot_expr = _build_ffmpeg_keyframe_expr(rot_kfs, base_rot, time_offset=0.0, time_var="t")
-                chain_steps.append(
-                    f"rotate=a='({rot_expr})*PI/180':ow='hypot(iw,ih)':oh='hypot(iw,ih)':c=black@0"
-                )
-
             fg_lbl = f"[v1fg_{idx}]"
             bg_lbl = f"[v1bg_{idx}]"
             filter_parts.append(f"[{idx}:v]{','.join(chain_steps)}{fg_lbl}")
+            bg_fmt = ",format=rgb24" if v1_needs_alpha else ""
             filter_parts.append(
-                f"color=c=black:s={width}x{height}:r={safe_fps}:d={seg_dur:.3f}{bg_lbl}"
+                f"color=c=black:s={width}x{height}:r={safe_fps}:d={seg_dur:.3f}{bg_fmt}{bg_lbl}"
             )
 
             x_expr = _build_ffmpeg_keyframe_expr(x_kfs, 50.0, time_offset=0.0, time_var="t")
@@ -1702,9 +1712,10 @@ def _render_unified_visual_mp4(
                     fade_st = max(0.0, seg_dur - edge_out_dur)
                     post_comp_steps.append(f"fade=t=out:st={fade_st:.3f}:d={edge_out_dur:.3f}")
             post_comp_steps.extend(["format=yuv420p", "settb=AVTB", "setpts=PTS-STARTPTS"])
+            overlay_fmt = ":format=rgb" if v1_needs_alpha else ""
             filter_parts.append(
                 f"{bg_lbl}{fg_lbl}overlay=x='round((W-w)/2+(({x_expr})-50)/100*W)':"
-                f"y='round((H-h)/2+(({y_expr})-50)/100*H)':shortest=1,{','.join(post_comp_steps)}{out_label}"
+                f"y='round((H-h)/2+(({y_expr})-50)/100*H)'{overlay_fmt}:shortest=1,{','.join(post_comp_steps)}{out_label}"
             )
         else:
             if idx == 0:

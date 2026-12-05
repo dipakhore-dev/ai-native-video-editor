@@ -16,6 +16,10 @@ import {
   resolveEffectiveTransitionMode,
   resolveStoryboardEffectsAndTransitions,
 } from "./compositionEffectsTransitions";
+import {
+  resolveEffectiveCameraMotionMode,
+  resolveStoryboardCameraMotions,
+} from "./cameraMotion";
 
 export const SYNC_MP4_MAX_CLIPS_PER_TRACK = 8;
 export const SYNC_MP4_MAX_TOTAL_CLIPS = 24;
@@ -98,6 +102,7 @@ export function buildDefaultCompositionOptions(
     transitionDurationSec: clampCompositionTransitionDuration(overrides?.transitionDurationSec),
     fadeInFirstScene: overrides?.fadeInFirstScene ?? true,
     fadeOutLastScene: overrides?.fadeOutLastScene ?? true,
+    cameraMotionMode: resolveEffectiveCameraMotionMode(overrides?.cameraMotionMode),
     forceRecompose: Boolean(overrides?.forceRecompose),
   };
 }
@@ -179,7 +184,11 @@ export function evaluateStoryboardCompositionReadiness(
   let estimatedT1ClipCount = 0;
   let estimatedSubtitleCount = 0;
   let totalDurationMs = 0;
-  const sceneDescriptors: Array<{ scene: StoryboardScene; effectiveDurationSec: number }> = [];
+  const sceneDescriptors: Array<{
+    scene: StoryboardScene;
+    effectiveDurationSec: number;
+    mediaKind: "image" | "video" | "unknown";
+  }> = [];
 
   for (let i = 0; i < storyboard.scenes.length; i += 1) {
     const scene = storyboard.scenes[i];
@@ -312,6 +321,12 @@ export function evaluateStoryboardCompositionReadiness(
     sceneDescriptors.push({
       scene,
       effectiveDurationSec: fromMs(effectiveSceneDurMs),
+      mediaKind:
+        visualAsset?.kind === "image"
+          ? "image"
+          : visualAsset?.kind === "video"
+            ? "video"
+            : "unknown",
     });
 
     // Voiceover checks
@@ -559,6 +574,15 @@ export function evaluateStoryboardCompositionReadiness(
         severity: "info",
         message: `Adjacent scene transitions overlap seams by ${resolvedFx.totalSeamOverlapSec.toFixed(2)}s during MP4 export (estimated rendered duration: ${estimatedExportDur.toFixed(1)}s).`,
       });
+    }
+
+    const resolvedCamera = resolveStoryboardCameraMotions({
+      scenes: sceneDescriptors,
+      cameraMotionMode: options.cameraMotionMode,
+      aspectRatio: storyboard.aspectRatio,
+    });
+    for (const camWarning of resolvedCamera.warnings) {
+      warnings.push(camWarning);
     }
   }
 

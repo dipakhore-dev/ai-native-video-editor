@@ -1016,7 +1016,11 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
   }, [primaryVisualClip, playheadTime, prevAdjacentV1Clip]);
 
   const activeTransitionBackdropUrl = useMemo(() => {
-    if (!primaryVisualClip || !prevAdjacentV1Clip?.thumbnailUrl) return null;
+    if (!primaryVisualClip || !prevAdjacentV1Clip) return null;
+    const url =
+      prevAdjacentV1Clip.thumbnailUrl ||
+      (prevAdjacentV1Clip.kind === "image" ? prevAdjacentV1Clip.objectUrl : "");
+    if (!url) return null;
     const elapsed = Math.max(0, playheadTime - primaryVisualClip.startTime);
     const inTrans = normalizeTransition(primaryVisualClip.transitionIn, primaryVisualClip.duration);
     const prevOut = normalizeTransition(
@@ -1025,8 +1029,24 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
     );
     const effective = inTrans.type !== "none" ? inTrans : prevOut;
     if (effective.type === "none" || elapsed >= effective.durationSec) return null;
-    return prevAdjacentV1Clip.thumbnailUrl;
+    return url;
   }, [primaryVisualClip, prevAdjacentV1Clip, playheadTime]);
+
+  const activeTransitionBackdropTransform = useMemo(() => {
+    if (!prevAdjacentV1Clip?.keyframes?.length) return undefined;
+    const endVals = evaluateClipKeyframes(prevAdjacentV1Clip, prevAdjacentV1Clip.duration);
+    const parts: string[] = [];
+    if (Math.abs(endVals.x - 50) > 0.05 || Math.abs(endVals.y - 50) > 0.05) {
+      parts.push(`translate(${(endVals.x - 50).toFixed(2)}%, ${(endVals.y - 50).toFixed(2)}%)`);
+    }
+    if (Math.abs(endVals.scale - 1) > 0.005) {
+      parts.push(`scale(${endVals.scale.toFixed(3)})`);
+    }
+    if (Math.abs(endVals.rotation) > 0.05) {
+      parts.push(`rotate(${endVals.rotation.toFixed(2)}deg)`);
+    }
+    return parts.length > 0 ? parts.join(" ") : undefined;
+  }, [prevAdjacentV1Clip]);
 
   const handleTextOverlayDrag = (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip) => {
     e.stopPropagation();
@@ -1295,6 +1315,9 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                     ...(prevAdjacentV1Clip?.effects &&
                     buildPreviewCssFilter(prevAdjacentV1Clip.effects) !== "none"
                       ? { filter: buildPreviewCssFilter(prevAdjacentV1Clip.effects) }
+                      : {}),
+                    ...(activeTransitionBackdropTransform
+                      ? { transform: activeTransitionBackdropTransform }
                       : {}),
                     opacity: prevAdjacentV1Clip?.opacity ?? 1,
                   }}
