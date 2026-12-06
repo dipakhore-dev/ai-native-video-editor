@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
+import { sendSanitizedControllerError } from "../middleware/security.middleware.ts";
 import {
   createUserMediaMetadata,
   deleteUserMediaAsset,
@@ -28,10 +29,7 @@ export async function listMediaController(
     );
     res.json({ status: "ok", assets });
   } catch (err) {
-    const status = (err as { statusCode?: number }).statusCode || 500;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : "Failed to list media metadata.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to list media metadata.");
   }
 }
 
@@ -47,9 +45,7 @@ export async function getMediaController(
     }
     res.json({ status: "ok", asset });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to fetch media asset.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to fetch media asset.");
   }
 }
 
@@ -61,10 +57,7 @@ export async function createMediaController(
     const asset = await createUserMediaMetadata(req.userId!, req.body);
     res.status(201).json({ status: "ok", asset });
   } catch (err) {
-    const status = (err as { statusCode?: number }).statusCode || 500;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : "Failed to save media metadata.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to save media metadata.");
   }
 }
 
@@ -80,10 +73,7 @@ export async function updateMediaController(
     }
     res.json({ status: "ok", asset });
   } catch (err) {
-    const status = (err as { statusCode?: number }).statusCode || 500;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : "Failed to update media metadata.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to update media metadata.");
   }
 }
 
@@ -99,8 +89,6 @@ export async function deleteMediaController(
     }
     res.json({ status: "ok", deleted: true });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to delete media metadata.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to delete media metadata.");
   }
 }

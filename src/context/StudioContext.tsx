@@ -304,24 +304,90 @@ function cloneProject(project: Project): Project {
   };
 }
 
+export function normalizeLegacySavedProject(raw: unknown): Project | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Partial<Project>;
+  if (typeof p.id !== "string" || !p.id.trim() || typeof p.name !== "string") {
+    return null;
+  }
+
+  const nowIso = new Date().toISOString();
+  const validAspectRatio =
+    p.aspectRatio === "9:16" || p.aspectRatio === "1:1" ? p.aspectRatio : "16:9";
+  const validResolution =
+    p.resolution === "720p" || p.resolution === "4K" ? p.resolution : "1080p";
+  const validFps = p.fps === 30 || p.fps === 60 ? p.fps : 24;
+
+  const normalizedClips: TimelineClip[] = Array.isArray(p.clips)
+    ? p.clips
+        .filter((item): item is TimelineClip => Boolean(item && typeof item === "object" && typeof (item as TimelineClip).id === "string"))
+        .map((c) => {
+          const rawVol = Number(c.volume);
+          const rawSpeed = Number(c.speed);
+          const rawOpacity = Number(c.opacity);
+          const rawFadeIn = Number(c.fadeInSec);
+          const rawFadeOut = Number(c.fadeOutSec);
+          const rawInPoint = Number(c.inPoint);
+          const rawStart = Number(c.startTime);
+          const rawDuration = Number(c.duration);
+          const rawSourceDur = Number(c.sourceDuration);
+          const rawDuckAmt = Number(c.duckingAmount);
+
+          return {
+            ...c,
+            startTime: Number.isFinite(rawStart) && rawStart >= 0 ? rawStart : 0,
+            duration: Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 0.1,
+            inPoint: Number.isFinite(rawInPoint) && rawInPoint >= 0 ? rawInPoint : 0,
+            sourceDuration: Number.isFinite(rawSourceDur) && rawSourceDur >= 0 ? rawSourceDur : 0,
+            volume: Number.isFinite(rawVol) ? Math.min(2, Math.max(0, rawVol)) : 1,
+            muted: Boolean(c.muted),
+            fadeInSec: Number.isFinite(rawFadeIn) && rawFadeIn >= 0 ? rawFadeIn : 0,
+            fadeOutSec: Number.isFinite(rawFadeOut) && rawFadeOut >= 0 ? rawFadeOut : 0,
+            ...(c.kind === "audio"
+              ? {
+                  duckingEnabled: Boolean(c.duckingEnabled),
+                  duckingAmount: Number.isFinite(rawDuckAmt)
+                    ? Math.min(0.95, Math.max(0, rawDuckAmt))
+                    : 0.6,
+                }
+              : {}),
+            speed: Number.isFinite(rawSpeed) ? Math.min(2, Math.max(0.5, rawSpeed)) : 1,
+            opacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0, rawOpacity)) : 1,
+            // Never treat persisted blob URLs as permanent references; IndexedDB hydration regenerates fresh URLs
+            objectUrl: "",
+            needsRelink: false,
+          };
+        })
+    : [];
+
+  return {
+    ...p,
+    id: p.id.trim(),
+    name: p.name,
+    description: typeof p.description === "string" ? p.description : "",
+    aspectRatio: validAspectRatio,
+    resolution: validResolution,
+    fps: validFps,
+    tracks: ensureProjectTracks(
+      Array.isArray(p.tracks) && p.tracks.length > 0 ? p.tracks : createDefaultTracks()
+    ),
+    clips: normalizedClips,
+    subtitles: Array.isArray(p.subtitles) ? p.subtitles : [],
+    createdAt: typeof p.createdAt === "string" && p.createdAt ? p.createdAt : nowIso,
+    updatedAt: typeof p.updatedAt === "string" && p.updatedAt ? p.updatedAt : nowIso,
+  };
+}
+
 function loadSavedProjects(): { projects: Project[]; savedAt: string | null } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { projects: [], savedAt: null };
-    const parsed = JSON.parse(raw) as { projects?: Project[]; savedAt?: string };
+    const parsed = JSON.parse(raw) as { projects?: unknown[]; savedAt?: string };
     if (!Array.isArray(parsed.projects)) return { projects: [], savedAt: null };
 
-    const restored: Project[] = parsed.projects.map((p) => ({
-      ...p,
-      tracks: ensureProjectTracks(p.tracks || createDefaultTracks()),
-      clips: (p.clips || []).map((c) => ({
-        ...c,
-        // Never treat persisted blob URLs as permanent references; IndexedDB hydration regenerates fresh URLs
-        objectUrl: "",
-        needsRelink: false,
-      })),
-      subtitles: Array.isArray(p.subtitles) ? p.subtitles : [],
-    }));
+    const restored = parsed.projects
+      .map(normalizeLegacySavedProject)
+      .filter((p): p is Project => p !== null);
 
     return {
       projects: restored,

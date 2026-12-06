@@ -11,11 +11,32 @@ const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export function sanitizeErrorMessage(raw: string, fallback = "An unexpected error occurred."): string {
   const cleaned = (raw || "")
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s"']+/gi, "[database-uri]")
+    .replace(/rediss?:\/\/[^\s"']+/gi, "[queue-uri]")
     .replace(/https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]|[a-zA-Z0-9.-]+)(?::\d+)?(?:\/[^\s"']*)?/gi, "[service-endpoint]")
     .replace(/[A-Za-z]:\\(?:[^\s"'<>|:*?]+\\)*[^\s"'<>|:*?]*/g, "[server-path]")
     .replace(/(?:^|[\s(])(\/(?:tmp|var|app|home|Users|etc|opt)\/[^\s"')]+)/g, " [server-path]")
     .trim();
   return cleaned || fallback;
+}
+
+export function sendSanitizedControllerError(
+  res: Response,
+  err: unknown,
+  fallback: string,
+  defaultStatus = 500
+): void {
+  const rawStatus = (err as { statusCode?: number; status?: number } | null | undefined)?.statusCode
+    ?? (err as { status?: number } | null | undefined)?.status;
+  const status =
+    typeof rawStatus === "number" && rawStatus >= 400 && rawStatus < 600
+      ? rawStatus
+      : defaultStatus;
+  const message =
+    status >= 500
+      ? fallback
+      : sanitizeErrorMessage(err instanceof Error ? err.message : fallback, fallback);
+  res.status(status).json({ error: message });
 }
 
 export function sanitizeFilenameForDisposition(raw: string, fallback = "download.mp4"): string {

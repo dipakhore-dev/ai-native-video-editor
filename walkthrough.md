@@ -32,6 +32,17 @@ Phase 5.4 hardens the AI-Native Video Creation & Editing Platform across the Exp
   - Sends `X-Requested-With: AIStudioClient` on API/XHR/FormData requests, detects unexpected `401` session expiration, preserves local IndexedDB/timeline work, and prompts re-authentication via a dismissible notice bar.
   - Warns via `beforeunload` when unsaved timeline changes or active exports are running, cleans up `EditorPage` timers on unmount, highlights destructive AI plan actions (`delete_clip`, `clear_clip_keyframes`) before confirmation, and adds safe `Escape` key handling to `CreateProjectModal` and idle `ExportModal`.
 
+### Phase 5.5.10 Cross-System Security & Compatibility Audit
+
+Audited frontend, Express API, and Python FastAPI integration files across security, backward compatibility, resource lifecycle, and client bundle performance (`server/middleware/*`, all 7 Express domain controllers, `src/App.tsx`, `src/utils/timeline.ts`, `src/context/StudioContext.tsx`, `video-processor/app/*`).
+
+| Issue / Area Reviewed | Remediation Applied |
+| --- | --- |
+| **Database/Queue URI Leakage & Controller 500 Errors** (`server/middleware/security.middleware.ts`, 7 Express controllers) | Added `mongodb://`, `mongodb+srv://`, `redis://`, and `rediss://` redaction patterns to `sanitizeErrorMessage`; added centralized `sendSanitizedControllerError` enforcing safe fallback strings on all HTTP `>= 500` responses across Auth, Project, Media, Export, and AI controllers and sanitized TTS/Caption `499` messages. |
+| **Legacy Project Track & LocalStorage Compatibility** (`src/utils/timeline.ts`, `src/context/StudioContext.tsx`) | Fixed `ensureProjectTracks` to backfill missing `track_v2` (`V2 Overlay`) alongside `track_t1`, `track_v1`, and `track_a1`; added `normalizeLegacySavedProject` to filter invalid `localStorage` entries, strip stale `blob:` URLs before IndexedDB hydration, and supply safe defaults. |
+| **Client Bundle Footprint on Low-RAM Laptops** (`src/App.tsx`) | Converted all 8 secondary workspace pages to `React.lazy` + `<Suspense>` chunks, shrinking the initial Vite entry bundle from ~`2.0 MB` down to `764.46 kB` (`220.83 kB` gzip). |
+| **Dependency Advisory Check** (`package.json`, `bun audit`) | `bun audit` flagged two advisories in `mongoose@9.12.1` (fixed upstream in `>=9.12.2`); currently mitigated at the request boundary by `sanitizeRequestInputMiddleware` (`$`-operator & prototype stripping) and server-side query whitelisting, with upgrade to `mongoose@^9.12.2` documented as a follow-up. |
+
 ---
 
 ## PoC Verification
@@ -57,3 +68,8 @@ Phase 5.4 hardens the AI-Native Video Creation & Editing Platform across the Exp
    - Python `job_store.terminate_all_active()` killed a live subprocess (`sleep 30`), transitioned the job to `cancelled`, and cleared active job tracking.
    - `cleanupStaleExpressUploads` and `cleanup_stale_job_dirs` removed expired temporary files/folders while keeping active export files intact.
    - `GET /api/health/ready` returned `200` in dev mode and switched to `503` when `setVideoServerShuttingDown(true)` was set.
+7. **Phase 5.5.10 URI Redaction, Controller Error Sanitization & Legacy Track/LocalStorage Recovery (`scripts/verify_phase5510.ts`)**:
+   - `sanitizeErrorMessage` redacted `mongodb+srv://user:pw@cluster.example.net`, `http://127.0.0.1:8001`, Windows paths, and `/tmp/...` paths into `[database-uri]`, `[service-endpoint]`, and `[server-path]`.
+   - `sendSanitizedControllerError` returned `"Failed to list projects."` on an HTTP `500` Mongoose failure containing credentials while preserving safe validation text on HTTP `409`; `createExportController` returned `501` cleanly when MongoDB was disconnected.
+   - `ensureProjectTracks` backfilled `track_v2` (`V2 Overlay`) and `track_t1` (`T1 Text`) onto legacy pre-V2 timelines; `normalizeLegacySavedProject` cleared stale `blob:` URLs and rejected malformed records.
+   - All 10 Phase 5.5.10 integration checks, 15 earlier regression scripts (`verify_phase559.ts`–`verify_audio_playback.ts`), SSR smoke checks across all 9 pages + `ErrorBoundary`, and 64 Python tests passed cleanly.

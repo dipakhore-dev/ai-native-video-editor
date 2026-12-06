@@ -1,5 +1,6 @@
 import type { NextFunction, Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
+import { sanitizeErrorMessage } from "../middleware/security.middleware.ts";
 import {
   cancelTtsJob,
   fetchProcessorTtsStatus,
@@ -86,7 +87,10 @@ export async function ttsGenerateController(
         res.status(499).json({
           status: "cancelled",
           cancelled: true,
-          error: err instanceof Error ? err.message : "Voiceover synthesis cancelled.",
+          error: sanitizeErrorMessage(
+            err instanceof Error ? err.message : "Voiceover synthesis cancelled.",
+            "Voiceover synthesis cancelled."
+          ),
         });
       }
       return;

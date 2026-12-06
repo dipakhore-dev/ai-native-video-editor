@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
+import { sendSanitizedControllerError } from "../middleware/security.middleware.ts";
 import {
   composeUserProject,
   createUserProject,
@@ -25,9 +26,7 @@ export async function listProjectsController(
     const projects = await listUserProjects(req.userId!);
     res.json({ status: "ok", projects });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to list projects.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to list projects.");
   }
 }
 
@@ -43,9 +42,7 @@ export async function getProjectController(
     }
     res.json({ status: "ok", project });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to fetch project.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to fetch project.");
   }
 }
 
@@ -57,9 +54,7 @@ export async function createProjectController(
     const project = await createUserProject(req.userId!, req.body);
     res.status(201).json({ status: "ok", project });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to create project.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to create project.");
   }
 }
 
@@ -76,11 +71,7 @@ export async function composeProjectController(
       storageVerification: "metadata_only_local_indexeddb",
     });
   } catch (err) {
-    const statusCode = (err as { statusCode?: number })?.statusCode;
-    const code = typeof statusCode === "number" && statusCode >= 400 && statusCode < 600 ? statusCode : 500;
-    res.status(code).json({
-      error: err instanceof Error ? err.message : "Failed to persist composed project.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to persist composed project.");
   }
 }
 
@@ -96,9 +87,7 @@ export async function updateProjectController(
     }
     res.json({ status: "ok", project });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to update project.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to update project.");
   }
 }
 
@@ -114,9 +103,7 @@ export async function saveTimelineController(
     }
     res.json({ status: "ok", project });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to save timeline.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to save timeline.");
   }
 }
 
@@ -132,9 +119,7 @@ export async function saveSubtitlesController(
     }
     res.json({ status: "ok", project });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to save project subtitles.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to save project subtitles.");
   }
 }
 
@@ -151,9 +136,7 @@ export async function duplicateProjectController(
     }
     res.status(201).json({ status: "ok", project });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to duplicate project.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to duplicate project.");
   }
 }
 
@@ -169,8 +152,6 @@ export async function deleteProjectController(
     }
     res.json({ status: "ok", deleted: true });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to delete project.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to delete project.");
   }
 }

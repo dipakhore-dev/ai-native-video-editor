@@ -34,12 +34,28 @@ export function createDefaultTracks(): TimelineTrack[] {
 }
 
 export function ensureProjectTracks(tracks: TimelineTrack[]): TimelineTrack[] {
-  const hasTextTrack = tracks.some((t) => t.id === "track_t1");
-  if (hasTextTrack) return tracks;
-  return [
-    { id: "track_t1", name: "T1 Text", type: "text", muted: false, locked: false },
-    ...tracks,
-  ];
+  const existingById = new Map(tracks.map((t) => [t.id, t]));
+  const defaults = createDefaultTracks();
+  if (
+    defaults.every((d) => existingById.has(d.id)) &&
+    tracks.length >= defaults.length
+  ) {
+    return tracks;
+  }
+
+  const normalized: TimelineTrack[] = [];
+  const placedIds = new Set<string>();
+  for (const def of defaults) {
+    const existing = existingById.get(def.id);
+    normalized.push(existing ?? def);
+    placedIds.add(def.id);
+  }
+  for (const t of tracks) {
+    if (!placedIds.has(t.id)) {
+      normalized.push(t);
+    }
+  }
+  return normalized;
 }
 
 export function getSequenceDuration(project: Project): number {

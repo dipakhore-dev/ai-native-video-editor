@@ -4,6 +4,7 @@ import {
   setAuthCookie,
   type AuthenticatedRequest,
 } from "../middleware/auth.middleware.ts";
+import { sendSanitizedControllerError } from "../middleware/security.middleware.ts";
 import {
   authenticateUser,
   registerUser,
@@ -17,10 +18,7 @@ export async function registerController(req: Request, res: Response): Promise<v
     setAuthCookie(res, token, req);
     res.status(201).json({ status: "ok", user });
   } catch (err) {
-    const status = (err as { statusCode?: number }).statusCode || 500;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : "Failed to register user.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to register user.");
   }
 }
 
@@ -30,10 +28,7 @@ export async function loginController(req: Request, res: Response): Promise<void
     setAuthCookie(res, token, req);
     res.json({ status: "ok", user });
   } catch (err) {
-    const status = (err as { statusCode?: number }).statusCode || 500;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : "Authentication failed.",
-    });
+    sendSanitizedControllerError(res, err, "Authentication failed.");
   }
 }
 
@@ -62,8 +57,6 @@ export async function updateProfileController(
     }
     res.json({ status: "ok", user: updated });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to update user profile.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to update user profile.");
   }
 }

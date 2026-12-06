@@ -1,5 +1,6 @@
 import type { NextFunction, Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
+import { sanitizeErrorMessage } from "../middleware/security.middleware.ts";
 import {
   cancelCaptionsJob,
   fetchProcessorCaptionsStatus,
@@ -88,10 +89,12 @@ export async function captionsFromAudioController(
         res.status(499).json({
           status: "cancelled",
           cancelled: true,
-          error:
+          error: sanitizeErrorMessage(
             err instanceof Error
               ? err.message
               : "Audio caption transcription cancelled.",
+            "Audio caption transcription cancelled."
+          ),
         });
       }
       return;

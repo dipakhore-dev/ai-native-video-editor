@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { isVideoGenProviderConfigured } from "../config/env.ts";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
-import { sanitizeErrorMessage } from "../middleware/security.middleware.ts";
+import { sanitizeErrorMessage, sendSanitizedControllerError } from "../middleware/security.middleware.ts";
 import {
   createUserStoryboardDraft,
   deleteUserStoryboardDraft,
@@ -99,10 +99,7 @@ export async function listAiRequestsController(
     );
     res.json({ status: "ok", requests });
   } catch (err) {
-    const status = (err as { statusCode?: number }).statusCode || 500;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : "Failed to load AI request history.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to load AI request history.");
   }
 }
 
@@ -120,9 +117,7 @@ export async function updateAiRequestStatusController(
     }
     res.json({ status: "ok", request: updated });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to update AI edit request.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to update AI edit request.");
   }
 }
 

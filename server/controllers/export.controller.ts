@@ -1,6 +1,7 @@
 import type { Response } from "express";
 import { isDatabaseConnected } from "../config/database.ts";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
+import { sendSanitizedControllerError } from "../middleware/security.middleware.ts";
 import {
   createUserExportJob,
   getUserExportJobById,
@@ -21,9 +22,7 @@ export async function listExportsController(
     const jobs = await listUserExportJobs(req.userId!);
     res.json({ status: "ok", exports: jobs });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to list export jobs.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to list export jobs.");
   }
 }
 
@@ -39,9 +38,7 @@ export async function getExportController(
     }
     res.json({ status: "ok", exportJob: job });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to fetch export job.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to fetch export job.");
   }
 }
 
@@ -75,10 +72,7 @@ export async function createExportController(
       });
       return;
     } catch (err) {
-      const status = (err as { statusCode?: number }).statusCode || 500;
-      res.status(status).json({
-        error: err instanceof Error ? err.message : "Failed to record export job.",
-      });
+      sendSanitizedControllerError(res, err, "Failed to record export job.");
       return;
     }
   }
@@ -114,8 +108,6 @@ export async function updateExportStatusController(
     }
     res.json({ status: "ok", exportJob: updated });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to update export job.",
-    });
+    sendSanitizedControllerError(res, err, "Failed to update export job.");
   }
 }
