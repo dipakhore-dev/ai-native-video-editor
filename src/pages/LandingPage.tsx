@@ -2,7 +2,7 @@ import { ArrowRight, Film, Layers, Cpu, Terminal, Play } from "lucide-react";
 import { useStudio } from "../context/StudioContext";
 
 export function LandingPage() {
-  const { navigate } = useStudio();
+  const { navigate, isAuthenticated, authLoading, sessionUser } = useStudio();
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
@@ -40,13 +40,23 @@ export function LandingPage() {
             >
               Editor
             </button>
-            <button
-              type="button"
-              onClick={() => navigate("auth")}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              Sign In
-            </button>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => navigate("settings")}
+                className="hover:text-white transition-colors whitespace-nowrap shrink-0 text-emerald-400"
+              >
+                {sessionUser.displayName}
+              </button>
+            ) : !authLoading ? (
+              <button
+                type="button"
+                onClick={() => navigate("auth")}
+                className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                Sign In
+              </button>
+            ) : null}
           </nav>
 
           <div className="shrink-0">
@@ -55,7 +65,7 @@ export function LandingPage() {
               onClick={() => navigate("dashboard")}
               className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Get Started</span>
+              <span>{isAuthenticated ? "Open Dashboard" : "Get Started"}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

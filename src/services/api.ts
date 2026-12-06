@@ -878,7 +878,21 @@ export interface AuthUserDto {
 export async function fetchCurrentAuthUser(): Promise<
   ApiResult<{ status: string; user?: AuthUserDto }>
 > {
-  return requestJson("/api/auth/me");
+  return requestJson("/api/auth/me", {
+    cache: "no-store",
+  });
+}
+
+export async function updateAuthProfile(updates: {
+  fullName?: string;
+  workspaceName?: string;
+  defaultFps?: 24 | 30 | 60;
+  defaultResolution?: "720p" | "1080p" | "4K";
+}): Promise<ApiResult<{ status: string; user?: AuthUserDto }>> {
+  return requestJson("/api/auth/profile", {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
 }
 
 export async function submitAuthLogin(payload: {

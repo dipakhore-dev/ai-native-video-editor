@@ -11,6 +11,7 @@ import {
   PanelLeftOpen,
   Plus,
   LogIn,
+  LogOut,
   Menu,
   X,
   AlertCircle,
@@ -61,6 +62,8 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
     activeProject,
     sessionUser,
     isAuthenticated,
+    authLoading,
+    logoutSession,
     sessionNotice,
     dismissSessionNotice,
     lastSaveError,
@@ -151,17 +154,40 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
         </nav>
 
         <div className="p-3 border-t border-zinc-800/80 space-y-2">
-          <button
-            type="button"
-            onClick={() => handleNav("auth")}
-            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 transition-colors whitespace-nowrap ${
-              sidebarCollapsed ? "justify-center px-0" : ""
-            }`}
-            title="Sign In / Register"
-          >
-            <LogIn className="h-4 w-4 shrink-0" />
-            {!sidebarCollapsed && <span>Account Sign In</span>}
-          </button>
+          {authLoading ? (
+            <div
+              className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 whitespace-nowrap ${
+                sidebarCollapsed ? "justify-center px-0" : ""
+              }`}
+            >
+              <LogIn className="h-4 w-4 shrink-0 animate-pulse" />
+              {!sidebarCollapsed && <span>Checking session...</span>}
+            </div>
+          ) : isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => void logoutSession()}
+              className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 transition-colors whitespace-nowrap ${
+                sidebarCollapsed ? "justify-center px-0" : ""
+              }`}
+              title="Sign Out"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && <span>Sign Out</span>}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleNav("auth")}
+              className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 transition-colors whitespace-nowrap ${
+                sidebarCollapsed ? "justify-center px-0" : ""
+              }`}
+              title="Sign In / Register"
+            >
+              <LogIn className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && <span>Account Sign In</span>}
+            </button>
+          )}
 
           <button
             type="button"
@@ -237,14 +263,33 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                   </button>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => handleNav("auth")}
-                className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-400 hover:text-white"
-              >
-                <LogIn className="h-4 w-4 shrink-0" />
-                <span>Account Sign In</span>
-              </button>
+              {authLoading ? (
+                <div className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-500">
+                  <LogIn className="h-4 w-4 shrink-0 animate-pulse" />
+                  <span>Checking session...</span>
+                </div>
+              ) : isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void logoutSession();
+                  }}
+                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-400 hover:text-white"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" />
+                  <span>Sign Out</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleNav("auth")}
+                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-400 hover:text-white"
+                >
+                  <LogIn className="h-4 w-4 shrink-0" />
+                  <span>Account Sign In</span>
+                </button>
+              )}
             </nav>
           </aside>
         </div>

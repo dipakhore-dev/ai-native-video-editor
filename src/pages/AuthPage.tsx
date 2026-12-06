@@ -1,10 +1,17 @@
 import React, { useState } from "react";
-import { ArrowLeft, Eye, EyeOff, AlertCircle, ArrowRight } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, AlertCircle, ArrowRight, CheckCircle2, LogOut } from "lucide-react";
 import { useStudio } from "../context/StudioContext";
 import { submitAuthLogin, submitAuthRegister } from "../services/api";
 
 export function AuthPage() {
-  const { navigate, hydrateAuthenticatedWorkspace } = useStudio();
+  const {
+    navigate,
+    hydrateAuthenticatedWorkspace,
+    isAuthenticated,
+    authLoading,
+    sessionUser,
+    logoutSession,
+  } = useStudio();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,6 +73,45 @@ export function AuthPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-6">
+        {authLoading ? (
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800/90 bg-[#111114] p-7 text-center space-y-2">
+            <p className="text-sm font-medium text-white">Restoring studio session...</p>
+            <p className="text-xs text-zinc-400">Verifying your authenticated session with the server.</p>
+          </div>
+        ) : isAuthenticated ? (
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800/90 bg-[#111114] p-7 space-y-5">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <h1 className="font-display text-xl font-semibold text-white">Signed in to AI Studio</h1>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Your session is active as <span className="text-zinc-200 font-medium">{sessionUser.displayName}</span> ({sessionUser.email}).
+                </p>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  Workspace: {sessionUser.workspaceName}
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate("dashboard")}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 px-4 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors"
+              >
+                <span>Continue to Studio Dashboard</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void logoutSession()}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-[#09090B] py-2.5 px-4 text-xs font-medium text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="w-full max-w-md rounded-2xl border border-zinc-800/90 bg-[#111114] p-7">
           <div className="mb-6">
             <h1 className="font-display text-xl font-semibold text-white">
@@ -208,6 +254,7 @@ export function AuthPage() {
             </button>
           </div>
         </div>
+        )}
       </main>
     </div>
   );

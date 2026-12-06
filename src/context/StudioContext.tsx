@@ -264,6 +264,7 @@ interface StudioContextValue {
   refreshIntegrations: () => Promise<void>;
   sessionUser: SessionUser;
   isAuthenticated: boolean;
+  authLoading: boolean;
   updateSessionUser: (patch: Partial<SessionUser>) => void;
   hydrateAuthenticatedWorkspace: (user?: AuthUserDto) => Promise<void>;
   logoutSession: () => Promise<void>;
@@ -398,10 +399,38 @@ function loadSavedProjects(): { projects: Project[]; savedAt: string | null } {
   }
 }
 
+const ROUTE_TO_PATH: Record<AppRoute, string> = {
+  landing: "/",
+  dashboard: "/dashboard",
+  editor: "/editor",
+  generator: "/generator",
+  media: "/media",
+  projects: "/projects",
+  exports: "/exports",
+  auth: "/auth",
+  settings: "/settings",
+};
+
+const PATH_TO_ROUTE = new Map<string, AppRoute>(
+  Object.entries(ROUTE_TO_PATH).map(([r, p]) => [p, r as AppRoute])
+);
+
+export function parseRouteFromLocation(pathname?: string): AppRoute {
+  const raw =
+    pathname ??
+    (typeof window !== "undefined" && window.location ? window.location.pathname : "/");
+  const clean = (raw || "/").replace(/\/+$/, "") || "/";
+  return PATH_TO_ROUTE.get(clean) ?? "landing";
+}
+
+export function getPathForRoute(route: AppRoute): string {
+  return ROUTE_TO_PATH[route] ?? "/";
+}
+
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const initialSaved = useMemo(() => loadSavedProjects(), []);
 
-  const [route, setRoute] = useState<AppRoute>("landing");
+  const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [projects, setProjects] = useState<Project[]>(initialSaved.projects);
   const [activeProjectId, setActiveProjectIdState] = useState<string | null>(
@@ -484,17 +513,29 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     defaultFps: 24,
     defaultResolution: "1080p",
   });
+  const [authLoading, setAuthLoading] = useState<boolean>(() => typeof window !== "undefined");
 
   const isAuthenticated = sessionUser.mode === "authenticated";
   const sessionUserModeRef = useRef<SessionUser["mode"]>(sessionUser.mode);
+  const authEpochRef = useRef(0);
 
   useEffect(() => {
     sessionUserModeRef.current = sessionUser.mode;
   }, [sessionUser.mode]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handlePopState = () => {
+      setRoute(parseRouteFromLocation());
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
     registerSessionExpiredHandler(() => {
       if (sessionUserModeRef.current === "authenticated") {
+        authEpochRef.current += 1;
         serverMediaIdByClientIdRef.current.clear();
         setSessionUser((prev) => ({ ...prev, mode: "local_session" }));
         setSessionNotice(
@@ -523,7 +564,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const navigate = useCallback((next: AppRoute) => {
     setRoute(next);
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    if (typeof window !== "undefined") {
+      const targetPath = getPathForRoute(next);
+      if (window.location?.pathname !== targetPath && window.history?.pushState) {
+        window.history.pushState({ route: next }, "", targetPath);
+      }
+      window.scrollTo?.({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
   }, []);
 
   const refreshIntegrations = useCallback(async () => {
@@ -540,11 +587,46 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const hydrateAuthenticatedWorkspace = useCallback(
     async (explicitUser?: AuthUserDto) => {
+      const epoch = explicitUser ? ++authEpochRef.current : authEpochRef.current;
       let user = explicitUser;
       if (!user) {
-        const meRes = await fetchCurrentAuthUser();
-        if (!meRes.ok || !meRes.data?.user) return;
-        user = meRes.data.user;
+        if (typeof window !== "undefined") {
+          setAuthLoading(true);
+        }
+        try {
+          const meRes = await fetchCurrentAuthUser();
+          if (authEpochRef.current !== epoch) {
+            return;
+          }
+          if (!meRes.ok || !meRes.data?.user) {
+            if (meRes.status === 401) {
+              setSessionUser((prev) =>
+                prev.mode === "authenticated"
+                  ? {
+                      displayName: "Elena Vance",
+                      email: "editor@local.session",
+                      workspaceName: "Local Studio Session",
+                      mode: "local_session",
+                      defaultFps: 24,
+                      defaultResolution: "1080p",
+                    }
+                  : prev
+              );
+            }
+            return;
+          }
+          user = meRes.data.user;
+        } finally {
+          if (authEpochRef.current === epoch) {
+            setAuthLoading(false);
+          }
+        }
+      } else {
+        setAuthLoading(false);
+      }
+
+      if (authEpochRef.current !== epoch || !user) {
+        return;
       }
 
       setSessionNotice(null);
@@ -650,8 +732,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logoutSession = useCallback(async () => {
+    authEpochRef.current += 1;
     await submitAuthLogout();
     serverMediaIdByClientIdRef.current.clear();
+    setAuthLoading(false);
     setSessionNotice(null);
     setSessionUser({
       displayName: "Elena Vance",
@@ -843,11 +927,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       });
       setActiveProjectId(project.id);
       if (openInEditor) {
-        setRoute("editor");
+        navigate("editor");
       }
       return project;
     },
-    [persistProjectsToLocalStorage, setActiveProjectId]
+    [navigate, persistProjectsToLocalStorage, setActiveProjectId]
   );
 
   const createProjectFromTemplateId = useCallback(
@@ -860,11 +944,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       });
       setActiveProjectId(project.id);
       if (openInEditor) {
-        setRoute("editor");
+        navigate("editor");
       }
       return project;
     },
-    [persistProjectsToLocalStorage, setActiveProjectId]
+    [navigate, persistProjectsToLocalStorage, setActiveProjectId]
   );
 
   const renameProject = useCallback(
@@ -998,11 +1082,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setLastSaveError(null);
       }
       if (options?.openInEditor) {
-        setRoute("editor");
+        navigate("editor");
       }
       return reconciled;
     },
-    [isAuthenticated, persistProjectsToLocalStorage, setActiveProjectId]
+    [isAuthenticated, navigate, persistProjectsToLocalStorage, setActiveProjectId]
   );
 
   const cleanupOrphanedAssets = useCallback(
@@ -2690,10 +2774,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         burnSubtitles: attempt.burnSubtitles,
       });
       setActiveProjectId(targetProject.id);
-      setRoute("editor");
+      navigate("editor");
       return true;
     },
-    [setActiveProjectId]
+    [navigate, setActiveProjectId]
   );
 
   const clearPendingRetryExportConfig = useCallback(() => {
@@ -2790,6 +2874,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       refreshIntegrations,
       sessionUser,
       isAuthenticated,
+      authLoading,
       updateSessionUser,
       hydrateAuthenticatedWorkspace,
       logoutSession,
@@ -2874,6 +2959,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       refreshIntegrations,
       sessionUser,
       isAuthenticated,
+      authLoading,
       updateSessionUser,
       hydrateAuthenticatedWorkspace,
       logoutSession,

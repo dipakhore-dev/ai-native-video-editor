@@ -108,6 +108,7 @@ import {
 export function AiGeneratorPage() {
   const {
     isAuthenticated,
+    authLoading,
     sessionUser,
     integrations,
     navigate,
@@ -2181,7 +2182,7 @@ export function AiGeneratorPage() {
         </div>
 
         {/* Auth / Gemini Configuration Banners */}
-        {!isAuthenticated && (
+        {!authLoading && !isAuthenticated && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-xs text-amber-200">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />

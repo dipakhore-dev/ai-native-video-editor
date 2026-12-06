@@ -15,33 +15,70 @@ interface JwtPayload {
   email: string;
 }
 
-function getBaseCookieOptions(req?: Request): CookieOptions {
-  const { isProd } = getEnvConfig();
-  const forwardedProto = req?.headers["x-forwarded-proto"];
-  const protoValue = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
-  const isHttps = Boolean(
-    isProd || req?.secure || protoValue?.split(",")[0]?.trim().toLowerCase() === "https"
-  );
+export function isHttpsRequest(req?: Request): boolean {
+  const { isProd, clientOrigin } = getEnvConfig();
+  if (req) {
+    const forwardedProto = req.headers["x-forwarded-proto"];
+    const protoValue = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
+    if (req.secure || protoValue?.split(",")[0]?.trim().toLowerCase() === "https") {
+      return true;
+    }
+    const originHeader = typeof req.headers.origin === "string" ? req.headers.origin : "";
+    const refererHeader = typeof req.headers.referer === "string" ? req.headers.referer : "";
+    if (/^https:\/\//i.test(originHeader) || /^https:\/\//i.test(refererHeader)) {
+      return true;
+    }
+    return false;
+  }
+  return isProd || /^https:\/\//i.test(clientOrigin);
+}
 
+export function getAuthCookieOptions(req?: Request): CookieOptions {
+  const isHttps = isHttpsRequest(req);
   return {
     httpOnly: true,
     sameSite: isHttps ? "none" : "lax",
     secure: isHttps,
+    ...(isHttps ? { partitioned: true } : {}),
     path: "/",
-  };
+  } as CookieOptions;
 }
 
 export function setAuthCookie(res: Response, token: string, req?: Request): void {
   const { authCookieName } = getEnvConfig();
   res.cookie(authCookieName, token, {
-    ...getBaseCookieOptions(req),
+    ...getAuthCookieOptions(req),
     maxAge: getAuthCookieMaxAgeMs(),
   });
 }
 
 export function clearAuthCookie(res: Response, req?: Request): void {
   const { authCookieName } = getEnvConfig();
-  res.clearCookie(authCookieName, getBaseCookieOptions(req));
+  res.clearCookie(authCookieName, getAuthCookieOptions(req));
+}
+
+function extractAuthTokenFromRequest(req: Request, cookieName: string): string | undefined {
+  const fromParsed = req.cookies?.[cookieName];
+  if (typeof fromParsed === "string" && fromParsed) {
+    return fromParsed;
+  }
+  const rawCookieHeader = req.headers.cookie;
+  if (typeof rawCookieHeader === "string" && rawCookieHeader.trim()) {
+    for (const part of rawCookieHeader.split(";")) {
+      const idx = part.indexOf("=");
+      if (idx <= 0) continue;
+      const key = part.slice(0, idx).trim();
+      if (key !== cookieName) continue;
+      const rawValue = part.slice(idx + 1).trim();
+      if (!rawValue) continue;
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
+    }
+  }
+  return undefined;
 }
 
 export async function requireAuth(
@@ -65,8 +102,8 @@ export async function requireAuth(
   }
 
   const { authCookieName, jwtSecret } = getEnvConfig();
-  const token = req.cookies?.[authCookieName];
-  if (!token || typeof token !== "string") {
+  const token = extractAuthTokenFromRequest(req, authCookieName);
+  if (!token) {
     res.status(401).json({ error: "Authentication required. Please sign in." });
     return;
   }
@@ -106,8 +143,8 @@ export async function optionalAuth(
   }
 
   const { authCookieName, jwtSecret } = getEnvConfig();
-  const token = req.cookies?.[authCookieName];
-  if (!token || typeof token !== "string") {
+  const token = extractAuthTokenFromRequest(req, authCookieName);
+  if (!token) {
     next();
     return;
   }

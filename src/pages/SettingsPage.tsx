@@ -1,13 +1,17 @@
-import React, { useState } from "react";
-import { Check, RefreshCw, Keyboard, PlugZap, User } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, RefreshCw, Keyboard, PlugZap, User, LogOut } from "lucide-react";
 import { StudioShell } from "../components/layout/StudioShell";
 import { useStudio } from "../context/StudioContext";
+import { updateAuthProfile } from "../services/api";
 import type { ResolutionOption } from "../types/studio";
 
 export function SettingsPage() {
   const {
     sessionUser,
+    isAuthenticated,
+    authLoading,
     updateSessionUser,
+    logoutSession,
     integrations,
     integrationsLoading,
     integrationsError,
@@ -23,14 +27,52 @@ export function SettingsPage() {
   const [defaultResolution, setDefaultResolution] = useState<ResolutionOption>(
     sessionUser.defaultResolution
   );
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  useEffect(() => {
+    setDisplayName(sessionUser.displayName);
+    setEmail(sessionUser.email);
+    setWorkspaceName(sessionUser.workspaceName);
+    setDefaultFps(sessionUser.defaultFps);
+    setDefaultResolution(sessionUser.defaultResolution);
+  }, [
+    sessionUser.id,
+    sessionUser.mode,
+    sessionUser.displayName,
+    sessionUser.email,
+    sessionUser.workspaceName,
+    sessionUser.defaultFps,
+    sessionUser.defaultResolution,
+  ]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    setProfileError(null);
+    const nextDisplayName = displayName.trim() || "Editor";
+    const nextEmail = email.trim() || "editor@local.session";
+    const nextWorkspace = workspaceName.trim() || "Local Studio Session";
+
+    if (isAuthenticated) {
+      setSavingProfile(true);
+      const res = await updateAuthProfile({
+        fullName: nextDisplayName,
+        workspaceName: nextWorkspace,
+        defaultFps,
+        defaultResolution,
+      });
+      setSavingProfile(false);
+      if (!res.ok) {
+        setProfileError(res.error || "Unable to save account preferences.");
+        return;
+      }
+    }
+
     updateSessionUser({
-      displayName: displayName.trim() || "Editor",
-      email: email.trim() || "editor@local.session",
-      workspaceName: workspaceName.trim() || "Local Studio Session",
+      displayName: nextDisplayName,
+      email: isAuthenticated ? sessionUser.email : nextEmail,
+      workspaceName: nextWorkspace,
       defaultFps,
       defaultResolution,
     });
@@ -101,14 +143,33 @@ export function SettingsPage() {
               <div>
                 <p className="text-sm font-medium text-white">{sessionUser.displayName}</p>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Active Mode: Local Studio Session ·{" "}
-                  <button
-                    type="button"
-                    onClick={() => navigate("auth")}
-                    className="text-violet-400 hover:text-violet-300"
-                  >
-                    Connect Identity Provider
-                  </button>
+                  {authLoading ? (
+                    <span>Checking session status...</span>
+                  ) : isAuthenticated ? (
+                    <>
+                      <span className="text-emerald-400">Active Mode: Authenticated Account</span> ·{" "}
+                      <span>{sessionUser.email}</span> ·{" "}
+                      <button
+                        type="button"
+                        onClick={() => void logoutSession()}
+                        className="inline-flex items-center gap-1 text-zinc-300 hover:text-white"
+                      >
+                        <LogOut className="h-3 w-3 inline" />
+                        <span>Sign Out</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Active Mode: Local Studio Session ·{" "}
+                      <button
+                        type="button"
+                        onClick={() => navigate("auth")}
+                        className="text-violet-400 hover:text-violet-300"
+                      >
+                        Connect Identity Provider
+                      </button>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -181,20 +242,27 @@ export function SettingsPage() {
 
             <div className="flex items-center justify-between pt-2">
               <p className="text-xs text-zinc-500">
-                Preferences apply to newly created projects in this session.
+                {profileError ? (
+                  <span className="text-rose-400">{profileError}</span>
+                ) : isAuthenticated ? (
+                  "Preferences save to your authenticated account."
+                ) : (
+                  "Preferences apply to newly created projects in this session."
+                )}
               </p>
               <div className="flex items-center gap-3">
                 {savedNotice && (
                   <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
                     <Check className="h-3.5 w-3.5" />
-                    <span>Saved to session</span>
+                    <span>{isAuthenticated ? "Saved to account" : "Saved to session"}</span>
                   </span>
                 )}
                 <button
                   type="submit"
-                  className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors"
+                  disabled={savingProfile}
+                  className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors disabled:opacity-50"
                 >
-                  Save Preferences
+                  {savingProfile ? "Saving..." : "Save Preferences"}
                 </button>
               </div>
             </div>

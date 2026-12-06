@@ -12,7 +12,13 @@ import {
   updateUserProfile,
 } from "../services/auth.service.ts";
 
+function applyNoStoreAuthHeaders(res: Response): void {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
+}
+
 export async function registerController(req: Request, res: Response): Promise<void> {
+  applyNoStoreAuthHeaders(res);
   try {
     const { user, token } = await registerUser(req.body);
     setAuthCookie(res, token, req);
@@ -23,6 +29,7 @@ export async function registerController(req: Request, res: Response): Promise<v
 }
 
 export async function loginController(req: Request, res: Response): Promise<void> {
+  applyNoStoreAuthHeaders(res);
   try {
     const { user, token } = await authenticateUser(req.body);
     setAuthCookie(res, token, req);
@@ -33,11 +40,13 @@ export async function loginController(req: Request, res: Response): Promise<void
 }
 
 export function logoutController(req: Request, res: Response): void {
+  applyNoStoreAuthHeaders(res);
   clearAuthCookie(res, req);
   res.json({ status: "ok", message: "Signed out." });
 }
 
 export function getCurrentUserController(req: AuthenticatedRequest, res: Response): void {
+  applyNoStoreAuthHeaders(res);
   if (!req.user) {
     res.status(401).json({ error: "Not authenticated." });
     return;
