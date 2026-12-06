@@ -96,8 +96,9 @@ Point the service root directory to `video-processor/` and deploy using `video-p
 ## Final MP4 Output Validation & Delivery Hardening (Phase 5.5.8)
 
 - **Zero-Re-Encode Output Verification**: Both `export_mp4` and `export_timeline_mp4` run `validate_rendered_mp4_output` (FFprobe container/video/audio/dimension/duration verification + ISOBMFF `ftyp` header check) at the `validating` stage (`96%–97%`) before `finalizing`, deleting any corrupt/empty file on error.
-- **Validation Response Headers**: `POST /api/v1/export-mp4` returns `X-Export-Validated: 1`, `X-Export-Duration`, and `X-Export-Dimensions` alongside `X-Export-Profile`, `X-Export-Encoder`, and `X-Export-Fallback`; Express validates returned MP4 binary buffers before marking `VideoJobModel` `completed` and forwards headers to the browser.
-- **Reference**: See `docs/FINAL_MP4_GENERATION.md` for complete pre-flight bounds, in-app `<video>` preview playback, and bounded IndexedDB MP4 caching (`5` files / `150 MB`).
+- **Validation Response Headers**: `POST /api/v1/export-mp4` returns `X-Export-Validated: 1`, `X-Export-Duration`, and `X-Export-Dimensions` alongside `X-Export-Profile`, `X-Export-Encoder`, and `X-Export-Fallback`; Express validates returned MP4 binary buffers before marking `VideoJobModel` `completed` and forwards headers (exposed via `Access-Control-Expose-Headers`) to the browser so `ExportsPage` records `Verified MP4`.
+- **Reference**: See `docs/FINAL_MP4_GENERATION.md` for pre-flight bounds and bounded IndexedDB MP4 caching (`5` files / `150 MB`), and `docs/PHASE_5_5_9_WORKFLOW_HARDENING.md` for end-to-end error recovery and controller error sanitization.
+
 
 
 

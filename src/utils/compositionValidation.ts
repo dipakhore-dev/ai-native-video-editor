@@ -52,7 +52,7 @@ export function buildDefaultCompositionOptions(
     (scene) => Boolean(scene.captions && scene.captions.segments.length > 0)
   );
   const hasOnScreenText = storyboard.scenes.some(
-    (scene) => scene.onScreenText.trim().length > 0
+    (scene) => (scene.onScreenText || "").trim().length > 0
   );
 
   const recommendedResolution: CompositionTargetResolution =

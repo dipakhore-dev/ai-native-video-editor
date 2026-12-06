@@ -48,6 +48,7 @@ interface StoryboardCaptionPrepSectionProps {
   onRegenerateAll: (mode: CaptionGenerationMode) => void;
   onCancelBatch: () => void;
   onClearAllCaptions: () => void;
+  compositionSupported?: boolean;
 }
 
 function downloadStoryboardSubtitles(filename: string, mimeType: string, content: string): void {
@@ -77,6 +78,7 @@ export function StoryboardCaptionPrepSection({
   onRegenerateAll,
   onCancelBatch,
   onClearAllCaptions,
+  compositionSupported = false,
 }: StoryboardCaptionPrepSectionProps) {
   const [showStyleInspector, setShowStyleInspector] = useState(false);
   const [confirmRegenerateAll, setConfirmRegenerateAll] = useState(false);
@@ -475,7 +477,7 @@ export function StoryboardCaptionPrepSection({
             )}
           </div>
           <span className="font-mono text-zinc-500 tabular-nums">
-            Composition Ready: No (Phase 5.5.5)
+            {compositionSupported ? "Composition: Ready below" : "Composition Ready: No (Phase 5.5.5)"}
           </span>
         </div>
 

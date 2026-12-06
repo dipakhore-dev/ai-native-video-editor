@@ -262,6 +262,7 @@ export function ExportsPage() {
                           {item.format.toUpperCase()}
                           {item.encoderUsed ? ` · ${item.encoderUsed}` : ""}
                           {item.aspectRatio ? ` · ${item.aspectRatio}` : ""}
+                          {item.outputDimensions ? ` · ${item.outputDimensions}` : ""}
                         </p>
                       </td>
 
@@ -274,7 +275,7 @@ export function ExportsPage() {
                       <td className="py-3.5 px-4 font-mono text-zinc-300 text-right tabular-nums">
                         <p>{formatRenderDuration(item.exportDurationMs)}</p>
                         <p className="text-[11px] text-zinc-500 mt-0.5">
-                          Seq {formatTimecode(item.totalDuration)}
+                          Seq {formatTimecode(item.outputDurationSeconds ?? item.totalDuration)}
                         </p>
                       </td>
 
@@ -282,7 +283,7 @@ export function ExportsPage() {
                         {item.status === "completed" ? (
                           <div className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>Completed</span>
+                            <span>{item.validated ? "Completed · Verified MP4" : "Completed"}</span>
                           </div>
                         ) : item.status === "failed" ? (
                           <div className="inline-flex items-center gap-1.5 text-rose-400 font-medium">

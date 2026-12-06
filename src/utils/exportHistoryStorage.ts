@@ -301,6 +301,9 @@ export function upsertExportAttemptSafely(
     encoderUsed: incoming.encoderUsed ?? existing.encoderUsed,
     outputFilename: incoming.outputFilename ?? existing.outputFilename,
     outputSizeBytes: incoming.outputSizeBytes ?? existing.outputSizeBytes,
+    validated: incoming.validated ?? existing.validated,
+    outputDurationSeconds: incoming.outputDurationSeconds ?? existing.outputDurationSeconds,
+    outputDimensions: incoming.outputDimensions ?? existing.outputDimensions,
     status: existing.status === "cancelled" ? "cancelled" : incoming.status,
   };
   const next = [...prev];
@@ -416,6 +419,13 @@ export function mapServerVideoJobToExportAttempt(job: ServerVideoJobDto): Export
     outputFilename: typeof result.outputFilename === "string" ? result.outputFilename : undefined,
     outputSizeBytes:
       typeof result.outputSizeBytes === "number" ? result.outputSizeBytes : undefined,
+    validated: typeof result.validated === "boolean" ? result.validated : undefined,
+    outputDurationSeconds:
+      typeof result.outputDurationSeconds === "number"
+        ? result.outputDurationSeconds
+        : undefined,
+    outputDimensions:
+      typeof result.outputDimensions === "string" ? result.outputDimensions : undefined,
   };
 }
 

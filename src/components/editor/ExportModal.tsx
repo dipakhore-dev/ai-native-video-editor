@@ -846,6 +846,9 @@ export function ExportModal({
             timelineSnapshotJson: snapshotJson,
             outputFilename: res.data.filename,
             outputSizeBytes: res.data.sizeBytes,
+            validated: res.data.validated,
+            outputDurationSeconds: res.data.outputDurationSeconds,
+            outputDimensions: res.data.outputDimensions,
           },
           res.data.blob
         );

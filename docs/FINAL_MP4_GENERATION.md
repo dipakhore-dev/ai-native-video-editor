@@ -61,8 +61,9 @@ Storyboard -> Media Integration -> Voiceover -> Captions -> Timeline Composition
 ## 4. In-App Playback, Download & History Cache
 
 - **`ExportModal.tsx`**: Guarded non-empty MP4 Blob check -> auto-downloads MP4 -> renders inline `<video controls playsInline preload="metadata">` player with safe codec fallback notice (`previewPlaybackError`) and automatic `URL.revokeObjectURL` cleanup.
-- **`ExportsPage.tsx`**: History table lists completed/failed/cancelled attempts (`X-Export` metadata persisted in `localStorage` + synced with MongoDB `VideoJob`). Local MP4 binary cache in IndexedDB is bounded to **5 files / 150 MB** (`MAX_CACHED_EXPORT_FILES`, `MAX_CACHED_EXPORT_TOTAL_BYTES`).
+- **`ExportsPage.tsx`**: History table lists completed/failed/cancelled attempts (`X-Export` validation metadata `validated`, `outputDimensions`, and `outputDurationSeconds` persisted in `localStorage` + synced with MongoDB `VideoJob`, surfacing `Completed · Verified MP4`). Local MP4 binary cache in IndexedDB is bounded to **5 files / 150 MB** (`MAX_CACHED_EXPORT_FILES`, `MAX_CACHED_EXPORT_TOTAL_BYTES`).
 - On-demand **Play** button loads `getExportFileBlob(item.id)` lazily on click (never preloaded on table mount), opens an Escape-dismissible preview `<video>` modal, and revokes ObjectURLs on close, delete, or unmount.
+- For end-to-end workflow polish, refresh recovery, and error isolation, see `docs/PHASE_5_5_9_WORKFLOW_HARDENING.md`.
 
 ---
 
@@ -72,9 +73,11 @@ Run in Windows PowerShell or Linux bash:
 
 ```powershell
 npx tsx scripts/verify_phase558.ts
+npx tsx scripts/verify_phase559.ts
 ```
 
 ```powershell
 $env:PYTHONPATH = "video-processor"
 python -m unittest discover -s video-processor/tests -t video-processor -v
 ```
+

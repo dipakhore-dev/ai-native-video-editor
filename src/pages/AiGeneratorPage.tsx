@@ -67,6 +67,7 @@ import {
   clearLocalStoryboardDraft,
   loadLocalStoryboardDraft,
   MAX_STORYBOARD_SCENES,
+  sanitizeStoryboardForPersistence,
   saveLocalStoryboardDraft,
   STORYBOARD_ASPECT_RATIOS,
   STORYBOARD_LANGUAGES,
@@ -111,6 +112,7 @@ export function AiGeneratorPage() {
     integrations,
     navigate,
     projects,
+    exportAttempts,
     setActiveProjectId,
     addComposedProject,
     mediaAssets,
@@ -732,6 +734,7 @@ export function AiGeneratorPage() {
       const targetScene = current.scenes.find((s) => s.id === sceneId);
       if (!targetScene) return "failed";
 
+      const storyboardIdSnapshot = current.id;
       const narrationSnapshot = targetScene.narration;
       const trimmedNarration = narrationSnapshot.trim();
       if (!trimmedNarration) {
@@ -795,6 +798,9 @@ export function AiGeneratorPage() {
 
         if (!res.ok || !res.data) {
           const latest = storyboardRef.current;
+          if (!latest || latest.id !== storyboardIdSnapshot) {
+            return "cancelled";
+          }
           if (latest) {
             const existingVo = latest.scenes.find((s) => s.id === sceneId)?.voiceover;
             const failedRecord: StoryboardSceneVoiceover = {
@@ -857,6 +863,9 @@ export function AiGeneratorPage() {
 
         if (!asset) {
           const latest = storyboardRef.current;
+          if (!latest || latest.id !== storyboardIdSnapshot) {
+            return "cancelled";
+          }
           if (latest) {
             handleStoryboardChange({
               ...latest,
@@ -902,7 +911,9 @@ export function AiGeneratorPage() {
         }
 
         const latestAfterSave = storyboardRef.current;
-        if (!latestAfterSave) return "failed";
+        if (!latestAfterSave || latestAfterSave.id !== storyboardIdSnapshot) {
+          return "cancelled";
+        }
         const latestScene = latestAfterSave.scenes.find((s) => s.id === sceneId);
         if (!latestScene) return "failed";
 
@@ -1861,10 +1872,18 @@ export function AiGeneratorPage() {
 
   const handleLoadDraftFromServer = (draft: ServerStoryboardDraftDto) => {
     const serverId = String(draft._id || draft.id || "");
-    const summary = computeStoryboardMediaSummary(draft.storyboard, mediaAssets, !idbHydrating);
+    const sanitizedStoryboard = sanitizeStoryboardForPersistence(draft.storyboard);
+    const summary = computeStoryboardMediaSummary(sanitizedStoryboard, mediaAssets, !idbHydrating);
     setActiveAudioSceneId(null);
+    abortControllerRef.current?.abort();
+    mediaPrepAbortRef.current?.abort();
+    composeAbortRef.current?.abort();
     if (batchVoiceoverCancelRef.current) {
       batchVoiceoverCancelRef.current.cancelled = true;
+    }
+    for (const entry of activeVoiceoverJobsRef.current.values()) {
+      entry.controller.abort();
+      void cancelTtsJob(entry.clientJobId);
     }
     if (batchCaptionCancelRef.current) {
       batchCaptionCancelRef.current.cancelled = true;
@@ -1873,7 +1892,22 @@ export function AiGeneratorPage() {
       entry.controller.abort();
       void cancelCaptionJob(entry.clientJobId);
     }
-    setStoryboard(draft.storyboard);
+    setVoiceoverBatchState({
+      active: false,
+      currentSceneId: null,
+      completedCount: 0,
+      totalCount: 0,
+      statusMessage: null,
+    });
+    setCaptionBatchState((prev) => ({
+      ...prev,
+      active: false,
+      currentSceneId: null,
+      completedCount: 0,
+      totalCount: 0,
+      statusMessage: null,
+    }));
+    setStoryboard(sanitizedStoryboard);
     setActiveServerDraftId(serverId || null);
     setGenerationStatus("ready");
     setErrorBanner(null);
@@ -1889,11 +1923,11 @@ export function AiGeneratorPage() {
     setSaveStatusMessage(`Loaded saved draft "${draft.title}".`);
     saveLocalStoryboardDraft(
       {
-        id: draft.storyboard.id,
+        id: sanitizedStoryboard.id,
         ...(serverId ? { serverDraftId: serverId } : {}),
         title: draft.title,
         status: draft.status,
-        storyboard: draft.storyboard,
+        storyboard: sanitizedStoryboard,
         savedAt: draft.updatedAt || new Date().toISOString(),
       },
       draftScopeKey
@@ -1912,9 +1946,15 @@ export function AiGeneratorPage() {
 
   const handleClearActiveDraft = () => {
     setActiveAudioSceneId(null);
+    abortControllerRef.current?.abort();
+    mediaPrepAbortRef.current?.abort();
     composeAbortRef.current?.abort();
     if (batchVoiceoverCancelRef.current) {
       batchVoiceoverCancelRef.current.cancelled = true;
+    }
+    for (const entry of activeVoiceoverJobsRef.current.values()) {
+      entry.controller.abort();
+      void cancelTtsJob(entry.clientJobId);
     }
     if (batchCaptionCancelRef.current) {
       batchCaptionCancelRef.current.cancelled = true;
@@ -2123,8 +2163,8 @@ export function AiGeneratorPage() {
             </h1>
             <p className="mt-1 text-sm text-zinc-400 max-w-3xl">
               Plan structured video scripts, match scene visual media, synthesize offline local
-              voiceovers, edit styled captions / SRT / WebVTT subtitles, and prepare drafts for
-              Phase 5.5.5 FFmpeg composition.
+              voiceovers, edit timed captions / SRT / WebVTT subtitles, and compose editable
+              timelines with effects, transitions, and Ken Burns motion for local FFmpeg MP4 export.
             </p>
           </div>
 
@@ -2666,9 +2706,11 @@ export function AiGeneratorPage() {
                 compositionStatusMessage={compositionStatusMessage}
                 compositionError={compositionError}
                 lastComposedProject={lastComposedProject}
+                exportAttempts={exportAttempts}
                 onComposeStoryboard={handleComposeStoryboard}
                 onCancelCompose={handleCancelCompose}
                 onOpenLastComposedProject={handleOpenLastComposedProject}
+                onOpenExports={() => navigate("exports")}
               />
             ) : (
               generationStatus !== "generating" && (
@@ -2687,8 +2729,8 @@ export function AiGeneratorPage() {
                     <p className="text-xs text-zinc-400 leading-relaxed">
                       Enter a prompt or existing narration script on the left and select target
                       duration, aspect ratio, style, and language. Next you can match local media,
-                      synthesize offline scene voiceovers, and prepare drafts before Phase 5.5.4+
-                      FFmpeg timeline composition.
+                      synthesize offline voiceovers, prepare timed captions, and compose an editable
+                      timeline ready for local FFmpeg MP4 export.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-500">

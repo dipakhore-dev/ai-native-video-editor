@@ -26,6 +26,7 @@ import type {
   CaptionGenerationMode,
   CaptionsStatusInfo,
   EffectPreset,
+  ExportAttempt,
   GeneratedSlideConfig,
   MediaAsset,
   Project,
@@ -40,6 +41,10 @@ import type {
   TtsVoiceOption,
   VideoStoryboard,
 } from "../../types/studio";
+import {
+  buildDefaultCompositionOptions,
+  evaluateStoryboardCompositionReadiness,
+} from "../../utils/compositionValidation";
 import { EFFECT_PRESETS, TRANSITION_OPTIONS } from "../../utils/effects";
 import { formatTimecode } from "../../utils/media";
 import {
@@ -71,6 +76,7 @@ import {
   evaluateSceneVoiceoverReadiness,
   normalizeTtsLanguage,
 } from "../../utils/storyboardVoiceover";
+import { deriveWorkflowStageSummary } from "../../utils/workflowStatus";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { SceneCaptionCard } from "./SceneCaptionCard";
 import { SceneVoiceoverCard } from "./SceneVoiceoverCard";
@@ -167,12 +173,14 @@ interface StoryboardReviewPanelProps {
   compositionStatusMessage?: string | null;
   compositionError?: string | null;
   lastComposedProject?: Project | null;
+  exportAttempts?: ExportAttempt[];
   onComposeStoryboard?: (
     options: StoryboardCompositionOptions,
     openInEditorImmediately: boolean
   ) => Promise<void> | void;
   onCancelCompose?: () => void;
   onOpenLastComposedProject?: (projectId: string) => void;
+  onOpenExports?: () => void;
 }
 
 function formatClockRange(start: number, duration: number): string {
@@ -271,9 +279,11 @@ export function StoryboardReviewPanel({
   compositionStatusMessage = null,
   compositionError = null,
   lastComposedProject = null,
+  exportAttempts = [],
   onComposeStoryboard,
   onCancelCompose,
   onOpenLastComposedProject,
+  onOpenExports,
 }: StoryboardReviewPanelProps) {
   const [keywordsDraftById, setKeywordsDraftById] = useState<Record<string, string>>({});
   const [overwriteManual, setOverwriteManual] = useState(false);
@@ -350,6 +360,46 @@ export function StoryboardReviewPanel({
     () => storyboard.captionSettings ?? getDefaultCaptionSettings(storyboard),
     [storyboard]
   );
+
+  const workflowSummary = useMemo(() => {
+    const defaultOptions = buildDefaultCompositionOptions(storyboard);
+    const compositionReadiness = evaluateStoryboardCompositionReadiness(
+      storyboard,
+      mediaAssets,
+      defaultOptions,
+      !idbHydrating
+    );
+    return deriveWorkflowStageSummary({
+      storyboard,
+      durationValid: validation.valid,
+      mediaSummary,
+      voiceoverSummary,
+      captionSummary,
+      compositionReadiness,
+      lastComposedProject,
+      exportAttempts,
+      composing,
+      voiceoverGenerating:
+        voiceoverBatchState.active || Boolean(generatingVoiceoverSceneIds?.size),
+      captionGenerating:
+        captionBatchState.active || Boolean(generatingCaptionSceneIds?.size),
+    });
+  }, [
+    captionBatchState.active,
+    captionSummary,
+    composing,
+    exportAttempts,
+    generatingCaptionSceneIds?.size,
+    generatingVoiceoverSceneIds?.size,
+    idbHydrating,
+    lastComposedProject,
+    mediaAssets,
+    mediaSummary,
+    storyboard,
+    validation.valid,
+    voiceoverBatchState.active,
+    voiceoverSummary,
+  ]);
 
   const languageCode = normalizeTtsLanguage(storyboard.language);
   const ttsReadyForLang = Boolean(
@@ -621,6 +671,89 @@ export function StoryboardReviewPanel({
           )}
         </div>
 
+        {/* End-to-End Workflow Progress Strip */}
+        <section
+          aria-label="End-to-End Workflow Progress"
+          className="rounded-xl border border-zinc-800/80 bg-[#09090B] p-3.5 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-white">Pipeline Progress</span>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                  workflowSummary.overallState === "complete"
+                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                    : workflowSummary.overallState === "failed"
+                      ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                      : workflowSummary.overallState === "processing"
+                        ? "bg-blue-500/15 text-blue-300 border border-blue-500/30"
+                        : "bg-zinc-800 text-zinc-200 border border-zinc-700"
+                }`}
+              >
+                {workflowSummary.overallLabel}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {lastComposedProject && onOpenLastComposedProject && (
+                <button
+                  type="button"
+                  onClick={() => onOpenLastComposedProject(lastComposedProject.id)}
+                  className="text-[11px] font-medium text-violet-300 hover:text-violet-200 transition-colors whitespace-nowrap"
+                >
+                  Open Composed Editor
+                </button>
+              )}
+              {workflowSummary.latestProjectExport && onOpenExports && (
+                <button
+                  type="button"
+                  onClick={onOpenExports}
+                  className="text-[11px] font-medium text-emerald-300 hover:text-emerald-200 transition-colors whitespace-nowrap"
+                >
+                  View Exports
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {workflowSummary.stages.map((stage) => {
+              const badgeClass =
+                stage.state === "complete"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                  : stage.state === "processing"
+                    ? "border-blue-500/30 bg-blue-500/10 text-blue-200"
+                    : stage.state === "failed"
+                      ? "border-rose-500/30 bg-rose-500/10 text-rose-200"
+                      : stage.state === "optional_skipped"
+                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400"
+                        : "border-zinc-800 bg-[#111114] text-zinc-300";
+              const dotClass =
+                stage.state === "complete"
+                  ? "bg-emerald-400"
+                  : stage.state === "processing"
+                    ? "bg-blue-400 animate-pulse"
+                    : stage.state === "failed"
+                      ? "bg-rose-400"
+                      : stage.state === "optional_skipped"
+                        ? "bg-zinc-600"
+                        : "bg-amber-400";
+              return (
+                <div
+                  key={stage.id}
+                  className={`rounded-lg border px-2.5 py-2 space-y-0.5 ${badgeClass}`}
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium truncate">
+                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} />
+                    <span className="truncate">{stage.label}</span>
+                  </div>
+                  <p className="text-[10px] opacity-80 truncate">{stage.detail}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Phase 5.5.2 Media Preparation Bar */}
         <StoryboardMediaPrepSection
           summary={mediaSummary}
@@ -657,6 +790,7 @@ export function StoryboardReviewPanel({
           onRegenerateAll={() => onRegenerateAllVoiceovers?.()}
           onCancelBatch={() => onCancelVoiceoverBatch?.()}
           onClearAllVoiceovers={() => onClearAllVoiceovers?.()}
+          compositionSupported={Boolean(onComposeStoryboard)}
         />
 
         {/* Phase 5.5.4 Storyboard Captions & Subtitle Preparation Bar */}
@@ -681,6 +815,7 @@ export function StoryboardReviewPanel({
           onRegenerateAll={(mode) => onRegenerateAllCaptions?.(mode)}
           onCancelBatch={() => onCancelCaptionBatch?.()}
           onClearAllCaptions={() => onClearAllCaptions?.()}
+          compositionSupported={Boolean(onComposeStoryboard)}
         />
 
         {/* Phase 5.5.5 Automatic Timeline Composition */}
@@ -810,15 +945,14 @@ export function StoryboardReviewPanel({
           </div>
         </div>
 
-        {/* Honest Phase Boundary Note */}
+        {/* Pipeline Capabilities Note */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-xs text-zinc-400">
           <div className="flex items-center gap-2">
             <Film className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
             <span>
-              Phase 5.5.2 prepares visual media, Phase 5.5.3 generates offline voiceovers, Phase
-              5.5.4 generates timed captions &amp; SRT/VTT exports, and Phase 5.5.5 composes an
-              editable Project timeline (scene effects &amp; Ken Burns motion arrive in Phases
-              5.5.6–5.5.7).
+              Assign scene visuals, generate offline voiceovers and timed captions, then compose a
+              multi-track Project with automatic effects, transitions, and still-image Ken Burns
+              motion ready for local FFmpeg MP4 export.
             </span>
           </div>
           <span className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">

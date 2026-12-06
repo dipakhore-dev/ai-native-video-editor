@@ -347,6 +347,9 @@ export interface ExportAttempt {
   timelineSnapshotJson: string;
   outputFilename?: string;
   outputSizeBytes?: number;
+  validated?: boolean;
+  outputDurationSeconds?: number;
+  outputDimensions?: string;
 }
 
 export interface ExportRetryConfig {

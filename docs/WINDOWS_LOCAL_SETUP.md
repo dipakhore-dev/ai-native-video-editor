@@ -297,6 +297,19 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
 
 ---
 
+## End-to-End Workflow Hardening & Error Recovery (Phase 5.5.9)
+
+- **Pipeline Progress Strip (`StoryboardReviewPanel`)**: Tracks derived readiness across all 6 workflow stages (`1. Storyboard` through `6. MP4 Delivery`), detects deleted or edited timelines (`needsRecompose`), and provides direct jump links to **Open Composed Editor** and **View Exports**.
+- **Refresh & Draft Switch Safety**: `loadLocalStoryboardDraft` and server draft loading sanitize stale `"generating"`/`"queued"` statuses cleanly on reload, while switching/clearing drafts cancels in-flight Gemini, Voiceover, Caption, and Composition requests.
+- **Verified MP4 Persistence**: Completed exports persist `Verified MP4`, verified dimensions, and verified duration into `Export History` via exposed CORS response headers (`X-Export-Validated`, `X-Export-Duration`, `X-Export-Dimensions`).
+- Run the automated Phase 5.5.9 verification suite in Windows PowerShell:
+  ```powershell
+  npx tsx scripts/verify_phase559.ts
+  ```
+- See `docs/PHASE_5_5_9_WORKFLOW_HARDENING.md` for the full state model, error isolation rules, and manual Windows/Chrome checklist.
+
+---
+
 
 ## Deploying to Production (Linux / Docker / Reverse Proxy)
 

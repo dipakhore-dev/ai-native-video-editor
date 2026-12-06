@@ -968,15 +968,20 @@ export function loadLocalStoryboardDraft(scopeKey = "local"): StoryboardDraftRec
     if (!parsed || typeof parsed !== "object" || !parsed.storyboard) return null;
     const sbCheck = VideoStoryboardSchema.safeParse(parsed.storyboard);
     if (!sbCheck.success) return null;
+    const sanitizedStoryboard = sanitizeStoryboardForPersistence(sbCheck.data);
     return {
-      id: typeof parsed.id === "string" && parsed.id ? parsed.id : sbCheck.data.id,
+      id: typeof parsed.id === "string" && parsed.id ? parsed.id : sanitizedStoryboard.id,
       ...(typeof parsed.serverDraftId === "string" && parsed.serverDraftId
         ? { serverDraftId: parsed.serverDraftId }
         : {}),
-      title: typeof parsed.title === "string" && parsed.title ? parsed.title : sbCheck.data.title,
+      title:
+        typeof parsed.title === "string" && parsed.title
+          ? parsed.title
+          : sanitizedStoryboard.title,
       status: parsed.status === "validated" ? "validated" : "draft",
-      storyboard: sbCheck.data,
-      savedAt: typeof parsed.savedAt === "string" ? parsed.savedAt : sbCheck.data.updatedAt,
+      storyboard: sanitizedStoryboard,
+      savedAt:
+        typeof parsed.savedAt === "string" ? parsed.savedAt : sanitizedStoryboard.updatedAt,
     };
   } catch {
     return null;

@@ -43,6 +43,7 @@ interface StoryboardVoiceoverPrepSectionProps {
   onRegenerateAll: () => void;
   onCancelBatch: () => void;
   onClearAllVoiceovers: () => void;
+  compositionSupported?: boolean;
 }
 
 export function StoryboardVoiceoverPrepSection({
@@ -60,6 +61,7 @@ export function StoryboardVoiceoverPrepSection({
   onRegenerateAll,
   onCancelBatch,
   onClearAllVoiceovers,
+  compositionSupported = false,
 }: StoryboardVoiceoverPrepSectionProps) {
   const languageCode = normalizeTtsLanguage(storyboard.language);
   const globalSettings = storyboard.voiceoverSettings ?? DEFAULT_VOICEOVER_SETTINGS;
@@ -263,7 +265,7 @@ export function StoryboardVoiceoverPrepSection({
             </span>
           </div>
           <span className="font-mono text-zinc-500 tabular-nums">
-            Composition Ready: No (Phase 5.5.4+)
+            {compositionSupported ? "Composition: Ready below" : "Composition Ready: No (Phase 5.5.4+)"}
           </span>
         </div>
 

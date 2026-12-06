@@ -1272,8 +1272,14 @@ export async function listVideoJobsController(
     res.json({ status: "ok", jobs });
   } catch (err) {
     const status = (err as { statusCode?: number }).statusCode || 500;
+    const fallback = "Failed to list video processing jobs.";
     res.status(status).json({
-      error: err instanceof Error ? err.message : "Failed to list video processing jobs.",
+      error:
+        status >= 500
+          ? fallback
+          : err instanceof Error
+            ? sanitizeErrorMessage(err.message, fallback)
+            : fallback,
     });
   }
 }
@@ -1290,8 +1296,15 @@ export async function getVideoJobController(
     }
     res.json({ status: "ok", job: data.job, bullmq: data.bullmq });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to fetch video processing job.",
+    const status = (err as { statusCode?: number }).statusCode || 500;
+    const fallback = "Failed to fetch video processing job.";
+    res.status(status).json({
+      error:
+        status >= 500
+          ? fallback
+          : err instanceof Error
+            ? sanitizeErrorMessage(err.message, fallback)
+            : fallback,
     });
   }
 }
@@ -1314,8 +1327,15 @@ export async function deleteVideoJobController(
     }
     res.json({ status: "ok", deleted: true });
   } catch (err) {
-    res.status(500).json({
-      error: err instanceof Error ? err.message : "Failed to delete video processing job.",
+    const status = (err as { statusCode?: number }).statusCode || 500;
+    const fallback = "Failed to delete video processing job.";
+    res.status(status).json({
+      error:
+        status >= 500
+          ? fallback
+          : err instanceof Error
+            ? sanitizeErrorMessage(err.message, fallback)
+            : fallback,
     });
   }
 }
