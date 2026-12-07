@@ -84,7 +84,11 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
   };
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex">
+    <div
+      className={`bg-[#09090B] text-zinc-100 flex ${
+        fullBleed ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
+      }`}
+    >
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:flex flex-col border-r border-zinc-800/80 bg-[#0D0D10] shrink-0 transition-[width] duration-200 ${
@@ -301,33 +305,39 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
       )}
 
       {/* Main Content Viewport */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        <header className="h-14 shrink-0 border-b border-zinc-800/80 bg-[#09090B]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+      <div
+        className={`flex-1 min-w-0 flex flex-col ${
+          fullBleed ? "min-h-screen lg:min-h-0 lg:h-full" : "min-h-screen"
+        }`}
+      >
+        <header className="min-h-14 shrink-0 border-b border-zinc-800/80 bg-[#09090B]/95 backdrop-blur-sm px-3 sm:px-4 lg:px-6 py-2 flex items-center justify-between gap-2 sm:gap-4 relative z-30">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded-md p-2 text-zinc-400 hover:bg-zinc-900 hover:text-white"
+              className="lg:hidden rounded-md p-2 -ml-1 text-zinc-400 hover:bg-zinc-900 hover:text-white shrink-0"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <nav className="flex items-center gap-2 text-xs text-zinc-400 min-w-0" aria-label="Breadcrumb">
+            <nav className="flex items-center gap-1.5 sm:gap-2 text-xs text-zinc-400 min-w-0" aria-label="Breadcrumb">
               <button
                 type="button"
                 onClick={() => navigate("dashboard")}
-                className="hover:text-zinc-200 transition-colors whitespace-nowrap"
+                className="hidden sm:inline hover:text-zinc-200 transition-colors whitespace-nowrap shrink-0"
               >
                 Workspace
               </button>
-              <span aria-hidden="true">/</span>
+              <span aria-hidden="true" className="hidden sm:inline shrink-0">
+                /
+              </span>
               <span className="font-medium text-zinc-100 truncate">{ROUTE_TITLES[route]}</span>
               {route === "editor" && activeProject && (
                 <>
-                  <span aria-hidden="true" className="hidden sm:inline">
+                  <span aria-hidden="true" className="hidden xl:inline shrink-0">
                     /
                   </span>
-                  <span className="hidden sm:inline text-zinc-400 truncate max-w-[200px]">
+                  <span className="hidden xl:inline text-zinc-400 truncate max-w-[200px]">
                     {activeProject.name}
                   </span>
                 </>
@@ -335,7 +345,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             </nav>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {headerAction ?? (
               <button
                 type="button"
@@ -393,7 +403,13 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
           </div>
         )}
 
-        <main className={fullBleed ? "flex-1 min-h-0 flex flex-col" : "flex-1 p-4 sm:p-6 lg:p-8"}>
+        <main
+          className={
+            fullBleed
+              ? "flex-1 min-h-0 flex flex-col lg:overflow-y-auto"
+              : "flex-1 p-4 sm:p-6 lg:p-8"
+          }
+        >
           {children}
         </main>
       </div>

@@ -793,7 +793,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
   }, [timelineSeconds, rulerStep]);
 
   return (
-    <div className="border-t border-zinc-800/80 bg-[#0D0D10] flex flex-col select-none">
+    <div className="shrink-0 border-t border-zinc-800/80 bg-[#0D0D10] flex flex-col select-none">
       {/* Editing Toolbar */}
       <div className="h-11 px-4 border-b border-zinc-800/80 flex items-center justify-between gap-4 overflow-x-auto">
         <div className="flex items-center gap-1.5 shrink-0">
@@ -989,16 +989,16 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
       </div>
 
       {/* Tracks + Scrollable Ruler Grid */}
-      <div className="flex min-h-[245px] max-h-[290px] overflow-y-auto overflow-x-hidden">
+      <div className="flex min-h-[200px] max-h-[240px] xl:min-h-[245px] xl:max-h-[290px] overflow-y-auto overflow-x-hidden">
         {/* Left Track Headers */}
-        <div className="w-36 sm:w-44 shrink-0 border-r border-zinc-800/80 bg-[#111114] flex flex-col">
-          <div className="h-7 border-b border-zinc-800/80 px-3 flex items-center text-[10px] font-mono text-zinc-500 uppercase">
+        <div className="w-28 sm:w-36 md:w-44 shrink-0 border-r border-zinc-800/80 bg-[#111114] flex flex-col">
+          <div className="h-7 border-b border-zinc-800/80 px-2 sm:px-3 flex items-center text-[10px] font-mono text-zinc-500 uppercase">
             Tracks
           </div>
           {project.tracks.map((track) => (
             <div
               key={track.id}
-              className="h-14 border-b border-zinc-800/60 px-3 flex items-center justify-between gap-2 shrink-0"
+              className="h-14 border-b border-zinc-800/60 px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0"
             >
               <span className="text-xs font-medium text-zinc-200 truncate">{track.name}</span>
               <div className="flex items-center gap-1 shrink-0">

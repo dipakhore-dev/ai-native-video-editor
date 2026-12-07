@@ -15,6 +15,7 @@ import {
   HardDrive,
   RefreshCw,
   X,
+  MoreVertical,
 } from "lucide-react";
 import { StudioShell } from "../components/layout/StudioShell";
 import { MultitrackTimeline } from "../components/editor/MultitrackTimeline";
@@ -80,6 +81,28 @@ export function EditorPage() {
   const [saveFlash, setSaveFlash] = useState(false);
   const [rightPanelTab, setRightPanelTab] = useState<EditorPanelTab>("assistant");
   const [previewMediaError, setPreviewMediaError] = useState<string | null>(null);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileActionsOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(e.target as Node)) {
+        setMobileActionsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileActionsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileActionsOpen]);
 
   useEffect(() => {
     if (
@@ -347,7 +370,7 @@ export function EditorPage() {
     <StudioShell
       fullBleed
       headerAction={
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {projects.length > 0 && (
             <select
               value={activeProject?.id ?? ""}
@@ -357,7 +380,7 @@ export function EditorPage() {
                 setSelectedClipId(null);
                 setActiveProjectId(e.target.value);
               }}
-              className="hidden sm:block rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-violet-500 focus:outline-none max-w-[180px]"
+              className="hidden md:block rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-violet-500 focus:outline-none max-w-[145px] xl:max-w-[180px]"
               aria-label="Switch active project"
             >
               {projects.map((p) => (
@@ -371,21 +394,23 @@ export function EditorPage() {
             type="button"
             disabled={!activeProject}
             onClick={() => setRightPanelTab("subtitles")}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 ${
+            className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 xl:px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 ${
               rightPanelTab === "subtitles"
                 ? "border-violet-500/60 bg-violet-500/15 text-violet-200"
                 : "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
             }`}
             title="Open AI-Powered Automatic Subtitles"
+            aria-label="Generate Subtitles"
           >
             <Captions className="h-3.5 w-3.5 text-violet-400" />
-            <span>Generate Subtitles</span>
+            <span className="xl:hidden">Subtitles</span>
+            <span className="hidden xl:inline">Generate Subtitles</span>
           </button>
           <button
             type="button"
             disabled={!activeProject || mongoSaveStatus === "saving"}
             onClick={triggerLocalSave}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
             title={
               mongoSaveError
                 ? `MongoDB sync error: ${mongoSaveError}`
@@ -404,14 +429,18 @@ export function EditorPage() {
             ) : saveFlash || (isAuthenticated && mongoSaveStatus === "saved") ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="text-emerald-300">
+                <span className="sm:hidden text-emerald-300">Saved</span>
+                <span className="hidden sm:inline text-emerald-300">
                   {isAuthenticated ? "Saved to MongoDB" : "Saved Locally"}
                 </span>
               </>
             ) : (
               <>
                 <Save className="h-3.5 w-3.5 text-blue-400" />
-                <span>{isAuthenticated ? "Save Timeline" : "Save Locally"}</span>
+                <span className="sm:hidden">Save</span>
+                <span className="hidden sm:inline">
+                  {isAuthenticated ? "Save Timeline" : "Save Locally"}
+                </span>
               </>
             )}
           </button>
@@ -419,11 +448,100 @@ export function EditorPage() {
             type="button"
             disabled={!activeProject}
             onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Export Video</span>
+            <span className="sm:hidden">Export</span>
+            <span className="hidden sm:inline">Export Video</span>
           </button>
+
+          <div
+            ref={actionsMenuRef}
+            className={`relative ${projects.length === 0 ? "sm:hidden" : "md:hidden"}`}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileActionsOpen((prev) => !prev)}
+              className={`inline-flex items-center justify-center rounded-lg border p-1.5 transition-colors ${
+                mobileActionsOpen || rightPanelTab === "subtitles"
+                  ? "border-violet-500/60 bg-violet-500/15 text-violet-200"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+              }`}
+              aria-label="More editor actions"
+              aria-expanded={mobileActionsOpen}
+              aria-haspopup="menu"
+              title="More editor actions"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+
+            {mobileActionsOpen && (
+              <div
+                role="menu"
+                aria-label="More editor actions"
+                className="absolute right-0 top-full mt-1.5 w-56 rounded-xl border border-zinc-800 bg-[#111114] p-2 shadow-2xl z-50 space-y-1.5"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!activeProject}
+                  onClick={() => {
+                    setRightPanelTab("subtitles");
+                    setMobileActionsOpen(false);
+                  }}
+                  className={`sm:hidden w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-40 ${
+                    rightPanelTab === "subtitles"
+                      ? "bg-violet-500/15 text-violet-200"
+                      : "text-zinc-200 hover:bg-zinc-800/80"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Captions className="h-3.5 w-3.5 text-violet-400" />
+                    <span>Generate Subtitles</span>
+                  </span>
+                  {rightPanelTab === "subtitles" && (
+                    <Check className="h-3.5 w-3.5 text-violet-300 shrink-0" />
+                  )}
+                </button>
+
+                {projects.length > 0 && (
+                  <div className="pt-1 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80">
+                    <p className="px-2.5 py-1 text-[10px] font-medium text-zinc-400">
+                      Switch Project
+                    </p>
+                    <div className="max-h-44 overflow-y-auto space-y-0.5">
+                      {projects.map((p) => {
+                        const isActive = p.id === activeProject?.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={isActive}
+                            onClick={() => {
+                              setIsPlaying(false);
+                              playbackClock.setTime(0, true);
+                              setSelectedClipId(null);
+                              setActiveProjectId(p.id);
+                              setMobileActionsOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors text-left ${
+                              isActive
+                                ? "bg-zinc-800 text-white font-medium"
+                                : "text-zinc-300 hover:bg-zinc-800/60"
+                            }`}
+                          >
+                            <span className="truncate">{p.name}</span>
+                            {isActive && <Check className="h-3.5 w-3.5 text-violet-400 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       }
     >
@@ -483,7 +601,7 @@ export function EditorPage() {
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 lg:h-full">
           {(mediaError || previewMediaError) && (
             <div className="px-4 py-2 border-b border-rose-500/30 bg-rose-500/10 flex items-center justify-between gap-2 text-xs text-rose-200">
               <div className="flex items-center gap-2 min-w-0">
@@ -558,7 +676,7 @@ export function EditorPage() {
           )}
 
           {/* Upper Editor Split: Media Bin | Video Preview | Inspector & AI Assistant */}
-          <div className="flex-1 min-h-0 flex flex-col xl:flex-row">
+          <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
             {/* Left Media Bin (with Drag & Drop) */}
             <aside
               onDragOver={(e) => {
@@ -573,12 +691,14 @@ export function EditorPage() {
                   void handleFilesSelected(e.dataTransfer.files);
                 }
               }}
-              className={`w-full xl:w-64 shrink-0 border-b xl:border-b-0 xl:border-r border-zinc-800/80 bg-[#0D0D10] flex flex-col max-h-64 xl:max-h-none transition-colors ${
+              className={`w-full lg:w-48 xl:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800/80 bg-[#0D0D10] flex flex-col max-h-60 lg:max-h-none lg:min-h-0 transition-colors ${
                 binDragOver ? "ring-1 ring-inset ring-violet-500 bg-violet-500/5" : ""
               }`}
             >
-              <div className="p-3 border-b border-zinc-800/80 flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-zinc-200">Project Media</h2>
+              <div className="p-2.5 xl:p-3 border-b border-zinc-800/80 flex items-center justify-between gap-1.5 xl:gap-2">
+                <h2 className="text-xs font-semibold text-zinc-200 truncate">
+                  <span className="hidden xl:inline">Project </span>Media
+                </h2>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -694,8 +814,8 @@ export function EditorPage() {
                   ))
                 )}
               </div>
-              <div className="px-3 py-2 border-t border-zinc-800/80 bg-[#09090B]/70 space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+              <div className="px-2.5 xl:px-3 py-2 border-t border-zinc-800/80 bg-[#09090B]/70 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-mono text-zinc-400">
                   <span className="inline-flex items-center gap-1">
                     <HardDrive className="h-3 w-3 text-blue-400" />
                     <span>IndexedDB Local</span>

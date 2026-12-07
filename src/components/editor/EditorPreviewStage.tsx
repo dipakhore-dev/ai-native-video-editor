@@ -1235,14 +1235,14 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
 
   const frameAspectClass =
     project.aspectRatio === "9:16"
-      ? "aspect-[9/16] h-full max-h-[340px]"
+      ? "aspect-[9/16] h-full max-h-[250px] xl:max-h-[340px]"
       : project.aspectRatio === "1:1"
-      ? "aspect-square h-full max-h-[340px]"
-      : "aspect-video w-full max-w-3xl";
+      ? "aspect-square h-full max-h-[250px] xl:max-h-[340px]"
+      : "aspect-video w-full lg:max-w-[460px] xl:max-w-3xl";
 
   return (
-    <section className="flex-1 min-w-0 flex flex-col bg-[#09090B]">
-      <div className="flex-1 p-4 flex items-center justify-center min-h-[260px]">
+    <section className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#09090B]">
+      <div className="flex-1 p-3 xl:p-4 flex items-center justify-center min-h-[200px] xl:min-h-[260px]">
         <div
           ref={previewFrameRef}
           className={`${frameAspectClass} relative rounded-xl border border-zinc-800 bg-black overflow-hidden flex items-center justify-center shadow-xl`}
@@ -1577,7 +1577,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
       </div>
 
       {/* Scrubber & Transport Bar */}
-      <div className="px-4 pb-3 pt-2 border-t border-zinc-800/70 bg-[#0D0D10]/70 space-y-2">
+      <div className="px-3 xl:px-4 pb-2.5 xl:pb-3 pt-2 border-t border-zinc-800/70 bg-[#0D0D10]/70 space-y-2 shrink-0">
         <TransportScrubber
           playbackClock={playbackClock}
           totalDuration={totalDuration}
@@ -1588,7 +1588,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
           }}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 xl:gap-3">
           <TransportTimecode
             playbackClock={playbackClock}
             totalDuration={totalDuration}

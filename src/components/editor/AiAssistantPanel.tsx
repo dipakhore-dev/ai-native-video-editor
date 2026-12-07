@@ -231,7 +231,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
   };
 
   return (
-    <aside className="w-full xl:w-84 shrink-0 border-t xl:border-t-0 xl:border-l border-zinc-800/80 bg-[#0D0D10] flex flex-col min-h-[360px] xl:min-h-0">
+    <aside className="w-full lg:w-72 xl:w-84 shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-800/80 bg-[#0D0D10] flex flex-col min-h-[360px] lg:min-h-0">
       {/* Panel Tabs */}
       <div className="p-2.5 border-b border-zinc-800/80 grid grid-cols-3 gap-1 bg-[#09090B]">
         <button
