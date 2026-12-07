@@ -13,6 +13,7 @@ import type { StoryboardMediaSummary } from "../../types/studio";
 interface StoryboardMediaPrepSectionProps {
   summary: StoryboardMediaSummary;
   mediaPrepActive: boolean;
+  actionLocked?: boolean;
   overwriteManual: boolean;
   onToggleOverwriteManual: (next: boolean) => void;
   onAutoMatch: () => void;
@@ -26,6 +27,7 @@ interface StoryboardMediaPrepSectionProps {
 export function StoryboardMediaPrepSection({
   summary,
   mediaPrepActive,
+  actionLocked = false,
   overwriteManual,
   onToggleOverwriteManual,
   onAutoMatch,
@@ -116,8 +118,9 @@ export function StoryboardMediaPrepSection({
           {summary.assignedCount + summary.missingOrInvalidCount > 0 && !mediaPrepActive && (
             <button
               type="button"
+              disabled={actionLocked}
               onClick={onClearAllAssignments}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               title="Clear scene media assignments without deleting library files"
             >
               <Trash2 className="h-3.5 w-3.5" />

@@ -312,8 +312,14 @@ export function EditorPage() {
         e.preventDefault();
         stepFrame(1);
       } else if ((e.key === "Delete" || e.key === "Backspace") && selectedClipId) {
-        deleteClip(selectedClipId);
-        setSelectedClipId(null);
+        const selected = activeProject?.clips.find((c) => c.id === selectedClipId);
+        const trackLocked = selected
+          ? Boolean(activeProject?.tracks.find((t) => t.id === selected.trackId)?.locked)
+          : false;
+        if (!trackLocked) {
+          deleteClip(selectedClipId);
+          setSelectedClipId(null);
+        }
       }
     };
 

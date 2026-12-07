@@ -78,6 +78,7 @@ import {
 } from "../../utils/storyboardVoiceover";
 import { deriveWorkflowStageSummary } from "../../utils/workflowStatus";
 import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
+import { ConfirmDialog } from "../common/ConfirmDialog";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { SceneCaptionCard } from "./SceneCaptionCard";
 import { SceneVoiceoverCard } from "./SceneVoiceoverCard";
@@ -300,6 +301,28 @@ export function StoryboardReviewPanel({
     scene: StoryboardScene;
     asset: MediaAsset;
   } | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: "remove_scene"; sceneId: string; sceneIndex: number; sceneTitle: string }
+    | { kind: "clear_media_assignments"; assignedCount: number }
+    | { kind: "clear_all_voiceovers"; affectedCount: number }
+    | { kind: "remove_scene_voiceover"; sceneId: string; sceneIndex: number; sceneTitle: string }
+    | {
+        kind: "remove_scene_captions";
+        sceneId: string;
+        sceneIndex: number;
+        sceneTitle: string;
+        hasManualEdits: boolean;
+      }
+    | null
+  >(null);
+
+  const anyBatchOrComposeActive =
+    composing ||
+    mediaPrepActive ||
+    voiceoverBatchState.active ||
+    captionBatchState.active ||
+    Boolean(generatingVoiceoverSceneIds?.size) ||
+    Boolean(generatingCaptionSceneIds?.size);
 
   const sceneFileInputRef = useRef<HTMLInputElement | null>(null);
   const previewDialogRef = useRef<HTMLDivElement | null>(null);
@@ -766,12 +789,19 @@ export function StoryboardReviewPanel({
         <StoryboardMediaPrepSection
           summary={mediaSummary}
           mediaPrepActive={mediaPrepActive}
+          actionLocked={composing}
           overwriteManual={overwriteManual}
           onToggleOverwriteManual={setOverwriteManual}
           onAutoMatch={() => onAutoMatchMedia?.({ overwriteManual })}
           onUploadBatch={(files) => onUploadBatchMedia?.(files)}
           onOpenLibraryForFirstUnassigned={openFirstUnassignedLibrary}
-          onClearAllAssignments={handleClearAllAssignments}
+          onClearAllAssignments={() => {
+            if (composing || mediaPrepActive) return;
+            setPendingConfirm({
+              kind: "clear_media_assignments",
+              assignedCount: mediaSummary.assignedCount + mediaSummary.missingOrInvalidCount,
+            });
+          }}
           onCancelPrep={() => onCancelMediaPrep?.()}
           statusMessage={mediaPrepStatusMessage}
         />
@@ -785,6 +815,7 @@ export function StoryboardReviewPanel({
           ttsError={ttsError}
           voices={ttsVoices}
           isAuthenticated={isAuthenticated}
+          actionLocked={composing || voiceoverBatchState.active}
           batchState={voiceoverBatchState}
           onRefreshTts={() => onRefreshTts?.()}
           onChangeGlobalSettings={(nextSettings) =>
@@ -797,7 +828,17 @@ export function StoryboardReviewPanel({
           onGenerateMissingOrStale={() => onGenerateMissingOrStaleVoiceovers?.()}
           onRegenerateAll={() => onRegenerateAllVoiceovers?.()}
           onCancelBatch={() => onCancelVoiceoverBatch?.()}
-          onClearAllVoiceovers={() => onClearAllVoiceovers?.()}
+          onClearAllVoiceovers={() => {
+            if (composing || voiceoverBatchState.active) return;
+            setPendingConfirm({
+              kind: "clear_all_voiceovers",
+              affectedCount:
+                voiceoverSummary.readyCount +
+                voiceoverSummary.staleCount +
+                voiceoverSummary.missingCount +
+                voiceoverSummary.failedCount,
+            });
+          }}
           compositionSupported={Boolean(onComposeStoryboard)}
         />
 
@@ -1102,10 +1143,21 @@ export function StoryboardReviewPanel({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleRemoveScene(scene.id)}
-                      disabled={storyboard.scenes.length <= 1}
+                      onClick={() =>
+                        setPendingConfirm({
+                          kind: "remove_scene",
+                          sceneId: scene.id,
+                          sceneIndex: index,
+                          sceneTitle: scene.title.trim() || "Untitled Scene",
+                        })
+                      }
+                      disabled={storyboard.scenes.length <= 1 || anyBatchOrComposeActive}
                       className="rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-rose-400 disabled:opacity-35"
-                      title="Remove scene"
+                      title={
+                        anyBatchOrComposeActive
+                          ? "Wait for active media, audio, caption, or composition tasks to finish"
+                          : "Remove scene"
+                      }
                       aria-label={`Remove Scene ${index + 1}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -1428,13 +1480,22 @@ export function StoryboardReviewPanel({
                   isAuthenticated={isAuthenticated}
                   activeGenerating={Boolean(generatingVoiceoverSceneIds?.has(scene.id))}
                   batchActive={voiceoverBatchState.active}
+                  actionLocked={composing}
                   activeAudioSceneId={activeAudioSceneId}
                   onActivateSceneAudio={(targetId) => onActivateSceneAudio?.(targetId)}
                   onGenerateScene={(targetId, overrideParams) =>
                     onGenerateSceneVoiceover?.(targetId, overrideParams)
                   }
                   onCancelScene={(targetId) => onCancelSceneVoiceover?.(targetId)}
-                  onRemoveVoiceover={(targetId) => onRemoveSceneVoiceover?.(targetId)}
+                  onRemoveVoiceover={(targetId) => {
+                    if (composing || voiceoverBatchState.active) return;
+                    setPendingConfirm({
+                      kind: "remove_scene_voiceover",
+                      sceneId: targetId,
+                      sceneIndex: index,
+                      sceneTitle: scene.title.trim() || "Untitled Scene",
+                    });
+                  }}
                   onUpdateVoiceoverVolume={(targetId, vol) =>
                     onUpdateSceneVoiceoverVolume?.(targetId, vol)
                   }
@@ -1463,6 +1524,7 @@ export function StoryboardReviewPanel({
                   isAuthenticated={isAuthenticated}
                   activeGenerating={Boolean(generatingCaptionSceneIds?.has(scene.id))}
                   batchActive={captionBatchState.active}
+                  actionLocked={composing}
                   activeAudioSceneId={activeAudioSceneId}
                   onActivateSceneAudio={(token) => onActivateSceneAudio?.(token)}
                   onGenerateScriptCaptions={(targetId) => onGenerateSceneScriptCaptions?.(targetId)}
@@ -1471,7 +1533,16 @@ export function StoryboardReviewPanel({
                   onUpdateSceneSegments={(targetId, nextSegs) =>
                     onUpdateSceneCaptionSegments?.(targetId, nextSegs)
                   }
-                  onRemoveSceneCaptions={(targetId) => onRemoveSceneCaptions?.(targetId)}
+                  onRemoveSceneCaptions={(targetId) => {
+                    if (composing || captionBatchState.active) return;
+                    setPendingConfirm({
+                      kind: "remove_scene_captions",
+                      sceneId: targetId,
+                      sceneIndex: index,
+                      sceneTitle: scene.title.trim() || "Untitled Scene",
+                      hasManualEdits: captionEval.hasManualEdits,
+                    });
+                  }}
                   onTrimCuesToSceneDuration={(targetId) =>
                     onTrimSceneCaptionsToDuration?.(targetId)
                   }
@@ -1824,6 +1895,65 @@ export function StoryboardReviewPanel({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={
+          pendingConfirm?.kind === "remove_scene"
+            ? `Remove Scene ${pendingConfirm.sceneIndex + 1}?`
+            : pendingConfirm?.kind === "clear_media_assignments"
+              ? "Clear All Scene Media Assignments?"
+              : pendingConfirm?.kind === "clear_all_voiceovers"
+                ? "Clear All Storyboard Voiceovers?"
+                : pendingConfirm?.kind === "remove_scene_voiceover"
+                  ? `Remove Scene ${pendingConfirm.sceneIndex + 1} Voiceover?`
+                  : pendingConfirm?.kind === "remove_scene_captions"
+                    ? `Clear Scene ${pendingConfirm.sceneIndex + 1} Captions?`
+                    : ""
+        }
+        description={
+          pendingConfirm?.kind === "remove_scene"
+            ? `Remove Scene ${pendingConfirm.sceneIndex + 1} ("${pendingConfirm.sceneTitle}") from this storyboard? Its scene narration, media link, voiceover link, and timed captions in this card will be removed, and scene durations will need to match the target duration before composing or saving.`
+            : pendingConfirm?.kind === "clear_media_assignments"
+              ? `Unassign visual media from ${pendingConfirm.assignedCount} scene slot${pendingConfirm.assignedCount === 1 ? "" : "s"}? Uploaded and imported media files in your IndexedDB Media Library will remain intact.`
+              : pendingConfirm?.kind === "clear_all_voiceovers"
+                ? `Remove generated voiceover audio assignments from ${pendingConfirm.affectedCount} scene${pendingConfirm.affectedCount === 1 ? "" : "s"}? Narration scripts remain unchanged, and audio blobs in IndexedDB Media Library remain available.`
+                : pendingConfirm?.kind === "remove_scene_voiceover"
+                  ? `Remove the generated voiceover assignment from Scene ${pendingConfirm.sceneIndex + 1} ("${pendingConfirm.sceneTitle}")? The scene narration text stays intact.`
+                  : pendingConfirm?.kind === "remove_scene_captions"
+                    ? pendingConfirm.hasManualEdits
+                      ? `Clear timed captions for Scene ${pendingConfirm.sceneIndex + 1} ("${pendingConfirm.sceneTitle}")? Your manual caption timing/text edits on this scene will be lost.`
+                      : `Clear timed captions for Scene ${pendingConfirm.sceneIndex + 1} ("${pendingConfirm.sceneTitle}")?`
+                    : ""
+        }
+        confirmLabel={
+          pendingConfirm?.kind === "remove_scene"
+            ? "Remove Scene"
+            : pendingConfirm?.kind === "clear_media_assignments"
+              ? "Clear Assignments"
+              : pendingConfirm?.kind === "clear_all_voiceovers"
+                ? "Clear Voiceovers"
+                : pendingConfirm?.kind === "remove_scene_voiceover"
+                  ? "Remove Voiceover"
+                  : "Clear Captions"
+        }
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          const current = pendingConfirm;
+          setPendingConfirm(null);
+          if (!current) return;
+          if (current.kind === "remove_scene") {
+            handleRemoveScene(current.sceneId);
+          } else if (current.kind === "clear_media_assignments") {
+            handleClearAllAssignments();
+          } else if (current.kind === "clear_all_voiceovers") {
+            onClearAllVoiceovers?.();
+          } else if (current.kind === "remove_scene_voiceover") {
+            onRemoveSceneVoiceover?.(current.sceneId);
+          } else if (current.kind === "remove_scene_captions") {
+            onRemoveSceneCaptions?.(current.sceneId);
+          }
+        }}
+      />
     </section>
   );
 }

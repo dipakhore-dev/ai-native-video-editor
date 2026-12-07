@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { StudioShell } from "../components/layout/StudioShell";
+import { ConfirmDialog } from "../components/common/ConfirmDialog";
 import { IntegrationNotice } from "../components/common/IntegrationNotice";
 import { CompositionResultDialog } from "../components/generator/CompositionResultDialog";
 import { StoryboardReviewPanel } from "../components/generator/StoryboardReviewPanel";
@@ -209,6 +210,13 @@ export function AiGeneratorPage() {
   const [compositionResult, setCompositionResult] = useState<StoryboardCompositionResult | null>(
     null
   );
+  const [pendingDraftDelete, setPendingDraftDelete] = useState<{
+    draftId: string;
+    title: string;
+    isActive: boolean;
+  } | null>(null);
+  const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
+  const [confirmStartFreshOpen, setConfirmStartFreshOpen] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const mediaPrepAbortRef = useRef<AbortController | null>(null);
@@ -1936,12 +1944,18 @@ export function AiGeneratorPage() {
   };
 
   const handleDeleteServerDraft = async (draftId: string) => {
-    const res = await deleteServerStoryboardDraft(draftId);
-    if (res.ok) {
-      if (activeServerDraftId === draftId) {
-        setActiveServerDraftId(null);
+    if (deletingDraftId || composing) return;
+    setDeletingDraftId(draftId);
+    try {
+      const res = await deleteServerStoryboardDraft(draftId);
+      if (res.ok) {
+        if (activeServerDraftId === draftId) {
+          setActiveServerDraftId(null);
+        }
+        void loadServerDrafts();
       }
-      void loadServerDrafts();
+    } finally {
+      setDeletingDraftId(null);
     }
   };
 
@@ -2172,7 +2186,7 @@ export function AiGeneratorPage() {
           {storyboard && (
             <button
               type="button"
-              onClick={handleClearActiveDraft}
+              onClick={() => setConfirmStartFreshOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -2809,9 +2823,20 @@ export function AiGeneratorPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => void handleDeleteServerDraft(draftId)}
-                              className="rounded-lg border border-zinc-800 bg-[#09090B] p-1.5 text-zinc-400 hover:text-rose-400 transition-colors"
-                              title="Delete draft"
+                              disabled={deletingDraftId === draftId || composing}
+                              onClick={() =>
+                                setPendingDraftDelete({
+                                  draftId,
+                                  title: draft.title,
+                                  isActive,
+                                })
+                              }
+                              className="rounded-lg border border-zinc-800 bg-[#09090B] p-1.5 text-zinc-400 hover:text-rose-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                              title={
+                                composing
+                                  ? "Finish or cancel timeline composition before deleting drafts"
+                                  : "Delete draft"
+                              }
                               aria-label={`Delete draft ${draft.title}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -2840,6 +2865,49 @@ export function AiGeneratorPage() {
           setCompositionResult(null);
           navigate("projects");
         }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDraftDelete)}
+        title="Delete Saved Storyboard Draft"
+        description={
+          pendingDraftDelete
+            ? `Permanently delete "${pendingDraftDelete.title}" from your saved server drafts?${
+                pendingDraftDelete.isActive
+                  ? " Your current open working copy will remain on screen as an unsaved local draft."
+                  : ""
+              }`
+            : ""
+        }
+        confirmLabel="Delete Draft"
+        onConfirm={() => {
+          const target = pendingDraftDelete;
+          setPendingDraftDelete(null);
+          if (target) {
+            void handleDeleteServerDraft(target.draftId);
+          }
+        }}
+        onCancel={() => setPendingDraftDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmStartFreshOpen}
+        title="Start Fresh Draft"
+        description={
+          composing ||
+          mediaPrepActive ||
+          voiceoverBatchState.active ||
+          captionBatchState.active ||
+          generationStatus === "generating"
+            ? "Clear the active storyboard draft and cancel in-progress generation jobs? Unsaved scene edits and local autosave for this working draft will be removed. Saved server drafts and IndexedDB media files remain safe."
+            : "Clear the active storyboard draft and start fresh? Any unsaved scene edits and local autosave for this working draft will be removed. Saved server drafts and IndexedDB media files remain safe."
+        }
+        confirmLabel="Start Fresh"
+        onConfirm={() => {
+          setConfirmStartFreshOpen(false);
+          handleClearActiveDraft();
+        }}
+        onCancel={() => setConfirmStartFreshOpen(false)}
       />
     </StudioShell>
   );

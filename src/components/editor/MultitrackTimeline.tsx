@@ -167,6 +167,7 @@ const SplitPlayheadButton = React.memo(function SplitPlayheadButton({
 
 interface TimelineClipItemProps {
   clip: TimelineClip;
+  trackName: string;
   trackLocked: boolean;
   trackMuted: boolean;
   trackType: TrackType;
@@ -176,13 +177,18 @@ interface TimelineClipItemProps {
   activeTool: "select" | "razor";
   onSelectClip: (clipId: string | null) => void;
   onSeek: (time: number) => void;
-  onClipMouseDown: (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => void;
-  onTrimLeftMouseDown: (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => void;
-  onTrimRightMouseDown: (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => void;
+  onAnnounce: (message: string) => void;
+  onClipPointerDown: (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => void;
+  onTrimLeftPointerDown: (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => void;
+  onTrimRightPointerDown: (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => void;
+  onClipKeyDown: (e: React.KeyboardEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean, trackName: string) => void;
+  onTrimLeftKeyDown: (e: React.KeyboardEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean, trackName: string) => void;
+  onTrimRightKeyDown: (e: React.KeyboardEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean, trackName: string) => void;
 }
 
 const TimelineClipItem = React.memo(function TimelineClipItem({
   clip,
+  trackName,
   trackLocked,
   trackMuted,
   trackType,
@@ -192,9 +198,13 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
   activeTool,
   onSelectClip,
   onSeek,
-  onClipMouseDown,
-  onTrimLeftMouseDown,
-  onTrimRightMouseDown,
+  onAnnounce,
+  onClipPointerDown,
+  onTrimLeftPointerDown,
+  onTrimRightPointerDown,
+  onClipKeyDown,
+  onTrimLeftKeyDown,
+  onTrimRightKeyDown,
 }: TimelineClipItemProps) {
   const leftPx = clip.startTime * zoomPxPerSec;
   const widthPx = Math.max(28, clip.duration * zoomPxPerSec);
@@ -264,11 +274,20 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
           ? "bg-indigo-600/25 border-indigo-400/50 text-indigo-100"
           : "bg-violet-600/25 border-violet-500/50 text-violet-100";
 
+  const clipDisplayName = clip.kind === "text" ? clip.textStyle?.text || clip.name : clip.name;
+  const clipAriaLabel = `${clipDisplayName}, ${trackName}, starts at ${formatTimecode(clip.startTime)}, duration ${formatTimecode(clip.duration)}${trackLocked ? ", locked" : ""}${isSelected ? ", selected" : ""}`;
+
   return (
     <div
-      onMouseDown={(e) => onClipMouseDown(e, clip, trackLocked)}
+      tabIndex={0}
+      role="region"
+      aria-roledescription="timeline clip"
+      aria-label={clipAriaLabel}
+      onPointerDown={(e) => onClipPointerDown(e, clip, trackLocked)}
+      onKeyDown={(e) => onClipKeyDown(e, clip, trackLocked, trackName)}
+      onClick={(e) => e.stopPropagation()}
       style={{ left: `${leftPx}px`, width: `${widthPx}px` }}
-      className={`group/clip absolute top-1.5 bottom-1.5 rounded-md border overflow-hidden flex items-center px-2.5 gap-2 ${
+      className={`group/clip touch-none absolute top-1.5 bottom-1.5 rounded-md border overflow-hidden flex items-center px-2.5 gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
         activeTool === "razor"
           ? "cursor-crosshair"
           : "cursor-grab active:cursor-grabbing"
@@ -346,9 +365,17 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
       {/* Left Trim Handle */}
       {!trackLocked && (
         <div
-          onMouseDown={(e) => onTrimLeftMouseDown(e, clip, trackLocked)}
-          className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 z-10"
-          title="Drag to trim clip start"
+          role="slider"
+          tabIndex={0}
+          aria-label={`Trim start of ${clipDisplayName}`}
+          aria-valuemin={0}
+          aria-valuemax={Number((clip.startTime + clip.duration - 0.5).toFixed(2))}
+          aria-valuenow={Number(clip.startTime.toFixed(2))}
+          onPointerDown={(e) => onTrimLeftPointerDown(e, clip, trackLocked)}
+          onKeyDown={(e) => onTrimLeftKeyDown(e, clip, trackLocked, trackName)}
+          onClick={(e) => e.stopPropagation()}
+          className="touch-none absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 focus-visible:bg-white/60 focus-visible:outline-none z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-1.5 before:-right-1.5"
+          title="Drag or use Left/Right arrow keys to trim clip start"
         />
       )}
 
@@ -409,12 +436,29 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
               <button
                 key={kf.id}
                 type="button"
-                onMouseDown={(e) => {
+                onPointerDown={(e) => {
                   e.stopPropagation();
                   onSelectClip(clip.id);
-                  onSeek(Number((clip.startTime + kf.timeSec).toFixed(2)));
+                  const targetSec = Number((clip.startTime + kf.timeSec).toFixed(2));
+                  onSeek(targetSec);
+                  onAnnounce(
+                    `Jumped to ${KEYFRAME_PROPERTY_SPECS[kf.property].label} keyframe at ${targetSec.toFixed(2)}s`
+                  );
                 }}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectClip(clip.id);
+                  const targetSec = Number((clip.startTime + kf.timeSec).toFixed(2));
+                  onSeek(targetSec);
+                  onAnnounce(
+                    `Jumped to ${KEYFRAME_PROPERTY_SPECS[kf.property].label} keyframe at ${targetSec.toFixed(2)}s`
+                  );
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.stopPropagation();
+                  }
+                }}
                 style={{ left: `${pct}%` }}
                 className="pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2 w-2 rotate-45 bg-amber-400 border border-zinc-950 hover:scale-125 transition-transform"
                 title={`${KEYFRAME_PROPERTY_SPECS[kf.property].shortLabel} @ ${kf.timeSec.toFixed(2)}s = ${formatKeyframeValueDisplay(kf.property, kf.value)} (${kf.easing})`}
@@ -428,9 +472,17 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
       {/* Right Trim Handle */}
       {!trackLocked && (
         <div
-          onMouseDown={(e) => onTrimRightMouseDown(e, clip, trackLocked)}
-          className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 z-10"
-          title="Drag to trim clip end"
+          role="slider"
+          tabIndex={0}
+          aria-label={`Trim end of ${clipDisplayName}`}
+          aria-valuemin={0.5}
+          aria-valuemax={Number(Math.max(0.5, clip.sourceDuration || clip.duration).toFixed(2))}
+          aria-valuenow={Number(clip.duration.toFixed(2))}
+          onPointerDown={(e) => onTrimRightPointerDown(e, clip, trackLocked)}
+          onKeyDown={(e) => onTrimRightKeyDown(e, clip, trackLocked, trackName)}
+          onClick={(e) => e.stopPropagation()}
+          className="touch-none absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 focus-visible:bg-white/60 focus-visible:outline-none z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-1.5 before:-right-1.5"
+          title="Drag or use Left/Right arrow keys to trim clip end"
         />
       )}
     </div>
@@ -471,14 +523,44 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
   const [zoomPxPerSec, setZoomPxPerSec] = useState(28);
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [draggingClipId, setDraggingClipId] = useState<string | null>(null);
+  const [keyboardStatus, setKeyboardStatus] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<{
     trackId: string;
     timeSec: number;
   } | null>(null);
   const tracksAreaRef = useRef<HTMLDivElement | null>(null);
   const trackRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const statusTimerRef = useRef<number | null>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
+
+  const announceAction = useCallback((message: string) => {
+    setKeyboardStatus(message);
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+    }
+    statusTimerRef.current = window.setTimeout(() => {
+      statusTimerRef.current = null;
+      setKeyboardStatus(null);
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+      }
+    };
+  }, []);
+
+  const selectedClip = useMemo(
+    () => (selectedClipId ? project.clips.find((c) => c.id === selectedClipId) ?? null : null),
+    [project.clips, selectedClipId]
+  );
+  const selectedClipTrackLocked = useMemo(() => {
+    if (!selectedClip) return false;
+    return Boolean(project.tracks.find((t) => t.id === selectedClip.trackId)?.locked);
+  }, [project.tracks, selectedClip]);
 
   const timelineSeconds = Math.max(30, Math.ceil(totalDuration + 10));
   const timelineWidth = timelineSeconds * zoomPxPerSec;
@@ -515,20 +597,55 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
     [zoomPxPerSec]
   );
 
-  const handleRulerMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleRulerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
     const startT = clientXToTime(e.clientX);
     onSeek(startT);
 
-    const onMove = (moveEv: MouseEvent) => {
+    const onMove = (moveEv: PointerEvent) => {
       onSeek(clientXToTime(moveEv.clientX));
     };
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
+
+  const handleRulerKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const current = playbackClock ? playbackClock.getTime() : playheadTime;
+      const step = e.shiftKey ? 2.0 : 0.5;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = Math.max(0, Number((current - step).toFixed(2)));
+        onSeek(next);
+        announceAction(`Playhead at ${formatTimecode(next)}`);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = Math.min(timelineSeconds, Number((current + step).toFixed(2)));
+        onSeek(next);
+        announceAction(`Playhead at ${formatTimecode(next)}`);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        onSeek(0);
+        announceAction("Playhead at start 00:00");
+      } else if (e.key === "End") {
+        e.preventDefault();
+        e.stopPropagation();
+        const end = Math.max(0, Number(totalDuration.toFixed(2)));
+        onSeek(end);
+        announceAction(`Playhead at end ${formatTimecode(end)}`);
+      }
+    },
+    [announceAction, onSeek, playbackClock, playheadTime, timelineSeconds, totalDuration]
+  );
 
   const resolveCompatibleTrackAtY = useCallback(
     (clientY: number, clipKind: MediaKind, fallbackTrackId: string): string => {
@@ -548,12 +665,16 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
     []
   );
 
-  const handleClipMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => {
+  const handleClipPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
       e.stopPropagation();
       onSelectClip(clip.id);
 
-      if (trackLocked) return;
+      if (trackLocked) {
+        announceAction("Track is locked. Unlock to move or edit clips.");
+        return;
+      }
 
       if (activeTool === "razor") {
         const clickTime = clientXToTime(e.clientX);
@@ -595,7 +716,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
         });
       };
 
-      const onMove = (moveEv: MouseEvent) => {
+      const onMove = (moveEv: PointerEvent) => {
         pendingClientX = moveEv.clientX;
         pendingClientY = moveEv.clientY;
         if (!dragFrameId) {
@@ -607,8 +728,9 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
       };
 
       const onUp = () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
         if (dragFrameId) {
           cancelAnimationFrame(dragFrameId);
           dragFrameId = 0;
@@ -620,11 +742,13 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
         }
       };
 
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
     },
     [
       activeTool,
+      announceAction,
       clientXToTime,
       commitProjectSnapshot,
       moveClipOnTimeline,
@@ -636,8 +760,9 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
     ]
   );
 
-  const handleTrimLeftMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => {
+  const handleTrimLeftPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
       e.stopPropagation();
       onSelectClip(clip.id);
       if (trackLocked) return;
@@ -672,7 +797,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
         });
       };
 
-      const onMove = (moveEv: MouseEvent) => {
+      const onMove = (moveEv: PointerEvent) => {
         pendingClientX = moveEv.clientX;
         if (!trimFrameId) {
           trimFrameId = requestAnimationFrame(() => {
@@ -683,8 +808,9 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
       };
 
       const onUp = () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
         if (trimFrameId) {
           cancelAnimationFrame(trimFrameId);
           trimFrameId = 0;
@@ -695,14 +821,16 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
         }
       };
 
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
     },
     [commitProjectSnapshot, onSelectClip, snapTime, updateClip, zoomPxPerSec]
   );
 
-  const handleTrimRightMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => {
+  const handleTrimRightPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip, trackLocked: boolean) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
       e.stopPropagation();
       onSelectClip(clip.id);
       if (trackLocked) return;
@@ -738,7 +866,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
         });
       };
 
-      const onMove = (moveEv: MouseEvent) => {
+      const onMove = (moveEv: PointerEvent) => {
         pendingClientX = moveEv.clientX;
         if (!trimFrameId) {
           trimFrameId = requestAnimationFrame(() => {
@@ -749,8 +877,9 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
       };
 
       const onUp = () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
         if (trimFrameId) {
           cancelAnimationFrame(trimFrameId);
           trimFrameId = 0;
@@ -761,10 +890,175 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
         }
       };
 
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
     },
     [commitProjectSnapshot, onSelectClip, snapTime, updateClip, zoomPxPerSec]
+  );
+
+  const handleClipKeyDown = useCallback(
+    (
+      e: React.KeyboardEvent<HTMLDivElement>,
+      clip: TimelineClip,
+      trackLocked: boolean,
+      trackName: string
+    ) => {
+      if (e.target !== e.currentTarget) return;
+
+      const label = clip.kind === "text" ? clip.textStyle?.text || clip.name : clip.name;
+      const step = e.shiftKey ? 1.0 : snapEnabled ? 0.25 : 0.1;
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectClip(clip.id);
+        announceAction(
+          `Selected ${label} on ${trackName} (${formatTimecode(clip.startTime)}, ${clip.duration.toFixed(2)}s)${trackLocked ? " — locked" : ""}`
+        );
+        return;
+      }
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectClip(clip.id);
+        if (trackLocked) {
+          announceAction(`${trackName} is locked — unlock to move ${label}.`);
+          return;
+        }
+        if (e.altKey) {
+          const dir = e.key === "ArrowLeft" ? "earlier" : "later";
+          const moved = reorderClip(clip.id, dir);
+          announceAction(
+            moved
+              ? `Reordered ${label} ${dir} on ${trackName}`
+              : `${label} is already at the ${dir === "earlier" ? "start" : "end"} of ${trackName}`
+          );
+          return;
+        }
+        const delta = e.key === "ArrowLeft" ? -step : step;
+        const nextStart = Math.max(0, Number((clip.startTime + delta).toFixed(2)));
+        moveClipOnTimeline(clip.id, nextStart, clip.trackId, true);
+        announceAction(`Moved ${label} to ${nextStart.toFixed(2)}s`);
+        return;
+      }
+
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectClip(clip.id);
+        if (trackLocked) {
+          announceAction(`${trackName} is locked — unlock to move tracks.`);
+          return;
+        }
+        const tracks = projectRef.current.tracks;
+        const currentIdx = tracks.findIndex((t) => t.id === clip.trackId);
+        const dir = e.key === "ArrowUp" ? -1 : 1;
+        let targetTrack = null;
+        for (let i = currentIdx + dir; i >= 0 && i < tracks.length; i += dir) {
+          const candidate = tracks[i];
+          if (!candidate.locked && isAssetKindCompatibleWithTrack(clip.kind, candidate.type)) {
+            targetTrack = candidate;
+            break;
+          }
+        }
+        if (!targetTrack) {
+          announceAction(`No compatible unlocked track ${dir < 0 ? "above" : "below"} ${trackName}.`);
+          return;
+        }
+        moveClipOnTimeline(clip.id, clip.startTime, targetTrack.id, true);
+        announceAction(`Moved ${label} to ${targetTrack.name}`);
+        return;
+      }
+
+      if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectClip(clip.id);
+        if (trackLocked) {
+          announceAction(`${trackName} is locked.`);
+          return;
+        }
+        moveClipOnTimeline(clip.id, 0, clip.trackId, true);
+        announceAction(`Moved ${label} to 0.00s`);
+        return;
+      }
+
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (trackLocked) {
+          announceAction(`${trackName} is locked — unlock before deleting ${label}.`);
+          return;
+        }
+        deleteClip(clip.id);
+        onSelectClip(null);
+        announceAction(`Deleted ${label} from ${trackName} (Ctrl+Z to undo)`);
+      }
+    },
+    [announceAction, deleteClip, moveClipOnTimeline, onSelectClip, reorderClip, snapEnabled]
+  );
+
+  const handleTrimLeftKeyDown = useCallback(
+    (
+      e: React.KeyboardEvent<HTMLDivElement>,
+      clip: TimelineClip,
+      trackLocked: boolean,
+      trackName: string
+    ) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectClip(clip.id);
+      if (trackLocked) {
+        announceAction(`${trackName} is locked.`);
+        return;
+      }
+      const step = e.shiftKey ? 1.0 : snapEnabled ? 0.25 : 0.1;
+      const desiredStart = Math.max(
+        0,
+        Number((clip.startTime + (e.key === "ArrowLeft" ? -step : step)).toFixed(2))
+      );
+      const trackClips = projectRef.current.clips.filter((c) => c.trackId === clip.trackId);
+      const patch = trimClipStart(clip, desiredStart, trackClips);
+      updateClip(clip.id, patch, true);
+      const nextStart = patch.startTime ?? clip.startTime;
+      const nextDur = patch.duration ?? clip.duration;
+      announceAction(
+        `Trimmed start of ${clip.name} to ${nextStart.toFixed(2)}s (duration ${nextDur.toFixed(2)}s)`
+      );
+    },
+    [announceAction, onSelectClip, snapEnabled, updateClip]
+  );
+
+  const handleTrimRightKeyDown = useCallback(
+    (
+      e: React.KeyboardEvent<HTMLDivElement>,
+      clip: TimelineClip,
+      trackLocked: boolean,
+      trackName: string
+    ) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectClip(clip.id);
+      if (trackLocked) {
+        announceAction(`${trackName} is locked.`);
+        return;
+      }
+      const step = e.shiftKey ? 1.0 : snapEnabled ? 0.25 : 0.1;
+      const desiredDur = Math.max(
+        0.5,
+        Number((clip.duration + (e.key === "ArrowLeft" ? -step : step)).toFixed(2))
+      );
+      const trackClips = projectRef.current.clips.filter((c) => c.trackId === clip.trackId);
+      const patch = trimClipEnd(clip, desiredDur, trackClips);
+      updateClip(clip.id, patch, true);
+      const nextDur = patch.duration ?? clip.duration;
+      announceAction(`Trimmed end of ${clip.name} to duration ${nextDur.toFixed(2)}s`);
+    },
+    [announceAction, onSelectClip, snapEnabled, updateClip]
   );
 
   const handleAddText = () => {
@@ -874,20 +1168,20 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
 
           <button
             type="button"
-            disabled={!selectedClipId}
+            disabled={!selectedClipId || selectedClipTrackLocked}
             onClick={() => selectedClipId && reorderClip(selectedClipId, "earlier")}
             className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
-            title="Reorder clip earlier on track"
+            title={selectedClipTrackLocked ? "Unlock track to reorder clip" : "Reorder clip earlier on track (Alt+Left)"}
             aria-label="Move clip earlier"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
-            disabled={!selectedClipId}
+            disabled={!selectedClipId || selectedClipTrackLocked}
             onClick={() => selectedClipId && reorderClip(selectedClipId, "later")}
             className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
-            title="Reorder clip later on track"
+            title={selectedClipTrackLocked ? "Unlock track to reorder clip" : "Reorder clip later on track (Alt+Right)"}
             aria-label="Move clip later"
           >
             <ArrowRight className="h-3.5 w-3.5" />
@@ -895,14 +1189,14 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
 
           <button
             type="button"
-            disabled={!selectedClipId}
+            disabled={!selectedClipId || selectedClipTrackLocked}
             onClick={() => {
-              if (!selectedClipId) return;
+              if (!selectedClipId || selectedClipTrackLocked) return;
               const copy = duplicateClip(selectedClipId);
               if (copy) onSelectClip(copy.id);
             }}
             className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
-            title="Duplicate selected clip"
+            title={selectedClipTrackLocked ? "Unlock track to duplicate clip" : "Duplicate selected clip"}
             aria-label="Duplicate selected clip"
           >
             <Copy className="h-3.5 w-3.5" />
@@ -910,15 +1204,16 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
 
           <button
             type="button"
-            disabled={!selectedClipId}
+            disabled={!selectedClipId || selectedClipTrackLocked}
             onClick={() => {
-              if (selectedClipId) {
+              if (selectedClipId && !selectedClipTrackLocked) {
                 deleteClip(selectedClipId);
                 onSelectClip(null);
+                announceAction("Deleted selected clip (Ctrl+Z to undo)");
               }
             }}
             className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-rose-400 disabled:opacity-35 transition-colors"
-            title="Delete selected clip (Del)"
+            title={selectedClipTrackLocked ? "Unlock track to delete clip" : "Delete selected clip (Del)"}
             aria-label="Delete selected clip"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -1051,8 +1346,15 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
           <div style={{ width: `${timelineWidth}px` }} className="relative">
             {/* Time Ruler */}
             <div
-              onMouseDown={handleRulerMouseDown}
-              className="h-7 border-b border-zinc-800/80 bg-[#111114] relative cursor-ew-resize"
+              role="slider"
+              tabIndex={0}
+              aria-label="Timeline playhead position"
+              aria-valuemin={0}
+              aria-valuemax={timelineSeconds}
+              aria-valuenow={Number((playbackClock ? playbackClock.getTime() : playheadTime).toFixed(2))}
+              onPointerDown={handleRulerPointerDown}
+              onKeyDown={handleRulerKeyDown}
+              className="touch-none h-7 border-b border-zinc-800/80 bg-[#111114] relative cursor-ew-resize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400"
             >
               {markers.map((sec) => (
                 <div
@@ -1075,7 +1377,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                   ref={(el) => {
                     trackRowRefs.current[track.id] = el;
                   }}
-                  onMouseDown={(e) => {
+                  onPointerDown={(e) => {
                     if (e.target === e.currentTarget) {
                       onSeek(clientXToTime(e.clientX));
                     }
@@ -1141,6 +1443,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                     <TimelineClipItem
                       key={clip.id}
                       clip={clip}
+                      trackName={track.name}
                       trackLocked={track.locked}
                       trackMuted={track.muted}
                       trackType={track.type}
@@ -1150,9 +1453,13 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                       activeTool={activeTool}
                       onSelectClip={onSelectClip}
                       onSeek={onSeek}
-                      onClipMouseDown={handleClipMouseDown}
-                      onTrimLeftMouseDown={handleTrimLeftMouseDown}
-                      onTrimRightMouseDown={handleTrimRightMouseDown}
+                      onAnnounce={announceAction}
+                      onClipPointerDown={handleClipPointerDown}
+                      onTrimLeftPointerDown={handleTrimLeftPointerDown}
+                      onTrimRightPointerDown={handleTrimRightPointerDown}
+                      onClipKeyDown={handleClipKeyDown}
+                      onTrimLeftKeyDown={handleTrimLeftKeyDown}
+                      onTrimRightKeyDown={handleTrimRightKeyDown}
                     />
                   ))}
                 </div>
@@ -1167,6 +1474,25 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
               tracksAreaRef={tracksAreaRef}
             />
           </div>
+        </div>
+      </div>
+
+      {/* Compact Keyboard Hint & Live Action Feedback Bar */}
+      <div className="px-4 py-1.5 border-t border-zinc-800/80 bg-[#0B0B0E] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <p className="text-zinc-400 truncate">
+          Timeline keys: <span className="text-zinc-300">Enter</span> select ·{" "}
+          <span className="text-zinc-300">←/→</span> nudge clip (Shift=1s) ·{" "}
+          <span className="text-zinc-300">↑/↓</span> switch track ·{" "}
+          <span className="text-zinc-300">Tab</span> to trim handles (←/→) ·{" "}
+          <span className="text-zinc-300">Ruler ←/→</span> seek ·{" "}
+          <span className="text-zinc-300">Del</span> remove
+        </p>
+        <div
+          role="status"
+          aria-live="polite"
+          className="font-mono text-[11px] text-violet-300 tabular-nums shrink-0"
+        >
+          {keyboardStatus ?? ""}
         </div>
       </div>
     </div>

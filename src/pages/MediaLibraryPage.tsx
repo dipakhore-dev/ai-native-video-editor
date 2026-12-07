@@ -16,6 +16,7 @@ import {
   Tag,
 } from "lucide-react";
 import { StudioShell } from "../components/layout/StudioShell";
+import { ConfirmDialog } from "../components/common/ConfirmDialog";
 import { IntegrationNotice } from "../components/common/IntegrationNotice";
 import { useStudio } from "../context/StudioContext";
 import type { MediaAsset, MediaKind } from "../types/studio";
@@ -49,7 +50,13 @@ export function MediaLibraryPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [dragOver, setDragOver] = useState(false);
   const [previewAsset, setPreviewAsset] = useState<MediaAsset | null>(null);
-  const [confirmDeleteAssetId, setConfirmDeleteAssetId] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: "delete_asset"; asset: MediaAsset; usedByNames: string[] }
+    | { kind: "clean_unused"; count: number; totalBytes: number }
+    | null
+  >(null);
+  const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
+  const [cleaningUnused, setCleaningUnused] = useState(false);
   const [cleanupNotice, setCleanupNotice] = useState<string | null>(null);
   const [editingMetaAsset, setEditingMetaAsset] = useState<MediaAsset | null>(null);
   const [metaTagsInput, setMetaTagsInput] = useState("");
@@ -111,7 +118,7 @@ export function MediaLibraryPage() {
     });
   }, [mediaAssets, filter, search]);
 
-  const unusedCount = useMemo(() => {
+  const { unusedCount, unusedTotalBytes } = useMemo(() => {
     const usedIds = new Set(projects.flatMap((p) => p.clips.map((c) => c.assetId)));
     for (const draft of loadAllLocalStoryboardDrafts()) {
       for (const scene of draft.storyboard.scenes) {
@@ -123,7 +130,11 @@ export function MediaLibraryPage() {
         }
       }
     }
-    return mediaAssets.filter((a) => !usedIds.has(a.id)).length;
+    const unused = mediaAssets.filter((a) => !usedIds.has(a.id));
+    return {
+      unusedCount: unused.length,
+      unusedTotalBytes: unused.reduce((sum, a) => sum + a.sizeBytes, 0),
+    };
   }, [mediaAssets, projects]);
 
   const handleFiles = async (files: FileList | null) => {
@@ -143,24 +154,56 @@ export function MediaLibraryPage() {
     navigate("editor");
   };
 
-  const handleRequestDeleteAsset = async (assetId: string) => {
+  const handleRequestDeleteAsset = (asset: MediaAsset) => {
+    if (deletingAssetId || cleaningUnused) return;
     setCleanupNotice(null);
-    const usedBy = getProjectsUsingAsset(assetId);
-    if (usedBy.length > 0 && confirmDeleteAssetId !== assetId) {
-      setConfirmDeleteAssetId(assetId);
-      return;
-    }
-    setConfirmDeleteAssetId(null);
-    await removeMediaAsset(assetId, usedBy.length > 0);
+    const usedBy = getProjectsUsingAsset(asset.id);
+    setPendingConfirm({
+      kind: "delete_asset",
+      asset,
+      usedByNames: usedBy.map((p) => p.name),
+    });
   };
 
-  const handleCleanUnused = async () => {
-    const removed = await cleanupUnusedMediaAssets();
-    setCleanupNotice(
-      removed > 0
-        ? `Removed ${removed} unused local media file${removed > 1 ? "s" : ""} from IndexedDB.`
-        : "No unused media files found."
-    );
+  const handleRequestCleanUnused = () => {
+    if (cleaningUnused || deletingAssetId || unusedCount === 0) return;
+    setCleanupNotice(null);
+    setPendingConfirm({
+      kind: "clean_unused",
+      count: unusedCount,
+      totalBytes: unusedTotalBytes,
+    });
+  };
+
+  const handleConfirmMediaAction = async () => {
+    const action = pendingConfirm;
+    if (!action) return;
+    setPendingConfirm(null);
+
+    if (action.kind === "delete_asset") {
+      if (deletingAssetId) return;
+      setDeletingAssetId(action.asset.id);
+      try {
+        await removeMediaAsset(action.asset.id, action.usedByNames.length > 0);
+        setCleanupNotice(`Removed "${action.asset.name}" from local IndexedDB storage.`);
+      } finally {
+        setDeletingAssetId(null);
+      }
+      return;
+    }
+
+    if (cleaningUnused) return;
+    setCleaningUnused(true);
+    try {
+      const removed = await cleanupUnusedMediaAssets();
+      setCleanupNotice(
+        removed > 0
+          ? `Removed ${removed} unused local media file${removed > 1 ? "s" : ""} from IndexedDB.`
+          : "No unused media files found."
+      );
+    } finally {
+      setCleaningUnused(false);
+    }
   };
 
   return (
@@ -201,11 +244,12 @@ export function MediaLibraryPage() {
             {unusedCount > 0 && (
               <button
                 type="button"
-                onClick={() => void handleCleanUnused()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                disabled={cleaningUnused || Boolean(deletingAssetId)}
+                onClick={handleRequestCleanUnused}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <Trash2 className="h-3.5 w-3.5 text-zinc-400" />
-                <span>Clean Unused ({unusedCount})</span>
+                <span>{cleaningUnused ? "Cleaning..." : `Clean Unused (${unusedCount})`}</span>
               </button>
             )}
             <p className="text-xs font-mono text-zinc-400 tabular-nums">
@@ -454,7 +498,7 @@ export function MediaLibraryPage() {
 
                   {(() => {
                     const usedBy = getProjectsUsingAsset(asset.id);
-                    const isConfirming = confirmDeleteAssetId === asset.id;
+                    const isDeletingThis = deletingAssetId === asset.id;
                     return (
                       <div className="pt-2 border-t border-zinc-800/80 space-y-2">
                         <div className="flex items-center justify-between gap-2">
@@ -483,8 +527,9 @@ export function MediaLibraryPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => void handleRequestDeleteAsset(asset.id)}
-                              className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 transition-colors"
+                              disabled={isDeletingThis || cleaningUnused}
+                              onClick={() => handleRequestDeleteAsset(asset)}
+                              className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 transition-colors disabled:opacity-40"
                               aria-label={`Remove ${asset.name}`}
                               title={
                                 usedBy.length > 0
@@ -496,29 +541,6 @@ export function MediaLibraryPage() {
                             </button>
                           </div>
                         </div>
-                        {isConfirming && (
-                          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-[11px] text-rose-200 space-y-1.5">
-                            <p className="leading-snug">
-                              Used in {usedBy.map((p) => p.name).join(", ")}. Delete anyway?
-                            </p>
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteAssetId(null)}
-                                className="rounded px-2 py-0.5 text-zinc-300 hover:bg-zinc-800"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void removeMediaAsset(asset.id, true)}
-                                className="rounded bg-rose-600 px-2 py-0.5 font-medium text-white hover:bg-rose-500"
-                              >
-                                Delete Anyway
-                              </button>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     );
                   })()}
@@ -574,48 +596,24 @@ export function MediaLibraryPage() {
                       {formatBytes(asset.sizeBytes)}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      {confirmDeleteAssetId === asset.id ? (
-                        <div className="inline-flex items-center gap-2 text-[11px]">
-                          <span className="text-rose-200">
-                            Used in {getProjectsUsingAsset(asset.id).length} project(s).
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteAssetId(null)}
-                            className="rounded px-2 py-0.5 text-zinc-300 hover:bg-zinc-800"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmDeleteAssetId(null);
-                              void removeMediaAsset(asset.id, true);
-                            }}
-                            className="rounded bg-rose-600 px-2 py-0.5 font-medium text-white hover:bg-rose-500"
-                          >
-                            Delete Anyway
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => sendToEditor(asset)}
-                            className="text-violet-400 hover:text-violet-300 font-medium"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleRequestDeleteAsset(asset.id)}
-                            className="text-zinc-500 hover:text-rose-400"
-                            aria-label={`Remove ${asset.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => sendToEditor(asset)}
+                          className="text-violet-400 hover:text-violet-300 font-medium"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingAssetId === asset.id || cleaningUnused}
+                          onClick={() => handleRequestDeleteAsset(asset)}
+                          className="text-zinc-500 hover:text-rose-400 disabled:opacity-40"
+                          aria-label={`Remove ${asset.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -802,6 +800,35 @@ export function MediaLibraryPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={
+          pendingConfirm?.kind === "clean_unused"
+            ? "Clean Unused Media Files"
+            : pendingConfirm?.kind === "delete_asset" && pendingConfirm.usedByNames.length > 0
+              ? "Delete Media Asset In Use"
+              : "Delete Media Asset"
+        }
+        description={
+          pendingConfirm?.kind === "clean_unused"
+            ? `Permanently delete ${pendingConfirm.count} unused local media file${pendingConfirm.count > 1 ? "s" : ""} (${formatBytes(pendingConfirm.totalBytes)}) from browser IndexedDB storage? Assets referenced by saved projects or storyboard drafts will be kept.`
+            : pendingConfirm?.kind === "delete_asset"
+              ? pendingConfirm.usedByNames.length > 0
+                ? `"${pendingConfirm.asset.name}" is currently used in: ${pendingConfirm.usedByNames.join(", ")}. Deleting it will permanently remove the local file from IndexedDB and require re-linking those timeline clips.`
+                : `Permanently delete "${pendingConfirm.asset.name}" (${formatBytes(pendingConfirm.asset.sizeBytes)}) from browser IndexedDB storage and your media registry? This action cannot be undone.`
+              : ""
+        }
+        confirmLabel={
+          pendingConfirm?.kind === "clean_unused"
+            ? "Clean Unused Files"
+            : pendingConfirm?.kind === "delete_asset" && pendingConfirm.usedByNames.length > 0
+              ? "Delete Anyway"
+              : "Delete Asset"
+        }
+        onConfirm={() => void handleConfirmMediaAction()}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </StudioShell>
   );
 }

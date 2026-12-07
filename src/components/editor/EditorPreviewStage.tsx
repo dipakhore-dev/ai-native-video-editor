@@ -192,6 +192,27 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
     WeakMap<HTMLMediaElement, { source: MediaElementAudioSourceNode; gain: GainNode }>
   >(new WeakMap());
   const previewFrameRef = useRef<HTMLDivElement | null>(null);
+  const [canvasStatus, setCanvasStatus] = useState<string | null>(null);
+  const canvasStatusTimerRef = useRef<number | null>(null);
+
+  const announceCanvas = useCallback((message: string) => {
+    setCanvasStatus(message);
+    if (canvasStatusTimerRef.current !== null) {
+      window.clearTimeout(canvasStatusTimerRef.current);
+    }
+    canvasStatusTimerRef.current = window.setTimeout(() => {
+      canvasStatusTimerRef.current = null;
+      setCanvasStatus(null);
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (canvasStatusTimerRef.current !== null) {
+        window.clearTimeout(canvasStatusTimerRef.current);
+      }
+    };
+  }, []);
 
   const lastSyncedVideoClipIdRef = useRef<string | null>(null);
   const lastSyncedV2ClipIdRef = useRef<string | null>(null);
@@ -1048,9 +1069,14 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
     return parts.length > 0 ? parts.join(" ") : undefined;
   }, [prevAdjacentV1Clip]);
 
-  const handleTextOverlayDrag = (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip) => {
+  const handleTextOverlayDrag = (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
     e.stopPropagation();
     onSelectClip(clip.id);
+    if (t1Track?.locked) {
+      announceCanvas("Text track T1 is locked. Unlock to move overlay.");
+      return;
+    }
     const curProj = projectRef.current;
     if (!previewFrameRef.current || !clip.textStyle) return;
 
@@ -1101,7 +1127,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
       }
     };
 
-    const onMove = (moveEv: MouseEvent) => {
+    const onMove = (moveEv: PointerEvent) => {
       moved = true;
       pendingX = moveEv.clientX;
       pendingY = moveEv.clientY;
@@ -1114,8 +1140,9 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
     };
 
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       if (dragRaf) {
         cancelAnimationFrame(dragRaf);
         dragRaf = 0;
@@ -1126,13 +1153,94 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
       }
     };
 
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
-  const handleV2OverlayDrag = (e: React.MouseEvent<HTMLDivElement>, clip: TimelineClip) => {
+  const handleTextOverlayKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    clip: TimelineClip
+  ) => {
+    if (!clip.textStyle) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectClip(clip.id);
+      announceCanvas(`Selected text overlay "${clip.textStyle.text}"`);
+      return;
+    }
+    const isArrow =
+      e.key === "ArrowLeft" ||
+      e.key === "ArrowRight" ||
+      e.key === "ArrowUp" ||
+      e.key === "ArrowDown";
+    if (!isArrow) return;
+
+    e.preventDefault();
     e.stopPropagation();
     onSelectClip(clip.id);
+    if (t1Track?.locked) {
+      announceCanvas("Text track T1 is locked. Unlock to move overlay.");
+      return;
+    }
+
+    const curProj = projectRef.current;
+    const beforeSnapshot: Project = {
+      ...curProj,
+      tracks: curProj.tracks.map((t) => ({ ...t })),
+      clips: curProj.clips.map((c) => ({
+        ...c,
+        waveformPeaks: c.waveformPeaks,
+        keyframes: cloneKeyframes(c.keyframes),
+        textStyle: c.textStyle ? { ...c.textStyle } : undefined,
+        transitionIn: c.transitionIn ? { ...c.transitionIn } : undefined,
+        transitionOut: c.transitionOut ? { ...c.transitionOut } : undefined,
+        effects: c.effects ? normalizeEffects(c.effects) : undefined,
+        overlayTransform: c.overlayTransform ? { ...c.overlayTransform } : undefined,
+      })),
+    };
+
+    const hasPosKeyframes = Boolean(
+      clip.keyframes?.some((kf) => kf.property === "x" || kf.property === "y")
+    );
+    const localTime = clampKeyframeTime(playbackClock.getTime() - clip.startTime, clip.duration);
+    const evaluated = evaluateClipKeyframes(clip, localTime);
+    const curX = hasPosKeyframes ? evaluated.x : clip.textStyle.x;
+    const curY = hasPosKeyframes ? evaluated.y : clip.textStyle.y;
+    const step = e.shiftKey ? 5 : 1;
+    const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+    const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+    const nextX = Number(Math.min(90, Math.max(10, curX + dx)).toFixed(1));
+    const nextY = Number(Math.min(90, Math.max(10, curY + dy)).toFixed(1));
+
+    if (hasPosKeyframes) {
+      let nextKfs = upsertClipKeyframe(
+        clip.keyframes,
+        { property: "x", timeSec: localTime, value: nextX },
+        clip.duration
+      ).keyframes;
+      nextKfs = upsertClipKeyframe(
+        nextKfs,
+        { property: "y", timeSec: localTime, value: nextY },
+        clip.duration
+      ).keyframes;
+      onUpdateClip(clip.id, { keyframes: nextKfs }, false);
+    } else {
+      onUpdateTextStyle(clip.id, { x: nextX, y: nextY }, false);
+    }
+    onCommitProjectSnapshot(beforeSnapshot);
+    announceCanvas(`Text position X ${nextX}%, Y ${nextY}%`);
+  };
+
+  const handleV2OverlayDrag = (e: React.PointerEvent<HTMLDivElement>, clip: TimelineClip) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    onSelectClip(clip.id);
+    if (v2Track?.locked) {
+      announceCanvas("Overlay track V2 is locked. Unlock to move overlay.");
+      return;
+    }
     const curProj = projectRef.current;
     if (!previewFrameRef.current) return;
 
@@ -1205,7 +1313,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
       }
     };
 
-    const onMove = (moveEv: MouseEvent) => {
+    const onMove = (moveEv: PointerEvent) => {
       pendingX = moveEv.clientX;
       pendingY = moveEv.clientY;
       if (!dragRaf) {
@@ -1217,8 +1325,9 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
     };
 
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       if (dragRaf) {
         cancelAnimationFrame(dragRaf);
         dragRaf = 0;
@@ -1229,8 +1338,94 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
       }
     };
 
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  const handleV2OverlayKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    clip: TimelineClip
+  ) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectClip(clip.id);
+      announceCanvas(`Selected V2 overlay "${clip.name}"`);
+      return;
+    }
+    const isArrow =
+      e.key === "ArrowLeft" ||
+      e.key === "ArrowRight" ||
+      e.key === "ArrowUp" ||
+      e.key === "ArrowDown";
+    if (!isArrow) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    onSelectClip(clip.id);
+    if (v2Track?.locked) {
+      announceCanvas("Overlay track V2 is locked. Unlock to move overlay.");
+      return;
+    }
+
+    const curProj = projectRef.current;
+    const beforeTransform = normalizeOverlayTransform(clip.overlayTransform);
+    const beforeSnapshot: Project = {
+      ...curProj,
+      tracks: curProj.tracks.map((t) => ({ ...t })),
+      clips: curProj.clips.map((c) => ({
+        ...c,
+        waveformPeaks: c.waveformPeaks,
+        keyframes: cloneKeyframes(c.keyframes),
+        textStyle: c.textStyle ? { ...c.textStyle } : undefined,
+        transitionIn: c.transitionIn ? { ...c.transitionIn } : undefined,
+        transitionOut: c.transitionOut ? { ...c.transitionOut } : undefined,
+        effects: c.effects ? normalizeEffects(c.effects) : undefined,
+        overlayTransform: c.overlayTransform ? { ...c.overlayTransform } : undefined,
+      })),
+    };
+
+    const hasPosKeyframes = Boolean(
+      clip.keyframes?.some((kf) => kf.property === "x" || kf.property === "y")
+    );
+    const localTime = clampKeyframeTime(playbackClock.getTime() - clip.startTime, clip.duration);
+    const evaluated = evaluateClipKeyframes(clip, localTime);
+    const curX = hasPosKeyframes ? evaluated.x : beforeTransform.x;
+    const curY = hasPosKeyframes ? evaluated.y : beforeTransform.y;
+    const step = e.shiftKey ? 5 : 1;
+    const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+    const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+    const nextX = Number(Math.min(100, Math.max(0, curX + dx)).toFixed(1));
+    const nextY = Number(Math.min(100, Math.max(0, curY + dy)).toFixed(1));
+
+    if (hasPosKeyframes) {
+      let nextKfs = upsertClipKeyframe(
+        clip.keyframes,
+        { property: "x", timeSec: localTime, value: nextX },
+        clip.duration
+      ).keyframes;
+      nextKfs = upsertClipKeyframe(
+        nextKfs,
+        { property: "y", timeSec: localTime, value: nextY },
+        clip.duration
+      ).keyframes;
+      onUpdateClip(clip.id, { keyframes: nextKfs }, false);
+    } else {
+      onUpdateClip(
+        clip.id,
+        {
+          overlayTransform: normalizeOverlayTransform({
+            ...beforeTransform,
+            x: nextX,
+            y: nextY,
+          }),
+        },
+        false
+      );
+    }
+    onCommitProjectSnapshot(beforeSnapshot);
+    announceCanvas(`Overlay position X ${nextX}%, Y ${nextY}%`);
   };
 
   const frameAspectClass =
@@ -1408,7 +1603,12 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
               const v2Rotate = Math.abs(v2Kf.rotation) > 0.05 ? ` rotate(${v2Kf.rotation.toFixed(2)}deg)` : "";
               return (
                 <div
-                  onMouseDown={(e) => handleV2OverlayDrag(e, activeV2Clip)}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isV2Selected}
+                  aria-label={`Picture-in-picture overlay ${activeV2Clip.name} at X ${ovBox.x.toFixed(0)}%, Y ${ovBox.y.toFixed(0)}%${v2Track?.locked ? ", locked" : ""}. Press Enter to select or arrow keys to move.`}
+                  onPointerDown={(e) => handleV2OverlayDrag(e, activeV2Clip)}
+                  onKeyDown={(e) => handleV2OverlayKeyDown(e, activeV2Clip)}
                   style={{
                     left: `${ovBox.x}%`,
                     top: `${ovBox.y}%`,
@@ -1416,10 +1616,10 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                     height: `${ovBox.heightPct}%`,
                     transform: `translate(-50%, -50%)${v2Rotate}`,
                   }}
-                  className={`absolute z-[5] cursor-move select-none ${
+                  className={`touch-none absolute z-[5] cursor-move select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
                     isV2Selected ? "ring-1 ring-blue-400/90" : "hover:ring-1 hover:ring-blue-400/40"
                   }`}
-                  title="Drag to reposition V2 overlay"
+                  title="Drag or use arrow keys (Shift=5%) to reposition V2 overlay"
                 >
                   {activeV2Clip.kind === "video" ? (
                     <video
@@ -1497,7 +1697,12 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
             return (
               <div
                 key={textClip.id}
-                onMouseDown={(e) => handleTextOverlayDrag(e, textClip)}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                aria-label={`Text overlay "${style.text}" at X ${tKf.x.toFixed(0)}%, Y ${tKf.y.toFixed(0)}%${t1Track?.locked ? ", locked" : ""}. Press Enter to select or arrow keys to move.`}
+                onPointerDown={(e) => handleTextOverlayDrag(e, textClip)}
+                onKeyDown={(e) => handleTextOverlayKeyDown(e, textClip)}
                 style={{
                   left: `${tKf.x}%`,
                   top: `${tKf.y}%`,
@@ -1509,10 +1714,10 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                   ...(transStyle.clipPath ? { clipPath: transStyle.clipPath } : {}),
                   textAlign: style.align,
                 }}
-                className={`absolute px-3 py-1.5 rounded-md font-display font-semibold cursor-move select-none max-w-[85%] whitespace-pre-wrap leading-tight ${
+                className={`touch-none absolute px-3 py-1.5 rounded-md font-display font-semibold cursor-move select-none max-w-[85%] whitespace-pre-wrap leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                   isSelected ? "ring-1 ring-emerald-400" : ""
                 }`}
-                title="Drag to reposition text overlay"
+                title="Drag or use arrow keys (Shift=5%) to reposition text overlay"
               >
                 {style.text}
               </div>
@@ -1704,6 +1909,9 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
               <option value={2}>2.0x</option>
             </select>
           </div>
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">
+          {canvasStatus ?? ""}
         </div>
       </div>
     </section>

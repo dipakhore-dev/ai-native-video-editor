@@ -249,7 +249,7 @@ Execute polish work in four focused, low-risk waves, verifying compilation and l
 
 ## 10. Final Verdict
 
-**`IMPROVEMENTS REQUIRED`** (Waves 1–2 complete; Waves 3–4 pending)
+**`IMPROVEMENTS REQUIRED`** (Waves 1–3 complete; Wave 4 pending)
 
 The platform already delivers a well-crafted dark-mode UI, reliable client-side playback/timeline performance, honest integration/error states, and a deep feature set. Addressing the **Critical** and **High** items above—especially `<640px` editor header overflow, laptop (`1024–1279px`) panel stacking, modal focus management, pointer/touch timeline & canvas dragging, form/control ARIA labeling, `focus-visible` outlines, unconfirmed destructive deletions, and misleading `SettingsPage` / `LandingPage` copy—will bring UI/UX and accessibility polish in line with the production-ready backend and media pipeline.
 
@@ -350,5 +350,54 @@ The platform already delivers a well-crafted dark-mode UI, reliable client-side 
 - **Destructive Safety (Critical):** `ConfirmDialog` confirmation gates for unused asset deletion / **Clean Unused** (`MediaLibraryPage`), saved draft deletion (`AiGeneratorPage`), `Clear Voiceovers`, `Remove` voiceover, `Clear` scene captions, and `Remove Scene`.
 - **Pointer/Touch Interactions (Critical):** Unified `onPointerDown` / touch drag, trim, and canvas overlay movement in `MultitrackTimeline` and `EditorPreviewStage`.
 - **Remaining Forms, Ergonomics & Copy Polish (High / Medium / Low):** Fixed `grid-cols-3` selects in `CreateProjectModal` / `SlideGeneratorModal`, `SettingsPage` read-only authenticated email behavior & tab wrapping, `AiGeneratorPage` mobile mode tabs & long storyboard accordions, `ExportModal` summary wrapping, `"Phase 5.5.x"` copy cleanup, `LandingPage` architecture copy alignment, and live browser / screen-reader verification.
+
+---
+
+## 13. Wave 3 Implementation & Verification Record
+
+### Implemented Changes (Interaction Safety & Pointer / Keyboard Accessibility)
+
+1. **Timeline Keyboard Navigation, Trim Sliders & Unified Pointer Events (`src/components/editor/MultitrackTimeline.tsx`, `src/pages/EditorPage.tsx`):**
+   - Migrated time-ruler scrubbing, clip dragging, left trim, and right trim from `onMouseDown`/`mousemove`/`mouseup` to unified Pointer Events (`onPointerDown`, `window` `pointermove`/`pointerup`/`pointercancel`) with `touch-none` and widened invisible trim touch targets (`before:-left-1.5 before:-right-1.5`) while preserving crisp `w-2` visuals and zoom/snap drag fidelity.
+   - Made each clip focusable (`tabIndex={0}`, `role="region"`, `aria-roledescription="timeline clip"`, track/timing-aware `aria-label`) with `handleClipKeyDown` (`Enter` select, `ArrowLeft`/`ArrowRight` nudge with `Shift` 1s step, `Alt+ArrowLeft/Right` reorder, `ArrowUp`/`ArrowDown` compatible track switch, `Home` jump to `0s`, `Delete`/`Backspace` delete when track is unlocked), stopping propagation when focused on the clip so global playback/frame-step shortcuts do not conflict.
+   - Made left and right clip trim handles focusable `role="slider"` controls (`ArrowLeft`/`ArrowRight` with `Shift` 1s step, committing Undo snapshots), added keyboard scrubbing to the time ruler (`role="slider"` + `Home`/`End`/arrow keys), ensured keyframe diamond buttons announce/jump on click or keyboard activation without triggering clip handlers, disabled destructive toolbar controls (`Move earlier/later`, `Duplicate`, `Delete`) when `selectedClipTrackLocked` is true, and enforced `trackLocked` in `EditorPage`'s global `Delete`/`Backspace` handler.
+   - Added a compact keyboard hint strip and `role="status" aria-live="polite"` feedback region for timeline keyboard edits.
+
+2. **Preview Canvas Keyboard Positioning & Unified Pointer Dragging (`src/components/editor/EditorPreviewStage.tsx`):**
+   - Migrated V2 overlay and T1 text overlay dragging from mouse-only handlers to unified Pointer Events (`onPointerDown` + `window` `pointermove`/`pointerup`/`pointercancel` + `touch-none`), respecting `v2Track?.locked` and `t1Track?.locked`.
+   - Made V2 and T1 canvas overlays focusable interactive controls (`tabIndex={0}`, `role="button"`, `aria-pressed`, coordinate-aware `aria-label`, `focus-visible` ring) with keyboard selection (`Enter`/`Space`) and arrow-key positioning (`±1%`, `Shift ±5%`, clamped to safe bounds, keyframe-aware), committing an undo snapshot via `onCommitProjectSnapshot(beforeSnapshot)` and announcing coordinate updates in an `sr-only` `role="status" aria-live="polite"` region.
+
+3. **Destructive Action Confirmations & Async/Batch Lock Guards (`MediaLibraryPage.tsx`, `AiGeneratorPage.tsx`, `StoryboardReviewPanel.tsx`, and Generator Prep/Card Components):**
+   - **`src/pages/MediaLibraryPage.tsx`:** Replaced inline unused-asset delete confirmation with unified `ConfirmDialog` across both Grid and List views, gated single-asset deletion (unused and in-use) and **Clean Unused** behind `ConfirmDialog`, and added `deletingAssetId` and `cleaningUnused` double-trigger guards.
+   - **`src/pages/AiGeneratorPage.tsx`:** Gated saved server draft deletion (`deletingDraftId` + `composing` guard) and **Start Fresh Draft** (`confirmStartFreshOpen`, warning when active jobs would be cancelled while preserving saved drafts and IndexedDB media) behind `ConfirmDialog`.
+   - **`src/components/generator/StoryboardReviewPanel.tsx` & Prep/Card Children:** Added `ConfirmDialog` confirmations for **Remove Scene**, **Clear Assignments**, **Clear Voiceovers**, per-scene **Remove** voiceover (`SceneVoiceoverCard`), and per-scene **Clear** captions (`SceneCaptionCard`), plus `anyBatchOrComposeActive` and `actionLocked` disable guards during active batch prep or composition.
+
+### Files Changed in Wave 3
+
+- `src/components/editor/MultitrackTimeline.tsx`
+- `src/components/editor/EditorPreviewStage.tsx`
+- `src/pages/EditorPage.tsx`
+- `src/pages/MediaLibraryPage.tsx`
+- `src/pages/AiGeneratorPage.tsx`
+- `src/components/generator/StoryboardReviewPanel.tsx`
+- `src/components/generator/StoryboardMediaPrepSection.tsx`
+- `src/components/generator/StoryboardVoiceoverPrepSection.tsx`
+- `src/components/generator/SceneVoiceoverCard.tsx`
+- `src/components/generator/SceneCaptionCard.tsx`
+- `scripts/verify_wave3_safety.ts` (added focused Wave 3 interaction safety verification script)
+- `docs/PHASE_6_3_UI_UX_AUDIT.md` (this record)
+
+### Verification Executed
+
+- **Focused Wave 3 interaction safety check (`npx tsx scripts/verify_wave3_safety.ts`):** Passed (5/5 check groups verifying `MultitrackTimeline` keyboard/pointer/lock safety, `EditorPreviewStage` keyboard/pointer/undo safety, `MediaLibraryPage` `ConfirmDialog` & double-trigger guards, `AiGeneratorPage` draft/fresh-draft `ConfirmDialog` & locks, and `StoryboardReviewPanel` + prep/card `ConfirmDialog` & active job locks).
+- **Wave 2 & Wave 1 regression checks (`npx tsx scripts/verify_wave2_accessibility.ts && npx tsx scripts/verify_wave1_responsive.ts`):** Passed (5/5 Wave 2 accessibility groups and 2/2 Wave 1 responsive groups).
+- **TypeScript check (`npm run lint` / `tsc --noEmit`):** Passed with zero errors.
+- **Production build (`npm run build` / `vite build`):** Succeeded.
+- **Verification Limitations (Not Executed):** Real-browser keyboard navigation, touch-screen pointer dragging/trimming across device sizes, and live assistive-technology announcement verification remain pending live browser QA.
+
+### Remaining Scope (Wave 4)
+
+- Wave 4 copy, form grid/tab wrapping, `SettingsPage` read-only email clarification, collapsible long-form storyboard sections, and real-browser QA across viewports remain pending.
+
 
 

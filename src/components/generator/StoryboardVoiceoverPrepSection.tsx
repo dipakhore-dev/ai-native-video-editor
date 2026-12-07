@@ -43,6 +43,7 @@ interface StoryboardVoiceoverPrepSectionProps {
   onRegenerateAll: () => void;
   onCancelBatch: () => void;
   onClearAllVoiceovers: () => void;
+  actionLocked?: boolean;
   compositionSupported?: boolean;
 }
 
@@ -61,6 +62,7 @@ export function StoryboardVoiceoverPrepSection({
   onRegenerateAll,
   onCancelBatch,
   onClearAllVoiceovers,
+  actionLocked = false,
   compositionSupported = false,
 }: StoryboardVoiceoverPrepSectionProps) {
   const languageCode = normalizeTtsLanguage(storyboard.language);
@@ -150,8 +152,9 @@ export function StoryboardVoiceoverPrepSection({
                 0 && (
                 <button
                   type="button"
+                  disabled={actionLocked}
                   onClick={onClearAllVoiceovers}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 transition-colors"
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title="Detach voiceover audio links from scenes without deleting files from IndexedDB"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

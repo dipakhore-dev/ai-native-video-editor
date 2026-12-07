@@ -35,6 +35,7 @@ interface SceneVoiceoverCardProps {
   isAuthenticated: boolean;
   activeGenerating: boolean;
   batchActive: boolean;
+  actionLocked?: boolean;
   activeAudioSceneId: string | null;
   onActivateSceneAudio: (sceneId: string | null) => void;
   onGenerateScene: (
@@ -59,6 +60,7 @@ export function SceneVoiceoverCard({
   isAuthenticated,
   activeGenerating,
   batchActive,
+  actionLocked = false,
   activeAudioSceneId,
   onActivateSceneAudio,
   onGenerateScene,
@@ -218,8 +220,9 @@ export function SceneVoiceoverCard({
           {vo && !activeGenerating && (
             <button
               type="button"
+              disabled={batchActive || actionLocked}
               onClick={() => onRemoveVoiceover(scene.id)}
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed"
               title="Detach generated voiceover from this scene"
             >
               <Trash2 className="h-3 w-3" />
