@@ -68,7 +68,7 @@ MONGODB_URI="mongodb://127.0.0.1:27017/ai_studio"
 # Generate any random 32+ character string
 JWT_SECRET="replace-with-your-own-random-32-char-secret"
 JWT_EXPIRES_IN="7d"
-AUTH_COOKIE_NAME="ai_studio_auth"
+AUTH_COOKIE_NAME="ai_studio_token"
 
 # Gemini key and configurable model for AI Assistant & Storyboard Generator
 GEMINI_API_KEY="your-gemini-api-key"
@@ -317,7 +317,7 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
   ```powershell
   npx tsx scripts/verify_phase5510.ts
   ```
-- **Scope Boundary**: Phases 1 through 5.5.10 complete the ₹0 local CPU-first video creation and editing workflow. **Phase 6 (Deployment)**, **Phase 7 (Scalability / Redis & Cloud Object Storage)**, and **Phase 8 (Advanced AI Video Generation)** remain separate future phases and are intentionally omitted here.
+- **Scope Boundary**: Phases 1 through 5.5.10 complete the ₹0 local CPU-first video creation and editing workflow, and Phase 6.2 completes local/single-host production packaging, security hardening, and optional container parity. **Hosted cloud scaling (Phase 7: Redis/object storage)** and **Phase 8 (Advanced AI Video Generation)** remain separate future phases.
 - See `docs/PHASE_5_5_10_FINAL_INTEGRATION_AUDIT.md` and `README.md` for the complete audit findings, `bun audit` dependency note, and Windows manual checklist.
 
 ---
@@ -362,4 +362,8 @@ When promoting from local development (`npm run dev`) to local or reverse-proxie
    - For Linux container deployments, `video-processor/Dockerfile` installs `ffmpeg`, `espeak-ng`, `fontconfig`, `fonts-noto-core` (for Hindi Devanagari and Bengali `বাংলা` subtitle burn-in), and `fonts-dejavu-core`, runs as non-root `appuser` with writable `/tmp/ai-studio-video-processor`, configures `/health` `HEALTHCHECK`, and enables clean `SIGTERM` shutdown (`--timeout-graceful-shutdown 15`).
    - Whisper offline cache defaults to `HF_HOME=/app/.cache/huggingface` with `WHISPER_LOCAL_FILES_ONLY=true`: pass `--build-arg PRECACHE_WHISPER_MODEL=small` at image build time, mount a persistent Hugging Face cache volume at `/app/.cache/huggingface`, or set `WHISPER_LOCAL_FILES_ONLY=false` at runtime.
    - Piper neural TTS remains strictly optional (mount binaries/voices to `/app/models/piper` and configure `PIPER_EXECUTABLE_PATH` / `PIPER_MODELS_DIR`); `espeak-ng` works out of the box at ₹0 cost.
+8. **Ports & Known Limitations**:
+   - **Ports**: `3000` (Express API + Vite frontend, configurable via `PORT`), `8001` (local Windows `video-processor` Uvicorn), `8080` (default container `PORT` inside `video-processor/Dockerfile`), `27017` (optional local MongoDB Community).
+   - **Windows Limits**: Synchronous MP4 export enforces `<= 8` clips/track, `<= 24` total clips, and `<= 300s` duration; `faster-whisper` (`int8`) and TTS keep concurrency `1` on 8 GB RAM laptops; temporary staging uses `os.tmpdir()/ai-studio-express-uploads` and `%TEMP%\ai-studio-video-processor` (require ~2.5–4 GB free disk headroom for 1080p renders).
+   - **Docker Limits**: Small ephemeral container `/tmp` or `< 1–2 GB` free-tier container RAM can fail mid-export on multi-clip 1080p FFmpeg + Whisper runs; hardware QSV/SAPI5 Windows engines do not run inside standard Linux containers.
 

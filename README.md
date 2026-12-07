@@ -37,16 +37,16 @@ A local-first, **₹0-cost** AI-assisted video creation and multi-track timeline
 
 ## Implemented Scope vs Future Roadmap
 
-### Completed Phases (1 – 5.5.10)
+### Completed Phases (1 – 6.2)
 - **Phases 1 – 5.4**: Multi-track timeline editor (`T1`, `V2`, `V1`, `A1`), visual FX & transitions, keyframes, AI Editorial Assistant, JWT cookie auth + MongoDB persistence, IndexedDB storage reconciliation, real FFmpeg/FFprobe MP4 export with cancellation/cleanup, security hardening.
 - **Phase 5.5.1 – 5.5.2**: Gemini structured storyboard generation (`prompt-to-video` & `script-to-video`), timeline-ready scene editing, library matching, browser Canvas PNG text-slide generation (`English`, `Hindi`, `Bengali`), optional free Pexels stock import.
 - **Phase 5.5.3 – 5.5.4**: Free offline scene voiceover synthesis (`eSpeak NG`, optional `Piper`, optional Windows `SAPI5`) and automatic caption generation + storyboard caption editor (instant script timing, offline `faster-whisper` audio transcription, `.srt`/`.vtt` export, styled burn-in).
 - **Phase 5.5.5 – 5.5.7**: Zero-render Storyboard-to-Timeline composition (`Project`), automatic normalized visual FX & `xfade` transitions (with `A1`/`T1`/subtitle sync), and border-safe Ken Burns (`scale`/`x`/`y` keyframes on still images only) with manual Editor overrides and **Restore AI**.
 - **Phase 5.5.8 – 5.5.10**: Final local MP4 generation with pre-flight + FFprobe validation, inline & Export History playback, 6-stage pipeline readiness strip, draft-switch abort recovery, controller error sanitization, legacy `track_v2`/`localStorage` normalization, and lazy route code-splitting.
+- **Phase 6.1 – 6.2 (Deployment Readiness & Hardening)**: Bundled production image assets (`dist/assets/`), Windows-compatible `npm start` (`scripts/start-prod.mjs`), configurable `TRUST_PROXY`, OS-aware Python `TEMP_DIR`, rate-limited/scoped `GET /api/integrations/status`, and optional CPU-only `video-processor/Dockerfile` parity (`espeak-ng`, Indic Noto fonts, Whisper cache volume/build-arg support, non-root `appuser`, `HEALTHCHECK`).
 
 ### Planned Future Phases (Separate — Not Implemented Yet)
-- **Phase 6 — Deployment**: Cloud container packaging, managed hosting, and automated deployment pipelines.
-- **Phase 7 — Scalability**: Distributed Redis/BullMQ queues, cloud object storage (S3/GCS), and CDN asset delivery.
+- **Phase 7 — Scalability**: Distributed Redis/BullMQ worker queues, cloud object storage (S3/GCS), and CDN asset delivery.
 - **Phase 8 — Advanced AI Video Generation**: External generative video diffusion providers and paid rendering APIs.
 
 ---
@@ -85,12 +85,19 @@ Minimal `video-processor/.env` keys:
 - `VIDEO_PROCESSOR_API_KEY=<same-key-as-root-env>`
 - `WHISPER_MODEL_SIZE=small`, `WHISPER_DEVICE=cpu`, `WHISPER_COMPUTE_TYPE=int8`, `WHISPER_LOCAL_FILES_ONLY=true`
 
-### 3. Run Locally (Two PowerShell Terminals)
+### 3. Supported Deployment Modes
 
-**Terminal 1 — Frontend & Express Backend (`http://localhost:3000`):**
+#### Option A (Recommended): Native Windows Local Execution (`₹0`)
+The authoritative workspace lockfile is `bun.lock` (`bun install` / `npm install` both resolve dependencies; keep a single lockfile).
+
+**Terminal 1 — Frontend & Express (`http://localhost:3000`, same-origin):**
 ```powershell
-npm install
+# Development mode (Vite HMR middleware):
 npm run dev
+
+# Or local single-host production mode (Windows-compatible launcher):
+npm run build
+npm start
 ```
 
 **Terminal 2 — Python FastAPI + FFmpeg + Whisper Service (`http://127.0.0.1:8001`):**
@@ -100,6 +107,14 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+#### Option B (Optional): CPU-Only Docker Video Processor
+For Linux container parity of `video-processor/` (port `8080` default; Whisper cache `/app/.cache/huggingface`, optional Piper mount `/app/models/piper`; see `docs/WINDOWS_LOCAL_SETUP.md`):
+```bash
+docker build -t ai-studio-video-processor ./video-processor
+# Optional offline Whisper weight baking:
+# docker build --build-arg PRECACHE_WHISPER_MODEL=small -t ai-studio-video-processor ./video-processor
 ```
 
 ---

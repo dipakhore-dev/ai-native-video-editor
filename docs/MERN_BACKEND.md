@@ -110,12 +110,12 @@ When `MONGODB_URI` is not configured (such as in the AI Studio preview sandbox),
 ## Production Hardening & Deployment Readiness
 
 - **Required Production Secrets (`NODE_ENV=production`)**:
-  - `JWT_SECRET`: must be at least 32 characters (startup fails closed in production otherwise).
+  - `JWT_SECRET`: recommend 32+ characters (startup fails closed in production if missing or shorter than 16 characters).
   - `APP_URL` / `CORS_ALLOWED_ORIGINS`: explicit origin allowlist (never wildcard `*`) for CORS and CSRF protection.
   - `VIDEO_PROCESSOR_API_KEY`: required (>= 16 characters) whenever `VIDEO_PROCESSOR_URL` is configured in production.
 - **Transport & Proxy Settings**:
   - `TRUST_PROXY` defaults to `false` (ignores untrusted `X-Forwarded-*` headers locally). Behind a TLS-terminating reverse proxy, configure `TRUST_PROXY=loopback`, `1` (or `1`–`10` hops), or explicit IP/CIDR ranges so HTTP-only auth cookies automatically gain `Secure; SameSite=None; Partitioned` over HTTPS without trusting spoofed headers.
-  - Configure reverse-proxy request timeouts >= `360s` (`EXPORT_TIMEOUT_MS`) and `client_max_body_size` matching `VIDEO_UPLOAD_MAX_MB`.
+  - Configure reverse-proxy request timeouts >= `360s` (`VIDEO_EXPORT_TIMEOUT_MS`) and `client_max_body_size` matching `VIDEO_UPLOAD_MAX_MB`.
 - **Same-Origin Requirement & CSRF Protection**:
   - The supported deployment architecture is **same-origin** (Express serves both `dist/` and `/api/*`, or a single reverse proxy routes `/api/*` under the frontend origin). `csrfProtectionMiddleware` intentionally rejects `Sec-Fetch-Site: cross-site` requests on state-changing routes alongside explicit `CORS_ALLOWED_ORIGINS` verification.
 - **Rate Limits & Concurrency Guards**:
