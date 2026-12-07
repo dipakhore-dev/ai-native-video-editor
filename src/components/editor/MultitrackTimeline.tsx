@@ -824,6 +824,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
           <button
             type="button"
             onClick={() => onToolChange("select")}
+            aria-pressed={activeTool === "select"}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
               activeTool === "select"
                 ? "bg-violet-600/20 text-violet-300 border border-violet-500/40"
@@ -837,6 +838,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
           <button
             type="button"
             onClick={() => onToolChange("razor")}
+            aria-pressed={activeTool === "razor"}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
               activeTool === "razor"
                 ? "bg-violet-600/20 text-violet-300 border border-violet-500/40"
@@ -938,6 +940,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
           <button
             type="button"
             onClick={() => setSnapEnabled(!snapEnabled)}
+            aria-pressed={snapEnabled}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
               snapEnabled
                 ? "bg-blue-500/15 text-blue-300 border border-blue-500/30"
@@ -1005,6 +1008,8 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                 <button
                   type="button"
                   onClick={() => toggleTrackMute(track.id)}
+                  aria-pressed={track.muted}
+                  aria-label={track.muted ? `Unmute ${track.name}` : `Mute ${track.name}`}
                   className={`p-1 rounded hover:bg-zinc-800 ${
                     track.muted ? "text-rose-400" : "text-zinc-400"
                   }`}
@@ -1015,6 +1020,8 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                 <button
                   type="button"
                   onClick={() => toggleTrackLock(track.id)}
+                  aria-pressed={track.locked}
+                  aria-label={track.locked ? `Unlock ${track.name}` : `Lock ${track.name}`}
                   className={`p-1 rounded hover:bg-zinc-800 ${
                     track.locked ? "text-amber-400" : "text-zinc-400"
                   }`}
@@ -1124,7 +1131,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
 
                   {track.type === "audio" && trackClips.length === 0 && (
                     <div className="absolute inset-0 flex items-center pl-4 pointer-events-none">
-                      <span className="text-[11px] text-zinc-600">
+                      <span className="text-[11px] text-zinc-400">
                         Drop MP3, WAV, or M4A audio clips onto A1
                       </span>
                     </div>

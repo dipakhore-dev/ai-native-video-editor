@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Sparkles, Type, X } from "lucide-react";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 import type {
   AspectRatioOption,
   GeneratedSlideConfig,
@@ -107,6 +108,17 @@ export function SlideGeneratorModal({
     }
   }, [open, currentConfig]);
 
+  const dialogRef = useRef<HTMLFormElement | null>(null);
+
+  useDialogAccessibility({
+    open,
+    containerRef: dialogRef,
+    onClose: () => {
+      if (!rendering) onClose();
+    },
+    disableEscape: rendering,
+  });
+
   if (!open || !scene) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -133,23 +145,23 @@ export function SlideGeneratorModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Generate Local Text Slide"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <form
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="slide-generator-title"
+        tabIndex={-1}
         onSubmit={handleSubmit}
         className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Type className="h-4 w-4 text-violet-400 shrink-0" />
+            <Type className="h-4 w-4 text-violet-400 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white truncate">
+              <h2 id="slide-generator-title" className="text-sm font-semibold text-white truncate">
                 Locally Rendered Text Graphic — {scene.title}
-              </p>
+              </h2>
               <p className="text-[11px] text-zinc-400">
                 Rendered directly via HTML5 Canvas ({aspectRatio}) as a real PNG saved in IndexedDB.
               </p>
@@ -170,10 +182,14 @@ export function SlideGeneratorModal({
           <div className="lg:col-span-6 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+                <label
+                  htmlFor="slide-template"
+                  className="block text-[11px] font-medium text-zinc-300 mb-1"
+                >
                   Slide Template
                 </label>
                 <select
+                  id="slide-template"
                   value={template}
                   onChange={(e) => setTemplate(e.target.value as GeneratedSlideTemplate)}
                   className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -187,10 +203,14 @@ export function SlideGeneratorModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+                <label
+                  htmlFor="slide-language"
+                  className="block text-[11px] font-medium text-zinc-300 mb-1"
+                >
                   Script / Font Language
                 </label>
                 <select
+                  id="slide-language"
                   value={slideLanguage}
                   onChange={(e) => setSlideLanguage(e.target.value as StoryboardLanguage)}
                   className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -210,10 +230,14 @@ export function SlideGeneratorModal({
             )}
 
             <div>
-              <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+              <label
+                htmlFor="slide-heading"
+                className="block text-[11px] font-medium text-zinc-300 mb-1"
+              >
                 Heading Text
               </label>
               <input
+                id="slide-heading"
                 type="text"
                 maxLength={180}
                 value={headingText}
@@ -224,10 +248,14 @@ export function SlideGeneratorModal({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+              <label
+                htmlFor="slide-body"
+                className="block text-[11px] font-medium text-zinc-300 mb-1"
+              >
                 Body / Bullet Text (optional)
               </label>
               <textarea
+                id="slide-body"
                 rows={3}
                 maxLength={480}
                 value={bodyText}
@@ -239,10 +267,14 @@ export function SlideGeneratorModal({
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+                <label
+                  htmlFor="slide-footer"
+                  className="block text-[11px] font-medium text-zinc-300 mb-1"
+                >
                   Footer Label
                 </label>
                 <input
+                  id="slide-footer"
                   type="text"
                   maxLength={90}
                   value={footerText}
@@ -253,10 +285,14 @@ export function SlideGeneratorModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+                <label
+                  htmlFor="slide-align"
+                  className="block text-[11px] font-medium text-zinc-300 mb-1"
+                >
                   Alignment
                 </label>
                 <select
+                  id="slide-align"
                   value={textAlign}
                   onChange={(e) => setTextAlign(e.target.value as "left" | "center" | "right")}
                   className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -268,10 +304,14 @@ export function SlideGeneratorModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-zinc-300 mb-1">
+                <label
+                  htmlFor="slide-font-size"
+                  className="block text-[11px] font-medium text-zinc-300 mb-1"
+                >
                   Font Size ({fontSize}px)
                 </label>
                 <input
+                  id="slide-font-size"
                   type="range"
                   min={32}
                   max={84}

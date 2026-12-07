@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { X, Film, LayoutTemplate } from "lucide-react";
 import { useStudio } from "../../context/StudioContext";
 import type {
@@ -7,6 +7,7 @@ import type {
   ResolutionOption,
 } from "../../types/studio";
 import { PROJECT_TEMPLATES } from "../../utils/templates";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 
 type CreationMode = "blank" | ProjectTemplateId;
 
@@ -28,6 +29,8 @@ export function CreateProjectModal() {
   const [fps, setFps] = useState<24 | 30 | 60>(sessionUser.defaultFps);
   const [error, setError] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
   const resetAndClose = useCallback(() => {
     setMode("blank");
     setName("");
@@ -36,17 +39,11 @@ export function CreateProjectModal() {
     setCreateProjectModalOpen(false);
   }, [setCreateProjectModalOpen]);
 
-  useEffect(() => {
-    if (!createProjectModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        resetAndClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [createProjectModalOpen, resetAndClose]);
+  useDialogAccessibility({
+    open: createProjectModalOpen,
+    containerRef: dialogRef,
+    onClose: resetAndClose,
+  });
 
   if (!createProjectModalOpen) return null;
   const selectedTemplate =
@@ -91,13 +88,15 @@ export function CreateProjectModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-project-heading"
-    >
-      <div className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-project-heading"
+        tabIndex={-1}
+        className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl max-h-[92vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800/80">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-blue-600 text-white">
@@ -219,8 +218,14 @@ export function CreateProjectModal() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">Aspect Ratio</label>
+                  <label
+                    htmlFor="project-aspect-ratio"
+                    className="block text-xs font-medium text-zinc-300 mb-1.5"
+                  >
+                    Aspect Ratio
+                  </label>
                   <select
+                    id="project-aspect-ratio"
                     value={aspectRatio}
                     onChange={(e) => setAspectRatio(e.target.value as AspectRatioOption)}
                     className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -231,8 +236,14 @@ export function CreateProjectModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">Resolution</label>
+                  <label
+                    htmlFor="project-resolution"
+                    className="block text-xs font-medium text-zinc-300 mb-1.5"
+                  >
+                    Resolution
+                  </label>
                   <select
+                    id="project-resolution"
                     value={resolution}
                     onChange={(e) => setResolution(e.target.value as ResolutionOption)}
                     className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -243,8 +254,14 @@ export function CreateProjectModal() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">Frame Rate</label>
+                  <label
+                    htmlFor="project-fps"
+                    className="block text-xs font-medium text-zinc-300 mb-1.5"
+                  >
+                    Frame Rate
+                  </label>
                   <select
+                    id="project-fps"
                     value={fps}
                     onChange={(e) => setFps(Number(e.target.value) as 24 | 30 | 60)}
                     className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"

@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useRef } from "react";
 import { CheckCircle2, Film, FolderOpen, Layers, X } from "lucide-react";
 import type { StoryboardCompositionResult } from "../../types/studio";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 
 interface CompositionResultDialogProps {
   result: StoryboardCompositionResult | null;
@@ -15,22 +16,32 @@ export function CompositionResultDialog({
   onOpenEditor,
   onViewProjects,
 }: CompositionResultDialogProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogAccessibility({
+    open: Boolean(result),
+    containerRef: dialogRef,
+    onClose,
+  });
+
   if (!result) return null;
 
   const warnings = result.readiness.warnings;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Timeline Project Composed"
-    >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="comp-result-title"
+        tabIndex={-1}
+        className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl overflow-hidden"
+      >
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            <h2 className="font-display text-sm font-semibold text-white">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <h2 id="comp-result-title" className="font-display text-sm font-semibold text-white">
               {result.reusedExistingProject
                 ? "Opened Existing Composed Project"
                 : "Editable Timeline Project Composed"}

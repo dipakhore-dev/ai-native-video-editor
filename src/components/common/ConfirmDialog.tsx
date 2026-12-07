@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -22,27 +23,27 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onCancel]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogAccessibility({
+    open,
+    containerRef: dialogRef,
+    onClose: onCancel,
+  });
 
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-    >
-      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        aria-describedby="confirm-dialog-description"
+        tabIndex={-1}
+        className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl"
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div
@@ -51,6 +52,7 @@ export function ConfirmDialog({
                   ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
                   : "border-amber-500/30 bg-amber-500/10 text-amber-400"
               }`}
+              aria-hidden="true"
             >
               <AlertTriangle className="h-4 w-4" />
             </div>
@@ -58,7 +60,12 @@ export function ConfirmDialog({
               <h2 id="confirm-dialog-title" className="text-base font-semibold text-white">
                 {title}
               </h2>
-              <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{description}</p>
+              <p
+                id="confirm-dialog-description"
+                className="mt-1.5 text-xs text-zinc-400 leading-relaxed"
+              >
+                {description}
+              </p>
             </div>
           </div>
           <button

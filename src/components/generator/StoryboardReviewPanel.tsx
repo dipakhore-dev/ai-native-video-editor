@@ -77,6 +77,7 @@ import {
   normalizeTtsLanguage,
 } from "../../utils/storyboardVoiceover";
 import { deriveWorkflowStageSummary } from "../../utils/workflowStatus";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { SceneCaptionCard } from "./SceneCaptionCard";
 import { SceneVoiceoverCard } from "./SceneVoiceoverCard";
@@ -301,6 +302,7 @@ export function StoryboardReviewPanel({
   } | null>(null);
 
   const sceneFileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
   const narrationTextareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const sceneArticleRefs = useRef<Record<string, HTMLElement | null>>({});
   const pendingSceneUploadRef = useRef<{
@@ -308,6 +310,12 @@ export function StoryboardReviewPanel({
     mode: "upload" | "relink";
     assetId?: string;
   } | null>(null);
+
+  useDialogAccessibility({
+    open: Boolean(previewTarget),
+    containerRef: previewDialogRef,
+    onClose: () => setPreviewTarget(null),
+  });
 
   const scrollToScene = (sceneId: string) => {
     const el = sceneArticleRefs.current[sceneId];
@@ -837,14 +845,22 @@ export function StoryboardReviewPanel({
         )}
 
         {saveStatusMessage && (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300 flex items-center gap-2">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300 flex items-center gap-2"
+          >
             <Check className="h-3.5 w-3.5 shrink-0" />
             <span>{saveStatusMessage}</span>
           </div>
         )}
 
         {saveError && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-300 flex items-center gap-2">
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-300 flex items-center gap-2"
+          >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             <span>{saveError}</span>
           </div>
@@ -853,10 +869,14 @@ export function StoryboardReviewPanel({
         {/* Metadata & Full Script Fields */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+            <label
+              htmlFor="sb-description"
+              className="block text-xs font-medium text-zinc-300 mb-1.5"
+            >
               Video Description
             </label>
             <input
+              id="sb-description"
               type="text"
               maxLength={500}
               value={storyboard.description}
@@ -872,10 +892,14 @@ export function StoryboardReviewPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+            <label
+              htmlFor="sb-music-mood"
+              className="block text-xs font-medium text-zinc-300 mb-1.5"
+            >
               Background Music Mood
             </label>
             <input
+              id="sb-music-mood"
               type="text"
               maxLength={120}
               value={storyboard.backgroundMusicMood}
@@ -894,7 +918,7 @@ export function StoryboardReviewPanel({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label htmlFor="sb-full-script" className="text-xs font-medium text-zinc-300">
                 Full Narration Script
               </label>
               <button
@@ -906,6 +930,7 @@ export function StoryboardReviewPanel({
               </button>
             </div>
             <textarea
+              id="sb-full-script"
               rows={3}
               maxLength={5000}
               value={storyboard.fullNarrationScript}
@@ -922,7 +947,7 @@ export function StoryboardReviewPanel({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label htmlFor="sb-caption-preview" className="text-xs font-medium text-zinc-300">
                 Caption Text Preview
               </label>
               <span className="text-[11px] text-zinc-500">
@@ -930,6 +955,7 @@ export function StoryboardReviewPanel({
               </span>
             </div>
             <textarea
+              id="sb-caption-preview"
               rows={3}
               maxLength={5000}
               value={storyboard.captionText}
@@ -1457,10 +1483,14 @@ export function StoryboardReviewPanel({
                 {/* Numeric & Dropdown Parameters */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-duration`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Duration (sec)
                     </label>
                     <input
+                      id={`scene-${scene.id}-duration`}
                       type="number"
                       min={0.5}
                       max={60}
@@ -1479,10 +1509,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-media-type`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Asset Type
                     </label>
                     <select
+                      id={`scene-${scene.id}-media-type`}
                       value={scene.mediaType}
                       onChange={(e) =>
                         handleScenePatch(scene.id, {
@@ -1500,10 +1534,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-transition`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Transition
                     </label>
                     <select
+                      id={`scene-${scene.id}-transition`}
                       value={scene.transition}
                       onChange={(e) =>
                         handleScenePatch(scene.id, {
@@ -1521,10 +1559,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-effect`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Visual Effect
                     </label>
                     <select
+                      id={`scene-${scene.id}-effect`}
                       value={scene.effect}
                       onChange={(e) =>
                         handleScenePatch(scene.id, {
@@ -1542,10 +1584,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-camera-motion`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Camera Motion (Plan)
                     </label>
                     <select
+                      id={`scene-${scene.id}-camera-motion`}
                       value={scene.cameraMotion}
                       onChange={(e) =>
                         handleScenePatch(scene.id, {
@@ -1566,10 +1612,14 @@ export function StoryboardReviewPanel({
                 {/* Text Fields */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-narration`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Scene Narration
                     </label>
                     <textarea
+                      id={`scene-${scene.id}-narration`}
                       ref={(el) => {
                         narrationTextareaRefs.current[scene.id] = el;
                       }}
@@ -1585,10 +1635,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-visual-description`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Visual Description
                     </label>
                     <textarea
+                      id={`scene-${scene.id}-visual-description`}
                       rows={2}
                       maxLength={600}
                       aria-label={`Scene ${index + 1} visual description`}
@@ -1601,10 +1655,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-on-screen-text`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       On-Screen Text / Caption
                     </label>
                     <input
+                      id={`scene-${scene.id}-on-screen-text`}
                       type="text"
                       maxLength={220}
                       aria-label={`Scene ${index + 1} on-screen text`}
@@ -1617,10 +1675,14 @@ export function StoryboardReviewPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+                    <label
+                      htmlFor={`scene-${scene.id}-keywords`}
+                      className="block text-[11px] font-medium text-zinc-400 mb-1"
+                    >
                       Stock Media Search Keywords (comma-separated)
                     </label>
                     <input
+                      id={`scene-${scene.id}-keywords`}
                       type="text"
                       maxLength={320}
                       aria-label={`Scene ${index + 1} search keywords`}
@@ -1689,16 +1751,20 @@ export function StoryboardReviewPanel({
 
       {/* On-Demand Single-Asset Media Preview Modal */}
       {previewTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Scene Assigned Media Preview"
-        >
-          <div className="w-full max-w-3xl rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div
+            ref={previewDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="scene-media-preview-title"
+            className="w-full max-w-3xl rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
+          >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white truncate">
+                <p
+                  id="scene-media-preview-title"
+                  className="text-sm font-semibold text-white truncate"
+                >
                   {previewTarget.scene.title} — {previewTarget.asset.name}
                 </p>
                 <p className="text-[11px] font-mono text-zinc-400 tabular-nums">

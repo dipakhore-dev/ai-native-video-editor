@@ -21,6 +21,7 @@ import { useStudio } from "../context/StudioContext";
 import type { MediaAsset, MediaKind } from "../types/studio";
 import { formatBytes, formatTimecode } from "../utils/media";
 import { loadAllLocalStoryboardDrafts } from "../utils/storyboard";
+import { useDialogAccessibility } from "../utils/useDialogAccessibility";
 
 export function MediaLibraryPage() {
   const {
@@ -41,6 +42,8 @@ export function MediaLibraryPage() {
   } = useStudio();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
+  const metaDialogRef = useRef<HTMLFormElement | null>(null);
   const [filter, setFilter] = useState<"all" | MediaKind>("all");
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -52,6 +55,21 @@ export function MediaLibraryPage() {
   const [metaTagsInput, setMetaTagsInput] = useState("");
   const [metaDescriptionInput, setMetaDescriptionInput] = useState("");
   const [savingMeta, setSavingMeta] = useState(false);
+
+  useDialogAccessibility({
+    open: Boolean(previewAsset),
+    containerRef: previewDialogRef,
+    onClose: () => setPreviewAsset(null),
+  });
+
+  useDialogAccessibility({
+    open: Boolean(editingMetaAsset),
+    containerRef: metaDialogRef,
+    onClose: () => {
+      if (!savingMeta) setEditingMetaAsset(null);
+    },
+    disableEscape: savingMeta,
+  });
 
   const openMetaEditor = (asset: MediaAsset) => {
     setEditingMetaAsset(asset);
@@ -270,7 +288,11 @@ export function MediaLibraryPage() {
         </div>
 
         {cleanupNotice && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between"
+          >
             <span>{cleanupNotice}</span>
             <button type="button" onClick={() => setCleanupNotice(null)} className="text-emerald-300 hover:text-white">
               Dismiss
@@ -289,11 +311,17 @@ export function MediaLibraryPage() {
 
         {/* Filter & Search Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#111114] border border-zinc-800/80 self-start">
+          <div
+            className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#111114] border border-zinc-800/80 self-start"
+            role="tablist"
+            aria-label="Filter media assets by type"
+          >
             {(["all", "video", "image", "audio"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
+                role="tab"
+                aria-selected={filter === tab}
                 onClick={() => setFilter(tab)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                   filter === tab ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
@@ -306,12 +334,13 @@ export function MediaLibraryPage() {
 
           <div className="flex items-center gap-2.5">
             <div className="relative flex-1 sm:w-64">
-              <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search filenames, tags, or descriptions..."
+                aria-label="Search media filenames, tags, or descriptions"
                 className="w-full rounded-lg border border-zinc-800 bg-[#111114] pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
               />
             </div>
@@ -324,6 +353,7 @@ export function MediaLibraryPage() {
                   viewMode === "grid" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white"
                 }`}
                 aria-label="Grid view"
+                aria-pressed={viewMode === "grid"}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
               </button>
@@ -334,6 +364,7 @@ export function MediaLibraryPage() {
                   viewMode === "list" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white"
                 }`}
                 aria-label="List view"
+                aria-pressed={viewMode === "list"}
               >
                 <List className="h-3.5 w-3.5" />
               </button>
@@ -602,15 +633,20 @@ export function MediaLibraryPage() {
 
       {/* Preview Modal */}
       {previewAsset && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-3xl rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div
+            ref={previewDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="media-preview-title"
+            tabIndex={-1}
+            className="w-full max-w-3xl rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
+          >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-white truncate">{previewAsset.name}</p>
+                <h2 id="media-preview-title" className="text-sm font-medium text-white truncate">
+                  {previewAsset.name}
+                </h2>
                 <p className="text-[11px] font-mono text-zinc-400 tabular-nums">
                   {previewAsset.width && previewAsset.height
                     ? `${previewAsset.width}×${previewAsset.height} · `
@@ -679,20 +715,21 @@ export function MediaLibraryPage() {
 
       {/* Tags & Description Metadata Modal */}
       {editingMetaAsset && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <form
+            ref={metaDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="media-meta-title"
+            tabIndex={-1}
             onSubmit={handleSaveMeta}
             className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white truncate">
+                <h2 id="media-meta-title" className="text-sm font-semibold text-white truncate">
                   Media Tags &amp; Description
-                </p>
+                </h2>
                 <p className="text-[11px] text-zinc-400 truncate">{editingMetaAsset.name}</p>
               </div>
               <button
@@ -707,10 +744,14 @@ export function MediaLibraryPage() {
 
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                <label
+                  htmlFor="media-meta-tags"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
                   Keywords / Tags (comma-separated)
                 </label>
                 <input
+                  id="media-meta-tags"
                   type="text"
                   maxLength={320}
                   value={metaTagsInput}
@@ -724,10 +765,14 @@ export function MediaLibraryPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                <label
+                  htmlFor="media-meta-description"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
                   Description (optional)
                 </label>
                 <textarea
+                  id="media-meta-description"
                   rows={3}
                   maxLength={400}
                   value={metaDescriptionInput}

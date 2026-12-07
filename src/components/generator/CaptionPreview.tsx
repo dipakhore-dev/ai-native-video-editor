@@ -316,7 +316,7 @@ export function CaptionPreview({
             />
           ) : (
             <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-zinc-900 to-black px-4 text-center">
-              <span className="text-[11px] font-mono text-zinc-600 line-clamp-2">{sceneTitle}</span>
+              <span className="text-[11px] font-mono text-zinc-400 line-clamp-2">{sceneTitle}</span>
             </div>
           )}
 

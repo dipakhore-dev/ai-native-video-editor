@@ -83,6 +83,7 @@ export function EditorPage() {
   const [previewMediaError, setPreviewMediaError] = useState<string | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const actionsMenuRef = useRef<HTMLDivElement | null>(null);
+  const mobileActionsTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!mobileActionsOpen) return;
@@ -94,6 +95,9 @@ export function EditorPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMobileActionsOpen(false);
+        window.requestAnimationFrame(() => {
+          mobileActionsTriggerRef.current?.focus({ preventScroll: true });
+        });
       }
     };
     document.addEventListener("mousedown", handlePointerDown);
@@ -460,6 +464,7 @@ export function EditorPage() {
             className={`relative ${projects.length === 0 ? "sm:hidden" : "md:hidden"}`}
           >
             <button
+              ref={mobileActionsTriggerRef}
               type="button"
               onClick={() => setMobileActionsOpen((prev) => !prev)}
               className={`inline-flex items-center justify-center rounded-lg border p-1.5 transition-colors ${
@@ -732,6 +737,7 @@ export function EditorPage() {
                     value={binSearch}
                     onChange={(e) => setBinSearch(e.target.value)}
                     placeholder="Filter bin..."
+                    aria-label="Filter project media bin"
                     className="w-full rounded-md border border-zinc-800 bg-[#09090B] pl-7 pr-2.5 py-1.5 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
                   />
                 </div>

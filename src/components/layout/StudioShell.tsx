@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   LayoutDashboard,
   Film,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useStudio } from "../../context/StudioContext";
 import type { AppRoute } from "../../types/studio";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 
 const avatarDirectorImg = new URL(
   "../../assets/images/avatar_director_1794647537537.jpg",
@@ -77,6 +78,13 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
     setCreateProjectModalOpen,
   } = useStudio();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+
+  useDialogAccessibility({
+    open: mobileMenuOpen,
+    containerRef: mobileDrawerRef,
+    onClose: () => setMobileMenuOpen(false),
+  });
 
   const handleNav = (id: AppRoute) => {
     navigate(id);
@@ -133,6 +141,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
               sidebarCollapsed ? "px-0" : ""
             }`}
             title="Create Project"
+            aria-label={sidebarCollapsed ? "Create Project" : undefined}
           >
             <Plus className="h-4 w-4 shrink-0" />
             {!sidebarCollapsed && <span>Create Project</span>}
@@ -148,6 +157,8 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
+                aria-current={active ? "page" : undefined}
+                aria-label={sidebarCollapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   active
                     ? "bg-zinc-800/90 text-white border border-zinc-700/60"
@@ -180,6 +191,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                 sidebarCollapsed ? "justify-center px-0" : ""
               }`}
               title="Sign Out"
+              aria-label={sidebarCollapsed ? "Sign Out" : undefined}
             >
               <LogOut className="h-4 w-4 shrink-0" />
               {!sidebarCollapsed && <span>Sign Out</span>}
@@ -192,6 +204,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                 sidebarCollapsed ? "justify-center px-0" : ""
               }`}
               title="Sign In / Register"
+              aria-label={sidebarCollapsed ? "Account Sign In" : undefined}
             >
               <LogIn className="h-4 w-4 shrink-0" />
               {!sidebarCollapsed && <span>Account Sign In</span>}
@@ -204,6 +217,8 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             className={`w-full flex items-center gap-2.5 rounded-lg p-2 hover:bg-zinc-900 transition-colors text-left ${
               sidebarCollapsed ? "justify-center" : ""
             }`}
+            title={sidebarCollapsed ? `${sessionUser.displayName} — Account Settings` : undefined}
+            aria-label={sidebarCollapsed ? `${sessionUser.displayName} — Account Settings` : undefined}
           >
             <img
               src={avatarDirectorImg}
@@ -229,13 +244,22 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 bg-[#0D0D10] border-r border-zinc-800 flex flex-col h-full">
+          <aside
+            ref={mobileDrawerRef}
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-nav-title"
+            className="relative z-10 w-64 bg-[#0D0D10] border-r border-zinc-800 flex flex-col h-full"
+          >
             <div className="h-14 flex items-center justify-between px-4 border-b border-zinc-800">
-              <span className="font-display text-sm font-semibold text-white">AI Studio</span>
+              <span id="mobile-nav-title" className="font-display text-sm font-semibold text-white">
+                AI Studio
+              </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 text-zinc-400 hover:text-white"
+                className="p-1.5 text-zinc-400 hover:text-white rounded-md"
                 aria-label="Close navigation"
               >
                 <X className="h-4 w-4" />
@@ -254,7 +278,10 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                 <span>Create Project</span>
               </button>
             </div>
-            <nav className="flex-1 px-2.5 space-y-1">
+            <nav
+              className="flex-1 px-2.5 space-y-1 overflow-y-auto"
+              aria-label="Mobile Workspace Navigation"
+            >
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = route === item.id;
@@ -263,17 +290,20 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                     key={item.id}
                     type="button"
                     onClick={() => handleNav(item.id)}
+                    aria-current={active ? "page" : undefined}
                     className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium ${
                       active ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-violet-400" : ""}`} />
                     <span>{item.label}</span>
                   </button>
                 );
               })}
+            </nav>
+            <div className="p-3 border-t border-zinc-800/80 space-y-2">
               {authLoading ? (
-                <div className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-500">
+                <div className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500">
                   <LogIn className="h-4 w-4 shrink-0 animate-pulse" />
                   <span>Checking session...</span>
                 </div>
@@ -284,7 +314,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                     setMobileMenuOpen(false);
                     void logoutSession();
                   }}
-                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-400 hover:text-white"
+                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-white"
                 >
                   <LogOut className="h-4 w-4 shrink-0" />
                   <span>Sign Out</span>
@@ -293,13 +323,33 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                 <button
                   type="button"
                   onClick={() => handleNav("auth")}
-                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-zinc-400 hover:text-white"
+                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-white"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span>Account Sign In</span>
                 </button>
               )}
-            </nav>
+              <button
+                type="button"
+                onClick={() => handleNav("settings")}
+                className="w-full flex items-center gap-2.5 rounded-lg p-2 hover:bg-zinc-900 transition-colors text-left"
+              >
+                <img
+                  src={avatarDirectorImg}
+                  alt={sessionUser.displayName}
+                  referrerPolicy="no-referrer"
+                  className="h-8 w-8 rounded-lg object-cover shrink-0 border border-zinc-800"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-zinc-200 truncate">
+                    {sessionUser.displayName}
+                  </p>
+                  <p className="text-[11px] text-zinc-500 truncate">
+                    {sessionUser.workspaceName}
+                  </p>
+                </div>
+              </button>
+            </div>
           </aside>
         </div>
       )}
@@ -317,6 +367,8 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden rounded-md p-2 -ml-1 text-zinc-400 hover:bg-zinc-900 hover:text-white shrink-0"
               aria-label="Open menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -360,7 +412,11 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
         </header>
 
         {(sessionNotice || lastSaveError) && (
-          <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-3">
+          <div
+            role="status"
+            aria-live="polite"
+            className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-3"
+          >
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
               <span className="truncate">{sessionNotice || lastSaveError}</span>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Download,
   FileJson,
@@ -23,6 +23,7 @@ import {
   getExportFileBlob,
   listAvailableExportFileIds,
 } from "../utils/exportHistoryStorage";
+import { useDialogAccessibility } from "../utils/useDialogAccessibility";
 
 const PROFILE_LABELS: Record<ExportProfileId, string> = {
   fast_preview: "Fast Preview",
@@ -58,6 +59,13 @@ export function ExportsPage() {
   } | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ExportAttempt | null>(null);
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogAccessibility({
+    open: Boolean(previewModal),
+    containerRef: previewDialogRef,
+    onClose: () => setPreviewModal(null),
+  });
 
   useEffect(() => {
     let active = true;
@@ -400,15 +408,18 @@ export function ExportsPage() {
       </div>
 
       {previewModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#111114] p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div
+            ref={previewDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="export-preview-title"
+            tabIndex={-1}
+            className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#111114] p-5 shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-3">
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-white truncate">
+                <h2 id="export-preview-title" className="text-sm font-semibold text-white truncate">
                   {previewModal.attempt.outputFilename || `${previewModal.attempt.projectName}.mp4`}
                 </h2>
                 <p className="text-[11px] text-zinc-400 font-mono tabular-nums mt-0.5">

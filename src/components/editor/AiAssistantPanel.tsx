@@ -233,9 +233,17 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
   return (
     <aside className="w-full lg:w-72 xl:w-84 shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-800/80 bg-[#0D0D10] flex flex-col min-h-[360px] lg:min-h-0">
       {/* Panel Tabs */}
-      <div className="p-2.5 border-b border-zinc-800/80 grid grid-cols-3 gap-1 bg-[#09090B]">
+      <div
+        role="tablist"
+        aria-label="Inspector and Assistant panels"
+        className="p-2.5 border-b border-zinc-800/80 grid grid-cols-3 gap-1 bg-[#09090B]"
+      >
         <button
           type="button"
+          role="tab"
+          id="editor-panel-tab-inspector"
+          aria-selected={tab === "inspector"}
+          aria-controls="editor-panel-inspector"
           onClick={() => setTab("inspector")}
           className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
             tab === "inspector" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
@@ -246,6 +254,10 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
         </button>
         <button
           type="button"
+          role="tab"
+          id="editor-panel-tab-assistant"
+          aria-selected={tab === "assistant"}
+          aria-controls="editor-panel-assistant"
           onClick={() => setTab("assistant")}
           className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
             tab === "assistant" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
@@ -256,6 +268,10 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
         </button>
         <button
           type="button"
+          role="tab"
+          id="editor-panel-tab-subtitles"
+          aria-selected={tab === "subtitles"}
+          aria-controls="editor-panel-subtitles"
           onClick={() => setTab("subtitles")}
           className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
             tab === "subtitles" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
@@ -272,15 +288,27 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
       </div>
 
       {tab === "subtitles" ? (
-        <SubtitlesPanel
-          project={project}
-          selectedClip={selectedClip}
-          playheadTime={playheadTime}
-          playbackClock={playbackClock}
-          onSeek={onSeek}
-        />
+        <div
+          role="tabpanel"
+          id="editor-panel-subtitles"
+          aria-labelledby="editor-panel-tab-subtitles"
+          className="flex-1 flex flex-col min-h-0"
+        >
+          <SubtitlesPanel
+            project={project}
+            selectedClip={selectedClip}
+            playheadTime={playheadTime}
+            playbackClock={playbackClock}
+            onSeek={onSeek}
+          />
+        </div>
       ) : tab === "inspector" ? (
-        <div className="p-4 flex-1 overflow-y-auto space-y-5">
+        <div
+          role="tabpanel"
+          id="editor-panel-inspector"
+          aria-labelledby="editor-panel-tab-inspector"
+          className="p-4 flex-1 overflow-y-auto space-y-5"
+        >
           {selectedClip ? (
             <>
               <div>
@@ -306,8 +334,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
               {selectedClip.kind === "text" && selectedClip.textStyle && (
                 <div className="space-y-3.5 pt-2 border-t border-zinc-800/80">
                   <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Overlay Text</label>
+                    <label
+                      htmlFor="clip-overlay-text"
+                      className="block text-[11px] text-zinc-400 mb-1"
+                    >
+                      Overlay Text
+                    </label>
                     <textarea
+                      id="clip-overlay-text"
                       rows={2}
                       value={selectedClip.textStyle.text}
                       onChange={(e) =>
@@ -319,10 +353,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
+                      <label
+                        htmlFor="clip-font-size"
+                        className="block text-[11px] text-zinc-400 mb-1"
+                      >
                         Font Size ({selectedClip.textStyle.fontSize}px)
                       </label>
                       <input
+                        id="clip-font-size"
                         type="range"
                         min={16}
                         max={72}
@@ -334,8 +372,8 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">Text Color</label>
-                      <div className="flex items-center gap-1.5">
+                      <span className="block text-[11px] text-zinc-400 mb-1">Text Color</span>
+                      <div className="flex items-center gap-1.5" role="group" aria-label="Overlay text color">
                         {["#FFFFFF", "#F4F4F5", "#A78BFA", "#60A5FA", "#FBBF24"].map((col) => (
                           <button
                             key={col}
@@ -348,6 +386,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 : "border-zinc-700"
                             }`}
                             aria-label={`Set text color ${col}`}
+                            aria-pressed={selectedClip.textStyle?.color === col}
                           />
                         ))}
                       </div>
@@ -356,10 +395,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
+                      <label
+                        htmlFor="clip-pos-x"
+                        className="block text-[11px] text-zinc-400 mb-1"
+                      >
                         X Position ({Math.round(selectedClip.textStyle.x)}%)
                       </label>
                       <input
+                        id="clip-pos-x"
                         type="range"
                         min={10}
                         max={90}
@@ -371,10 +414,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
+                      <label
+                        htmlFor="clip-pos-y"
+                        className="block text-[11px] text-zinc-400 mb-1"
+                      >
                         Y Position ({Math.round(selectedClip.textStyle.y)}%)
                       </label>
                       <input
+                        id="clip-pos-y"
                         type="range"
                         min={10}
                         max={90}
@@ -389,12 +436,15 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
 
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span className="text-zinc-400">Backdrop Opacity</span>
+                      <label htmlFor="clip-backdrop-opacity" className="text-zinc-400">
+                        Backdrop Opacity
+                      </label>
                       <span className="font-mono text-zinc-200 tabular-nums">
                         {Math.round(selectedClip.textStyle.backgroundOpacity * 100)}%
                       </span>
                     </div>
                     <input
+                      id="clip-backdrop-opacity"
                       type="range"
                       min={0}
                       max={1}
@@ -413,8 +463,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-800/80">
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">Timeline Start (s)</label>
+                  <label
+                    htmlFor="clip-start-time"
+                    className="block text-[11px] text-zinc-400 mb-1"
+                  >
+                    Timeline Start (s)
+                  </label>
                   <input
+                    id="clip-start-time"
                     type="number"
                     min={0}
                     step={0.1}
@@ -429,8 +485,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">Duration (s)</label>
+                  <label
+                    htmlFor="clip-duration"
+                    className="block text-[11px] text-zinc-400 mb-1"
+                  >
+                    Duration (s)
+                  </label>
                   <input
+                    id="clip-duration"
                     type="number"
                     min={0.5}
                     max={
@@ -459,8 +521,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
               {(selectedClip.kind === "video" || selectedClip.kind === "audio") && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Trim In (s)</label>
+                    <label
+                      htmlFor="clip-trim-in"
+                      className="block text-[11px] text-zinc-400 mb-1"
+                    >
+                      Trim In (s)
+                    </label>
                     <input
+                      id="clip-trim-in"
                       type="number"
                       min={0}
                       max={Math.max(0, selectedClip.sourceDuration - 0.5)}
@@ -483,8 +551,14 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Trim Out (s)</label>
+                    <label
+                      htmlFor="clip-trim-out"
+                      className="block text-[11px] text-zinc-400 mb-1"
+                    >
+                      Trim Out (s)
+                    </label>
                     <input
+                      id="clip-trim-out"
                       type="number"
                       min={Number((selectedClip.inPoint + 0.5).toFixed(1))}
                       max={Number(selectedClip.sourceDuration.toFixed(1))}
@@ -529,6 +603,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                             onClick={() => updateClip(selectedClip.id, { volume: 1 })}
                             className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 hover:text-white"
                             title="Reset volume to 100%"
+                            aria-label="Reset clip audio volume to 100%"
                           >
                             100%
                           </button>
@@ -538,6 +613,8 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           onClick={() =>
                             updateClip(selectedClip.id, { muted: !selectedClip.muted })
                           }
+                          aria-pressed={Boolean(selectedClip.muted)}
+                          aria-label={selectedClip.muted ? "Unmute clip audio" : "Mute clip audio"}
                           className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
                             selectedClip.muted
                               ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
@@ -1556,7 +1633,12 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
           )}
         </div>
       ) : (
-        <div className="flex-1 flex flex-col min-h-0">
+        <div
+          role="tabpanel"
+          id="editor-panel-assistant"
+          aria-labelledby="editor-panel-tab-assistant"
+          className="flex-1 flex flex-col min-h-0"
+        >
           <div className="flex-1 p-3.5 overflow-y-auto space-y-3">
             {messages.length === 0 ? (
               <div className="space-y-3">
@@ -1599,6 +1681,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   return (
                     <div
                       key={m.id}
+                      role="alert"
                       className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200 flex items-start gap-2 leading-relaxed"
                     >
                       <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
@@ -1624,6 +1707,8 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         <button
                           type="button"
                           onClick={() => setExpandedJsonId(isJsonOpen ? null : m.id)}
+                          aria-expanded={isJsonOpen}
+                          aria-label="Inspect AI edit plan JSON"
                           className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 shrink-0"
                           title="Inspect Zod-validated JSON operations"
                         >
@@ -1744,6 +1829,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="e.g. Remove the first 5 seconds..."
+              aria-label="Describe a video editing instruction"
               className="flex-1 min-w-0 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
             />
             <button

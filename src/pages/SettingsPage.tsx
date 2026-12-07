@@ -96,9 +96,17 @@ export function SettingsPage() {
         </div>
 
         {/* Segmented Tabs */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#111114] border border-zinc-800/80">
+        <div
+          role="tablist"
+          aria-label="Account Settings sections"
+          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#111114] border border-zinc-800/80"
+        >
           <button
             type="button"
+            role="tab"
+            id="settings-tab-profile"
+            aria-selected={activeTab === "profile"}
+            aria-controls="settings-panel-profile"
             onClick={() => setActiveTab("profile")}
             className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
               activeTab === "profile" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
@@ -109,6 +117,10 @@ export function SettingsPage() {
           </button>
           <button
             type="button"
+            role="tab"
+            id="settings-tab-integrations"
+            aria-selected={activeTab === "integrations"}
+            aria-controls="settings-panel-integrations"
             onClick={() => setActiveTab("integrations")}
             className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
               activeTab === "integrations"
@@ -121,6 +133,10 @@ export function SettingsPage() {
           </button>
           <button
             type="button"
+            role="tab"
+            id="settings-tab-shortcuts"
+            aria-selected={activeTab === "shortcuts"}
+            aria-controls="settings-panel-shortcuts"
             onClick={() => setActiveTab("shortcuts")}
             className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
               activeTab === "shortcuts"
@@ -135,6 +151,9 @@ export function SettingsPage() {
 
         {activeTab === "profile" && (
           <form
+            role="tabpanel"
+            id="settings-panel-profile"
+            aria-labelledby="settings-tab-profile"
             onSubmit={handleSaveProfile}
             className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-6 space-y-6"
           >
@@ -181,10 +200,14 @@ export function SettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                <label
+                  htmlFor="settings-display-name"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
                   Display Name
                 </label>
                 <input
+                  id="settings-display-name"
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
@@ -192,10 +215,14 @@ export function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                <label
+                  htmlFor="settings-email"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
                   Session Email Label
                 </label>
                 <input
+                  id="settings-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -203,10 +230,14 @@ export function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                <label
+                  htmlFor="settings-workspace"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
                   Workspace Name
                 </label>
                 <input
+                  id="settings-workspace"
                   type="text"
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
@@ -215,10 +246,14 @@ export function SettingsPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label
+                    htmlFor="settings-resolution"
+                    className="block text-xs font-medium text-zinc-300 mb-1.5"
+                  >
                     Default Resolution
                   </label>
                   <select
+                    id="settings-resolution"
                     value={defaultResolution}
                     onChange={(e) => setDefaultResolution(e.target.value as ResolutionOption)}
                     className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -229,10 +264,14 @@ export function SettingsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label
+                    htmlFor="settings-fps"
+                    className="block text-xs font-medium text-zinc-300 mb-1.5"
+                  >
                     Default FPS
                   </label>
                   <select
+                    id="settings-fps"
                     value={defaultFps}
                     onChange={(e) => setDefaultFps(Number(e.target.value) as 24 | 30 | 60)}
                     className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
@@ -246,7 +285,11 @@ export function SettingsPage() {
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <p className="text-xs text-zinc-500">
+              <p
+                role={profileError ? "alert" : "status"}
+                aria-live="polite"
+                className="text-xs text-zinc-500"
+              >
                 {profileError ? (
                   <span className="text-rose-400">{profileError}</span>
                 ) : isAuthenticated ? (
@@ -257,7 +300,11 @@ export function SettingsPage() {
               </p>
               <div className="flex items-center gap-3">
                 {savedNotice && (
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="inline-flex items-center gap-1 text-xs text-emerald-400"
+                  >
                     <Check className="h-3.5 w-3.5" />
                     <span>{isAuthenticated ? "Saved to account" : "Saved to session"}</span>
                   </span>
@@ -275,7 +322,12 @@ export function SettingsPage() {
         )}
 
         {activeTab === "integrations" && (
-          <div className="rounded-2xl border border-zinc-800/80 bg-[#111114] overflow-hidden">
+          <div
+            role="tabpanel"
+            id="settings-panel-integrations"
+            aria-labelledby="settings-tab-integrations"
+            className="rounded-2xl border border-zinc-800/80 bg-[#111114] overflow-hidden"
+          >
             <div className="p-5 border-b border-zinc-800/80 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-white">Server Integration Registry</h2>
@@ -331,7 +383,12 @@ export function SettingsPage() {
         )}
 
         {activeTab === "shortcuts" && (
-          <div className="rounded-2xl border border-zinc-800/80 bg-[#111114] divide-y divide-zinc-800/80">
+          <div
+            role="tabpanel"
+            id="settings-panel-shortcuts"
+            aria-labelledby="settings-tab-shortcuts"
+            className="rounded-2xl border border-zinc-800/80 bg-[#111114] divide-y divide-zinc-800/80"
+          >
             {[
               { keys: "Space", action: "Play / Pause sequence preview" },
               { keys: "V", action: "Activate Select & Move tool" },

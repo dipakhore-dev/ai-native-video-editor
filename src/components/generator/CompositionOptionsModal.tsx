@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 import type {
   CompositionAspectFitMode,
   CompositionCameraMotionMode,
@@ -31,6 +32,13 @@ export function CompositionOptionsModal({
   onApply,
 }: CompositionOptionsModalProps) {
   const [draft, setDraft] = useState<StoryboardCompositionOptions>(options);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogAccessibility({
+    open,
+    containerRef: dialogRef,
+    onClose,
+  });
 
   useEffect(() => {
     if (open) {
@@ -48,17 +56,19 @@ export function CompositionOptionsModal({
   const cameraMotionMode = draft.cameraMotionMode ?? "ai_recommended";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Timeline Composition Options"
-    >
-      <div className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="comp-options-title"
+        tabIndex={-1}
+        className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      >
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-violet-400" />
-            <h2 className="font-display text-sm font-semibold text-white">
+            <SlidersHorizontal className="h-4 w-4 text-violet-400" aria-hidden="true" />
+            <h2 id="comp-options-title" className="font-display text-sm font-semibold text-white">
               Timeline Composition Options
             </h2>
           </div>

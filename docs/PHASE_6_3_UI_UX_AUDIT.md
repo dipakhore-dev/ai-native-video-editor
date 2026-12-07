@@ -249,7 +249,7 @@ Execute polish work in four focused, low-risk waves, verifying compilation and l
 
 ## 10. Final Verdict
 
-**`IMPROVEMENTS REQUIRED`** (Waves 2–4 pending; Wave 1 responsive layout fixes complete)
+**`IMPROVEMENTS REQUIRED`** (Waves 1–2 complete; Waves 3–4 pending)
 
 The platform already delivers a well-crafted dark-mode UI, reliable client-side playback/timeline performance, honest integration/error states, and a deep feature set. Addressing the **Critical** and **High** items above—especially `<640px` editor header overflow, laptop (`1024–1279px`) panel stacking, modal focus management, pointer/touch timeline & canvas dragging, form/control ARIA labeling, `focus-visible` outlines, unconfirmed destructive deletions, and misleading `SettingsPage` / `LandingPage` copy—will bring UI/UX and accessibility polish in line with the production-ready backend and media pipeline.
 
@@ -291,4 +291,64 @@ The platform already delivers a well-crafted dark-mode UI, reliable client-side 
 - **Destructive Safety (Critical):** `ConfirmDialog` confirmation gates for unused asset deletion / **Clean Unused** (`MediaLibraryPage`), saved draft deletion (`AiGeneratorPage`), `Clear Voiceovers`, `Remove` voiceover, `Clear` scene captions, and `Remove Scene`.
 - **Pointer/Touch Interactions (Critical):** Unified `onPointerDown` / touch drag, trim, and canvas overlay movement in `MultitrackTimeline` and `EditorPreviewStage`.
 - **Other Responsive Forms & Copy Polish (High / Medium / Low):** Fixed `grid-cols-3` selects in `CreateProjectModal` / `SlideGeneratorModal`, `SettingsPage` read-only authenticated email field & tab wrapping, `AiGeneratorPage` mobile mode tabs & long storyboard accordions, `ExportModal` summary wrapping, `"Phase 5.5.x"` copy cleanup, `LandingPage` architecture copy alignment, and Wave 4 live browser QA.
+
+---
+
+## 12. Wave 2 Implementation & Verification Record
+
+### Implemented Changes (Accessibility Improvements)
+
+1. **Modal & Drawer Focus Management (`src/utils/useDialogAccessibility.ts`):**
+   - Added a reusable accessible dialog hook (`useDialogAccessibility`) with stacked-dialog awareness (`openDialogStack`), initial focus placement (preserving `autoFocus` targets when already focused inside the modal), `Tab`/`Shift+Tab` focus trapping, stray `focusin` containment, `Escape` key dismissal (respecting active rendering/export locks via `disableEscape`), and focus restoration to the triggering element on close/unmount.
+   - Wired across all 10 modal dialogs plus the `StudioShell` mobile drawer: `ConfirmDialog.tsx`, `CreateProjectModal.tsx`, `CompositionOptionsModal.tsx`, `CompositionResultDialog.tsx`, `SlideGeneratorModal.tsx` (`disableEscape: rendering`), `ExportModal.tsx` (`disableEscape: submitting`), `MediaPickerModal.tsx`, `MediaLibraryPage.tsx` (Preview & Metadata modals), `ExportsPage.tsx` (Preview modal), `StoryboardReviewPanel.tsx` (Scene Media Preview modal), and `StudioShell.tsx` (mobile navigation drawer).
+   - Standardized dialog semantics on panel containers (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`), added `aria-expanded` + `aria-controls="mobile-nav-drawer"` on the mobile menu button, added profile/workspace footer parity to the mobile drawer, and restored focus to the Editor `More` menu trigger button on `Escape` dismissal (`EditorPage.tsx`).
+
+2. **Global Keyboard Focus Visibility (`src/index.css`):**
+   - Added unlayered `:focus-visible` outline styles (`outline: 2px solid #8b5cf6; outline-offset: 2px;` for links, buttons, tabs, menuitems, and `[tabindex]`; `outline-offset: 1px` for `input`, `select`, and `textarea`) so keyboard focus remains clearly visible across all dark-surface controls without introducing focus outlines on pointer clicks.
+
+3. **ARIA Roles, Labels & State Cues:**
+   - **Navigation & Tabs:** Added `aria-current={active ? "page" : undefined}` on desktop and mobile navigation items plus collapsed-sidebar `aria-label`s (`StudioShell.tsx`), and semantic `role="tablist"` / `role="tab"` / `aria-selected` / `role="tabpanel"` wiring across `SettingsPage.tsx`, `MediaLibraryPage.tsx`, `MediaPickerModal.tsx`, and `AiAssistantPanel.tsx`.
+   - **Form `<label htmlFor>` Associations & Search/Prompt `aria-label`s:** Linked all form labels to controls via `htmlFor`/`id` in `CreateProjectModal.tsx`, `SettingsPage.tsx`, `ExportModal.tsx`, `SlideGeneratorModal.tsx`, `MediaLibraryPage.tsx`, `StoryboardReviewPanel.tsx` (storyboard metadata + per-scene duration/selects/text fields), `AiAssistantPanel.tsx` (overlay text, sliders, start/duration/trim inputs), and `SubtitlesPanel.tsx` (source clip, language, font size, background opacity, plus cue `aria-label`s). Added `aria-label`s to search/prompt inputs in `MediaLibraryPage.tsx`, `MediaPickerModal.tsx`, `EditorPage.tsx`, and `AiAssistantPanel.tsx`.
+   - **Compact Controls & Toggle States:** Added `aria-label` and `aria-pressed` to `MultitrackTimeline.tsx` (`Select`, `Razor`, `Snap`, track Mute/Lock), `SubtitlesPanel.tsx` (`Visible`/`Hidden`, vertical position buttons), `MediaLibraryPage.tsx` (Grid/List toggle), and `AiAssistantPanel.tsx` (text color presets, clip Mute, `Reset clip audio volume to 100%`, `Inspect AI edit plan JSON` with `aria-expanded`), plus `aria-label`s on `EditorPreviewStage.tsx` skip/frame transport buttons.
+   - **Live Feedback & Contrast Remediation:** Added `role="status"` / `role="alert"` and `aria-live` announcements in `ExportModal.tsx`, `MediaLibraryPage.tsx`, `SettingsPage.tsx`, `StoryboardReviewPanel.tsx`, `SubtitlesPanel.tsx`, `StudioShell.tsx`, and `AiAssistantPanel.tsx`. Upgraded failing `text-zinc-600` readable labels in `MultitrackTimeline.tsx` (`Drop MP3, WAV, or M4A audio clips onto A1`) and `CaptionPreview.tsx` (`{sceneTitle}` fallback) to `text-zinc-400`.
+
+### Files Changed in Wave 2
+
+- `src/utils/useDialogAccessibility.ts` (new)
+- `src/index.css`
+- `src/components/common/ConfirmDialog.tsx`
+- `src/components/common/CreateProjectModal.tsx`
+- `src/components/generator/CompositionOptionsModal.tsx`
+- `src/components/generator/CompositionResultDialog.tsx`
+- `src/components/generator/SlideGeneratorModal.tsx`
+- `src/components/generator/MediaPickerModal.tsx`
+- `src/components/generator/StoryboardReviewPanel.tsx`
+- `src/components/generator/CaptionPreview.tsx`
+- `src/components/editor/ExportModal.tsx`
+- `src/components/editor/AiAssistantPanel.tsx`
+- `src/components/editor/SubtitlesPanel.tsx`
+- `src/components/editor/MultitrackTimeline.tsx`
+- `src/components/editor/EditorPreviewStage.tsx`
+- `src/components/layout/StudioShell.tsx`
+- `src/pages/MediaLibraryPage.tsx`
+- `src/pages/ExportsPage.tsx`
+- `src/pages/SettingsPage.tsx`
+- `src/pages/EditorPage.tsx`
+- `scripts/verify_wave2_accessibility.ts` (added focused Wave 2 accessibility verification script)
+- `docs/PHASE_6_3_UI_UX_AUDIT.md` (this record)
+
+### Verification Executed
+
+- **TypeScript check (`npm run lint` / `tsc --noEmit`):** Passed with zero errors.
+- **Production build (`npm run build` / `vite build`):** Succeeded.
+- **Focused accessibility verification (`npx tsx scripts/verify_wave2_accessibility.ts`):** Passed (5/5 check groups covering modal/drawer focus hook wiring, global `:focus-visible` styles, navigation & `tablist` ARIA semantics, `<label htmlFor>` / `aria-label` / `aria-pressed` coverage, and live regions / contrast upgrades).
+- **Wave 1 regression check (`npx tsx scripts/verify_wave1_responsive.ts`):** Passed (2/2 check groups confirming Wave 1 mobile header and `1024px–1279px` `lg` layout remain intact).
+- **Verification Limitations (Not Executed):** Real-browser keyboard traversal, actual computed focus-ring inspection across nested scrollable containers, and assistive-technology screen-reader testing (NVDA / VoiceOver) were not executed in this environment and remain pending live browser QA.
+
+### Remaining Issues (Deferred to Waves 3–4)
+
+- **Destructive Safety (Critical):** `ConfirmDialog` confirmation gates for unused asset deletion / **Clean Unused** (`MediaLibraryPage`), saved draft deletion (`AiGeneratorPage`), `Clear Voiceovers`, `Remove` voiceover, `Clear` scene captions, and `Remove Scene`.
+- **Pointer/Touch Interactions (Critical):** Unified `onPointerDown` / touch drag, trim, and canvas overlay movement in `MultitrackTimeline` and `EditorPreviewStage`.
+- **Remaining Forms, Ergonomics & Copy Polish (High / Medium / Low):** Fixed `grid-cols-3` selects in `CreateProjectModal` / `SlideGeneratorModal`, `SettingsPage` read-only authenticated email behavior & tab wrapping, `AiGeneratorPage` mobile mode tabs & long storyboard accordions, `ExportModal` summary wrapping, `"Phase 5.5.x"` copy cleanup, `LandingPage` architecture copy alignment, and live browser / screen-reader verification.
+
 

@@ -1606,6 +1606,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
               }}
               className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
               title="Jump to start"
+              aria-label="Jump to start"
             >
               <SkipBack className="h-4 w-4" />
             </button>
@@ -1617,6 +1618,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
               }}
               className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
               title="Step back 1 frame"
+              aria-label="Step back 1 frame"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -1641,6 +1643,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
               }}
               className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
               title="Step forward 1 frame"
+              aria-label="Step forward 1 frame"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -1653,6 +1656,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
               }}
               className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
               title="Jump to end"
+              aria-label="Jump to end"
             >
               <SkipForward className="h-4 w-4" />
             </button>

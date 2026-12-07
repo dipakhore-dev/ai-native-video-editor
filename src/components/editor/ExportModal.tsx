@@ -32,6 +32,7 @@ import type {
 import { formatBytes, formatTimecode, resolveClipSourceFile } from "../../utils/media";
 import { getSubtitleStyle } from "../../utils/subtitles";
 import { buildStructuredTimelineSpec, resolveDimensions } from "../../utils/timeline";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 
 interface ExportModalProps {
   project: Project;
@@ -338,6 +339,7 @@ export function ExportModal({
     return { effectsCount, transitionsCount, kenBurnsCount, audioCount };
   }, [project.clips]);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const activeJobIdRef = useRef<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const cancellingRef = useRef(false);
@@ -989,17 +991,31 @@ export function ExportModal({
     URL.revokeObjectURL(url);
   };
 
+  useDialogAccessibility({
+    open: true,
+    containerRef: dialogRef,
+    onClose: () => {
+      if (!submitting) onClose();
+    },
+    disableEscape: submitting,
+  });
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="export-modal-title"
+        tabIndex={-1}
+        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl"
+      >
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
           <div className="flex items-center gap-2">
-            <Download className="h-4 w-4 text-violet-400" />
-            <h2 className="text-base font-semibold text-white">Export Video</h2>
+            <Download className="h-4 w-4 text-violet-400" aria-hidden="true" />
+            <h2 id="export-modal-title" className="text-base font-semibold text-white">
+              Export Video
+            </h2>
           </div>
           <button
             type="button"
@@ -1022,8 +1038,14 @@ export function ExportModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Format</label>
+              <label
+                htmlFor="export-format"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
+              >
+                Format
+              </label>
               <select
+                id="export-format"
                 value={format}
                 disabled={submitting}
                 onChange={(e) => setFormat(e.target.value as "mp4" | "webm" | "mov")}
@@ -1035,8 +1057,11 @@ export function ExportModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Frame Rate</label>
+              <label htmlFor="export-fps" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Frame Rate
+              </label>
               <select
+                id="export-fps"
                 value={fps}
                 disabled={submitting}
                 onChange={(e) => setFps(Number(e.target.value))}
@@ -1051,10 +1076,14 @@ export function ExportModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label
+                htmlFor="export-profile"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
+              >
                 Export Profile
               </label>
               <select
+                id="export-profile"
                 value={exportProfile}
                 disabled={submitting}
                 onChange={(e) => setExportProfile(e.target.value as ExportProfileId)}
@@ -1066,10 +1095,14 @@ export function ExportModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label
+                htmlFor="export-engine"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
+              >
                 Encoding Engine
               </label>
               <select
+                id="export-engine"
                 value={encodingMode}
                 disabled={submitting}
                 onChange={(e) => setEncodingMode(e.target.value as HardwareEncodingMode)}
@@ -1175,6 +1208,8 @@ export function ExportModal({
 
           {submitting && liveProgress && (
             <div
+              role="status"
+              aria-live="polite"
               className="rounded-lg border border-violet-500/30 bg-[#09090B] p-3 space-y-2"
               data-testid="export-progress-panel"
             >
@@ -1209,6 +1244,8 @@ export function ExportModal({
 
           {feedback && (
             <div
+              role={feedback.kind === "error" ? "alert" : "status"}
+              aria-live={feedback.kind === "error" ? "assertive" : "polite"}
               className={`rounded-lg border p-3 text-xs space-y-2 ${
                 feedback.kind === "success"
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"

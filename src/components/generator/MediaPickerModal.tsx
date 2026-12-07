@@ -21,6 +21,7 @@ import type {
 } from "../../types/studio";
 import { formatBytes, formatTimecode } from "../../utils/media";
 import { scoreAssetForScene } from "../../utils/storyboardMedia";
+import { useDialogAccessibility } from "../../utils/useDialogAccessibility";
 
 interface MediaPickerModalProps {
   open: boolean;
@@ -51,9 +52,16 @@ export function MediaPickerModal({
   onUploadFilesForScene,
   onImportStockResult,
 }: MediaPickerModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const importAbortRef = useRef<AbortController | null>(null);
+
+  useDialogAccessibility({
+    open: Boolean(open && scene),
+    containerRef: dialogRef,
+    onClose,
+  });
 
   const [activeTab, setActiveTab] = useState<"library" | "stock">(initialTab);
   const [libraryFilter, setLibraryFilter] = useState<"all" | "video" | "image">("all");
@@ -210,12 +218,7 @@ export function MediaPickerModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Choose Scene Visual Media"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <input
         ref={fileInputRef}
         type="file"
@@ -228,13 +231,20 @@ export function MediaPickerModal({
         }}
       />
 
-      <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="media-picker-title"
+        tabIndex={-1}
+        className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white truncate">
+            <h2 id="media-picker-title" className="text-sm font-semibold text-white truncate">
               Select Visual Media — {scene.title}
-            </p>
+            </h2>
             <p className="text-[11px] text-zinc-400">
               Target: {aspectRatio} · Scene Duration {scene.duration.toFixed(1)}s · Keywords:{" "}
               {scene.mediaKeywords.join(", ")}
@@ -252,9 +262,11 @@ export function MediaPickerModal({
 
         {/* Tabs */}
         <div className="px-5 pt-3 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1" role="tablist" aria-label="Media source">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "library"}
               onClick={() => setActiveTab("library")}
               className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                 activeTab === "library"
@@ -266,6 +278,8 @@ export function MediaPickerModal({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "stock"}
               onClick={() => setActiveTab("stock")}
               className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                 activeTab === "stock"
@@ -293,11 +307,17 @@ export function MediaPickerModal({
           {activeTab === "library" ? (
             <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800 self-start">
+                <div
+                  className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800 self-start"
+                  role="tablist"
+                  aria-label="Filter local visuals by media type"
+                >
                   {(["all", "video", "image"] as const).map((kind) => (
                     <button
                       key={kind}
                       type="button"
+                      role="tab"
+                      aria-selected={libraryFilter === kind}
                       onClick={() => setLibraryFilter(kind)}
                       className={`rounded-md px-3 py-1 text-xs font-medium capitalize ${
                         libraryFilter === kind
@@ -311,12 +331,13 @@ export function MediaPickerModal({
                 </div>
 
                 <div className="relative flex-1 sm:max-w-xs">
-                  <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
                     type="text"
                     value={librarySearch}
                     onChange={(e) => setLibrarySearch(e.target.value)}
                     placeholder="Filter filenames or tags..."
+                    aria-label="Filter local media filenames or tags"
                     className="w-full rounded-lg border border-zinc-800 bg-[#09090B] pl-9 pr-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
                   />
                 </div>
@@ -413,13 +434,14 @@ export function MediaPickerModal({
                 <>
                   <form onSubmit={handleStockSearch} className="flex flex-wrap items-center gap-2">
                     <div className="relative flex-1 min-w-[200px]">
-                      <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                       <input
                         type="text"
                         maxLength={120}
                         value={stockQuery}
                         onChange={(e) => setStockQuery(e.target.value)}
                         placeholder="Search free Pexels photos or videos..."
+                        aria-label="Search free stock photos or videos"
                         className="w-full rounded-lg border border-zinc-800 bg-[#09090B] pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
                       />
                     </div>
@@ -427,6 +449,7 @@ export function MediaPickerModal({
                     <select
                       value={stockMediaType}
                       onChange={(e) => setStockMediaType(e.target.value as "video" | "image")}
+                      aria-label="Stock media type"
                       className="rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
                     >
                       <option value="video">Stock Videos</option>

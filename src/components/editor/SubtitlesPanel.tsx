@@ -302,8 +302,11 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
 
           <div className="grid grid-cols-1 gap-2">
             <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Source Clip</label>
+              <label htmlFor="sub-source-clip" className="block text-[11px] text-zinc-400 mb-1">
+                Source Clip
+              </label>
               <select
+                id="sub-source-clip"
                 value={targetClip?.id ?? ""}
                 onChange={(e) => setTargetClipId(e.target.value)}
                 disabled={generating || videoClips.length === 0}
@@ -322,8 +325,11 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             </div>
 
             <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Spoken Language</label>
+              <label htmlFor="sub-language" className="block text-[11px] text-zinc-400 mb-1">
+                Spoken Language
+              </label>
               <select
+                id="sub-language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
                 disabled={generating}
@@ -361,6 +367,8 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
         {/* Feedback Banner */}
         {feedback && (
           <div
+            role={feedback.kind === "error" ? "alert" : "status"}
+            aria-live={feedback.kind === "error" ? "assertive" : "polite"}
             className={`rounded-lg border p-2.5 text-xs space-y-1.5 leading-relaxed ${
               feedback.kind === "success"
                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
@@ -399,6 +407,8 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             <button
               type="button"
               onClick={() => updateSubtitleStyle({ enabled: !style.enabled })}
+              aria-pressed={style.enabled}
+              aria-label={style.enabled ? "Hide subtitles overlay" : "Show subtitles overlay"}
               className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                 style.enabled
                   ? "border-violet-500/40 bg-violet-500/15 text-violet-200"
@@ -412,10 +422,11 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">
+              <label htmlFor="sub-font-size" className="block text-[11px] text-zinc-400 mb-1">
                 Font Size ({style.fontSize}px)
               </label>
               <input
+                id="sub-font-size"
                 type="range"
                 min={14}
                 max={64}
@@ -426,12 +437,13 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             </div>
 
             <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Position</label>
-              <div className="grid grid-cols-3 gap-1">
+              <span className="block text-[11px] text-zinc-400 mb-1">Position</span>
+              <div className="grid grid-cols-3 gap-1" role="group" aria-label="Subtitle vertical position">
                 {(["top", "middle", "bottom"] as SubtitlePosition[]).map((pos) => (
                   <button
                     key={pos}
                     type="button"
+                    aria-pressed={style.position === pos}
                     onClick={() => updateSubtitleStyle({ position: pos })}
                     className={`rounded py-1 text-[10px] font-medium capitalize border transition-colors ${
                       style.position === pos
@@ -497,12 +509,15 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
 
           <div>
             <div className="flex items-center justify-between text-[11px] mb-1">
-              <span className="text-zinc-400">Background Opacity</span>
+              <label htmlFor="sub-bg-opacity" className="text-zinc-400">
+                Background Opacity
+              </label>
               <span className="font-mono text-zinc-200 tabular-nums">
                 {Math.round(style.backgroundOpacity * 100)}%
               </span>
             </div>
             <input
+              id="sub-bg-opacity"
               type="range"
               min={0}
               max={1}
@@ -635,6 +650,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                       rows={2}
                       dir="auto"
                       value={cue.text}
+                      aria-label={`Cue ${idx + 1} subtitle text`}
                       onChange={(e) =>
                         updateSubtitleSegment(cue.id, { text: e.target.value })
                       }
