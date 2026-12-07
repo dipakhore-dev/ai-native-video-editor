@@ -41,9 +41,9 @@ async function startServer() {
   }
 
   const app = express();
-  app.set("trust proxy", 1);
+  const { port, nodeEnv, trustProxy } = getEnvConfig();
+  app.set("trust proxy", trustProxy);
   app.disable("x-powered-by");
-  const { port, nodeEnv } = getEnvConfig();
 
   // Attempt MongoDB connection when MONGODB_URI is provided; preview mode continues gracefully if unset
   await connectDatabase();

@@ -40,10 +40,7 @@ export function createRateLimiter(options: RateLimiterOptions) {
     }
 
     const authReq = req as AuthenticatedRequest;
-    const ip =
-      (typeof req.headers["x-forwarded-for"] === "string"
-        ? req.headers["x-forwarded-for"].split(",")[0].trim()
-        : req.ip) || "unknown";
+    const ip = req.ip || req.socket?.remoteAddress || "unknown";
     const subject = authReq.userId ? `user:${authReq.userId}` : `ip:${ip}`;
     const key = `${options.name}:${subject}`;
 

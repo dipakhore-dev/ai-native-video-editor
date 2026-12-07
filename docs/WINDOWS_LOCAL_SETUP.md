@@ -323,12 +323,43 @@ CAPTIONS_MAX_CONCURRENT_JOBS="1"
 ---
 
 
-## Deploying to Production (Linux / Docker / Reverse Proxy)
+## Running in Production Mode on Windows (PowerShell) & Reverse Proxies
 
-When promoting from local Windows development to production (`NODE_ENV=production` / `APP_ENV=production`):
+When promoting from local development (`npm run dev`) to local or reverse-proxied production (`NODE_ENV=production` / `APP_ENV=production`):
 
-1. **Secrets & Origins**: Set a 32+ character `JWT_SECRET`, a 16+ character `VIDEO_PROCESSOR_API_KEY` shared identically between `.env` and `video-processor/.env`, and explicit `APP_URL` / `CORS_ALLOWED_ORIGINS`.
-2. **HTTPS & Timeouts**: Terminate TLS at Nginx/Caddy/Load Balancer, enable `TRUST_PROXY=true`, set `proxy_read_timeout 360s`, and set `client_max_body_size 512m`.
-3. **Health Checks**: Use `GET /api/health/live` for liveness and `GET /api/health/ready` for readiness (fails `503` during graceful shutdown or MongoDB disconnect).
-4. **Backups**: Enable MongoDB Atlas automated backups (or scheduled `mongodump`) — local browser IndexedDB media remains on each user's device, while MongoDB stores accounts, project timelines, and export job records.
+1. **Windows-Compatible Production Startup**:
+   - Ensure `dist/` is built first, then launch the cross-platform production script (`scripts/start-prod.mjs`, which sets `NODE_ENV=production` and invokes local `tsx` without POSIX shell syntax):
+     ```powershell
+     npm run build
+     npm start
+     ```
+   - Start the Python FastAPI service in a second PowerShell window with `APP_ENV="production"` (and matching `VIDEO_PROCESSOR_API_KEY`):
+     ```powershell
+     cd video-processor
+     .\.venv\Scripts\Activate.ps1
+     $env:APP_ENV = "production"
+     uvicorn app.main:app --host 127.0.0.1 --port 8001
+     ```
+2. **Secrets & Origins**: Set a 32+ character `JWT_SECRET` (minimum 16 chars enforced at startup), a 16+ character `VIDEO_PROCESSOR_API_KEY` shared identically between `.env` and `video-processor/.env`, and explicit `APP_URL` / `CORS_ALLOWED_ORIGINS`.
+3. **Configurable `TRUST_PROXY` Security**:
+   - `TRUST_PROXY` defaults to `false` so direct HTTP/LAN deployments never trust client-supplied `X-Forwarded-Proto`, `X-Forwarded-Host`, or `X-Forwarded-For` headers.
+   - Safe values: `false` (direct local connection, default), `loopback` (recommended when Nginx/Caddy/Cloudflare Tunnel runs on the same machine), `1`..`10` (explicit reverse-proxy hop count), or comma-separated IP/CIDR entries (e.g. `127.0.0.1, 10.0.0.0/8`). Avoid `TRUST_PROXY=true` (normalized to `1` with a startup warning).
+   - Behind a TLS-terminating reverse proxy with matching `TRUST_PROXY`, set `proxy_read_timeout 360s` and `client_max_body_size 512m`.
+4. **Python `TEMP_DIR` Behavior (Windows vs Linux)**:
+   - When `TEMP_DIR` is omitted or empty, Python resolves `Path(tempfile.gettempdir()) / "ai-studio-video-processor"`:
+     - **Windows**: `%TEMP%\ai-studio-video-processor` (typically `C:\Users\<user>\AppData\Local\Temp\ai-studio-video-processor`).
+     - **Linux / Docker**: `/tmp/ai-studio-video-processor` (or `$TMPDIR/ai-studio-video-processor`).
+   - Set `TEMP_DIR` in `video-processor/.env` only if you need a custom dedicated folder (must not be a filesystem root such as `C:\` or `/`).
+5. **Same-Origin Architecture & CSRF Guard**:
+   - The supported ₹0 deployment model serves the Vite SPA (`dist/`) and Express `/api/*` routes from the **same origin** (`http://localhost:3000` locally or a single HTTPS reverse proxy such as Nginx, Caddy, or Cloudflare Tunnel).
+   - `csrfProtectionMiddleware` intentionally rejects `Sec-Fetch-Site: cross-site` on mutating requests alongside explicit `CORS_ALLOWED_ORIGINS` origin allowlisting (never wildcard `*` with cookies). Do not deploy frontend static files and Express on separate top-level domains without reverse-proxying `/api/*` under the same origin.
+6. **Health Checks, Protected Integration Readiness & Backups**:
+   - Use `GET /api/health/live` for liveness and `GET /api/health/ready` for readiness (fails `503` during graceful shutdown or MongoDB disconnect).
+   - `GET /api/integrations/status` is rate-limited (`RATE_LIMIT_INTEGRATIONS_MAX`, default `30`/min), sends `Cache-Control: no-store`, coalesces concurrent processor probes, and distinguishes unauthenticated availability booleans from authenticated diagnostics without leaking secrets, keys, internal URLs/ports, or raw errors.
+   - Enable MongoDB Atlas automated snapshots (or `mongodump`) — local IndexedDB media remains in each browser.
+7. **Optional CPU-Only Docker Parity (`video-processor/Dockerfile`)**:
+   - Windows local execution uses `.venv` + native FFmpeg and does **not** require Docker.
+   - For Linux container deployments, `video-processor/Dockerfile` installs `ffmpeg`, `espeak-ng`, `fontconfig`, `fonts-noto-core` (for Hindi Devanagari and Bengali `বাংলা` subtitle burn-in), and `fonts-dejavu-core`, runs as non-root `appuser` with writable `/tmp/ai-studio-video-processor`, configures `/health` `HEALTHCHECK`, and enables clean `SIGTERM` shutdown (`--timeout-graceful-shutdown 15`).
+   - Whisper offline cache defaults to `HF_HOME=/app/.cache/huggingface` with `WHISPER_LOCAL_FILES_ONLY=true`: pass `--build-arg PRECACHE_WHISPER_MODEL=small` at image build time, mount a persistent Hugging Face cache volume at `/app/.cache/huggingface`, or set `WHISPER_LOCAL_FILES_ONLY=false` at runtime.
+   - Piper neural TTS remains strictly optional (mount binaries/voices to `/app/models/piper` and configure `PIPER_EXECUTABLE_PATH` / `PIPER_MODELS_DIR`); `espeak-ng` works out of the box at ₹0 cost.
 

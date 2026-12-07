@@ -109,6 +109,37 @@ class SecurityReliabilityTests(unittest.TestCase):
                 else:
                     os.environ[k] = v
 
+    def test_temp_dir_resolution_and_root_guard(self) -> None:
+        from app.config import DEFAULT_TEMP_DIRNAME, resolve_temp_dir
+
+        prev_temp = os.environ.get("TEMP_DIR")
+        try:
+            os.environ.pop("TEMP_DIR", None)
+            default_dir = get_settings().temp_dir
+            expected_default = (Path(tempfile.gettempdir()) / DEFAULT_TEMP_DIRNAME).resolve()
+            self.assertEqual(default_dir, expected_default)
+
+            os.environ["TEMP_DIR"] = f"  {self.tmp_dir / 'custom_work'}  "
+            custom_settings = get_settings()
+            self.assertEqual(custom_settings.temp_dir, (self.tmp_dir / "custom_work").resolve())
+            self.assertEqual(validate_runtime_settings(custom_settings), [])
+
+            root_path = Path(self.tmp_dir.resolve().anchor)
+            root_settings = _make_settings(temp_dir=root_path)
+            errs_root = validate_runtime_settings(root_settings)
+            self.assertTrue(any("TEMP_DIR" in e for e in errs_root))
+
+            file_path = self.tmp_dir / "not_a_dir.txt"
+            file_path.write_text("x", encoding="utf-8")
+            file_settings = _make_settings(temp_dir=file_path)
+            errs_file = validate_runtime_settings(file_settings)
+            self.assertTrue(any("TEMP_DIR" in e for e in errs_file))
+        finally:
+            if prev_temp is None:
+                os.environ.pop("TEMP_DIR", None)
+            else:
+                os.environ["TEMP_DIR"] = prev_temp
+
     def test_resolve_within_base_blocks_path_traversal(self) -> None:
         valid = resolve_within_base(self.tmp_dir, self.tmp_dir / "job_123" / "clip.mp4")
         self.assertTrue(str(valid).startswith(str(self.tmp_dir.resolve())))

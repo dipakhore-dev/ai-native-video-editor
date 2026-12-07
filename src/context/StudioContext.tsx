@@ -639,6 +639,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         defaultFps: user.defaultFps,
         defaultResolution: user.defaultResolution,
       });
+      void refreshIntegrations();
 
       const [projRes, serverMediaRes, serverJobsRes] = await Promise.all([
         fetchServerProjects(),
@@ -728,7 +729,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    []
+    [refreshIntegrations]
   );
 
   const logoutSession = useCallback(async () => {
@@ -745,7 +746,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       defaultFps: 24,
       defaultResolution: "1080p",
     });
-  }, []);
+    void refreshIntegrations();
+  }, [refreshIntegrations]);
 
   // Hydrate persistent local media from IndexedDB and revoke object URLs cleanly on unmount
   useEffect(() => {

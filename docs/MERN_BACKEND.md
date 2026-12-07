@@ -61,7 +61,7 @@ When `MONGODB_URI` is not configured (such as in the AI Studio preview sandbox),
 - `POST /api/tts/generate`, `GET /api/tts/jobs/:id`, `POST /api/tts/jobs/:id/cancel` — Auth-, CSRF-, and rate-limit-guarded proxy returning FFmpeg-normalized WAV/MP3 audio + `X-TTS-*` headers and job cancellation (`requireAuth`).
 - `GET /api/captions/status` — Inspect local script-caption readiness (`scriptModeAvailable`) and offline `faster-whisper` cache/CPU state (`audioTranscriptionAvailable`, `localFilesOnly`, `model`) (`requireAuth`).
 - `POST /api/captions/from-audio`, `GET /api/captions/jobs/:id`, `POST /api/captions/jobs/:id/cancel` — Auth-, CSRF-, audio-only magic-byte-, and rate-limit-guarded proxy (`X-Captions-Job-Id`) streaming uploaded audio to FastAPI `faster-whisper` with bounded concurrency (`1`) and cooperative cancellation (`requireAuth`).
-- `GET /api/integrations/status` — Includes `storyboardCaptions` alongside `tts`, `videoProcessor`, `aiAssistant`, and `stockMedia`.
+- `GET /api/integrations/status` — Rate-limited (`RATE_LIMIT_INTEGRATIONS_MAX`, `no-store`) readiness summary using `optionalAuth`: returns minimal sanitized availability flags/descriptions to unauthenticated callers (withholding model versions, engine internals, and environment variable names) and full sanitized operational readiness to signed-in users without leaking secrets, internal URLs/ports, or raw errors.
 - `GET /api/ai/requests` — List user's saved AI editing requests (`requireAuth`).
 - `PATCH /api/ai/requests/:id` — Mark an AI edit proposal `applied` or `discarded` (`requireAuth`).
 - `GET /api/exports` — List user's export jobs (`requireAuth`).
@@ -114,10 +114,12 @@ When `MONGODB_URI` is not configured (such as in the AI Studio preview sandbox),
   - `APP_URL` / `CORS_ALLOWED_ORIGINS`: explicit origin allowlist (never wildcard `*`) for CORS and CSRF protection.
   - `VIDEO_PROCESSOR_API_KEY`: required (>= 16 characters) whenever `VIDEO_PROCESSOR_URL` is configured in production.
 - **Transport & Proxy Settings**:
-  - Serve Express over HTTPS behind a TLS-terminating reverse proxy (`trust proxy` enabled when `TRUST_PROXY=true`). HTTP-only auth cookies automatically gain `Secure` over HTTPS.
+  - `TRUST_PROXY` defaults to `false` (ignores untrusted `X-Forwarded-*` headers locally). Behind a TLS-terminating reverse proxy, configure `TRUST_PROXY=loopback`, `1` (or `1`–`10` hops), or explicit IP/CIDR ranges so HTTP-only auth cookies automatically gain `Secure; SameSite=None; Partitioned` over HTTPS without trusting spoofed headers.
   - Configure reverse-proxy request timeouts >= `360s` (`EXPORT_TIMEOUT_MS`) and `client_max_body_size` matching `VIDEO_UPLOAD_MAX_MB`.
+- **Same-Origin Requirement & CSRF Protection**:
+  - The supported deployment architecture is **same-origin** (Express serves both `dist/` and `/api/*`, or a single reverse proxy routes `/api/*` under the frontend origin). `csrfProtectionMiddleware` intentionally rejects `Sec-Fetch-Site: cross-site` requests on state-changing routes alongside explicit `CORS_ALLOWED_ORIGINS` verification.
 - **Rate Limits & Concurrency Guards**:
-  - Auth routes (`/api/auth/*`), AI routes (`/api/ai/*`), and video processing/export routes (`/api/video/*`) enforce bounded per-client rate limits returning `429` with `Retry-After`.
+  - Auth routes (`/api/auth/*`), AI routes (`/api/ai/*`), integration readiness (`GET /api/integrations/status`), and video processing/export routes (`/api/video/*`) enforce bounded per-client rate limits returning `429` with `Retry-After`.
   - MP4 exports enforce global (`MAX_CONCURRENT_EXPORTS`) and per-user (`MAX_USER_ACTIVE_EXPORTS`) concurrency slots plus magic-byte file verification on uploaded media.
 - **Health Probes, Shutdown & Backups**:
   - Liveness probe: `GET /api/health/live` (returns `200`).

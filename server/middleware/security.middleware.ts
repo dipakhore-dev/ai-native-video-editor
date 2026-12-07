@@ -106,12 +106,35 @@ export function requestIdMiddleware(req: RequestWithContext, res: Response, next
   next();
 }
 
+export function isProxyTrustedForRequest(
+  req: Partial<Pick<Request, "app" | "socket" | "connection">>
+): boolean {
+  const appGetter = (req.app as { get?: (key: string) => unknown } | undefined)?.get;
+  if (typeof appGetter !== "function") {
+    return false;
+  }
+  const trustFn = appGetter.call(req.app, "trust proxy fn");
+  if (typeof trustFn === "function") {
+    const remoteAddr =
+      req.socket?.remoteAddress ||
+      (req as { connection?: { remoteAddress?: string } }).connection?.remoteAddress ||
+      "";
+    if (!remoteAddr) {
+      return false;
+    }
+    return Boolean((trustFn as (addr: string, hop: number) => boolean)(remoteAddr, 0));
+  }
+  return Boolean(appGetter.call(req.app, "trust proxy"));
+}
+
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction): void {
   const { isProd } = getEnvConfig();
   const forwardedProto = req.headers["x-forwarded-proto"];
   const protoValue = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
   const isHttps = Boolean(
-    req.secure || protoValue?.split(",")[0]?.trim().toLowerCase() === "https"
+    req.secure ||
+      (isProxyTrustedForRequest(req) &&
+        protoValue?.split(",")[0]?.trim().toLowerCase() === "https")
   );
 
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -147,7 +170,8 @@ export function securityHeadersMiddleware(req: Request, res: Response, next: Nex
 
 export function isOriginAllowedForRequest(
   originHeader: string | undefined,
-  req: Pick<Request, "headers" | "protocol" | "secure">,
+  req: Pick<Request, "headers" | "protocol" | "secure"> &
+    Partial<Pick<Request, "app" | "socket" | "connection">>,
   allowedOrigins: Set<string> = getAllowedOrigins()
 ): boolean {
   if (!originHeader) {
@@ -161,7 +185,9 @@ export function isOriginAllowedForRequest(
     return true;
   }
 
-  const forwardedHost = req.headers["x-forwarded-host"];
+  const forwardedHost = isProxyTrustedForRequest(req)
+    ? req.headers["x-forwarded-host"]
+    : undefined;
   const rawHost =
     (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ||
     req.headers.host;

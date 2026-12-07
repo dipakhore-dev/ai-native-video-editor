@@ -1,7 +1,12 @@
+import net from "node:net";
+
+export type TrustProxySetting = boolean | number | string | string[];
+
 export interface AppEnvConfig {
   port: number;
   nodeEnv: string;
   isProd: boolean;
+  trustProxy: TrustProxySetting;
   mongodbUri: string;
   jwtSecret: string;
   jwtExpiresIn: string;
@@ -26,6 +31,7 @@ export interface AppEnvConfig {
   rateLimitAiMax: number;
   rateLimitVideoMax: number;
   rateLimitExportMax: number;
+  rateLimitIntegrationsMax: number;
   stockMediaProvider: "none" | "pexels";
   pexelsApiKey: string;
   stockMediaRequestTimeoutMs: number;
@@ -65,6 +71,76 @@ function parseBoundedInt(
     return fallback;
   }
   return Math.min(max, Math.max(min, Math.floor(parsed)));
+}
+
+const TRUST_PROXY_PRESETS = new Set(["loopback", "linklocal", "uniquelocal"]);
+
+function isValidIpOrCidr(token: string): boolean {
+  const slashIdx = token.indexOf("/");
+  if (slashIdx === -1) {
+    return net.isIP(token) !== 0;
+  }
+  const ip = token.slice(0, slashIdx);
+  const prefixRaw = token.slice(slashIdx + 1);
+  const ipFamily = net.isIP(ip);
+  if (ipFamily === 0 || !/^\d+$/.test(prefixRaw)) {
+    return false;
+  }
+  const prefix = Number(prefixRaw);
+  const maxPrefix = ipFamily === 4 ? 32 : 128;
+  return prefix >= 0 && prefix <= maxPrefix;
+}
+
+export function parseTrustProxySetting(raw?: string): {
+  value: TrustProxySetting;
+  valid: boolean;
+  usedBooleanTrue?: boolean;
+} {
+  if (raw === undefined || raw.trim() === "") {
+    return { value: false, valid: true };
+  }
+  const trimmed = raw.trim();
+  const lowered = trimmed.toLowerCase();
+
+  if (lowered === "false" || lowered === "0" || lowered === "no" || lowered === "off") {
+    return { value: false, valid: true };
+  }
+  if (lowered === "true" || lowered === "yes" || lowered === "on") {
+    // Normalize legacy boolean true to a single upstream proxy hop so unbounded spoofing is prevented.
+    return { value: 1, valid: true, usedBooleanTrue: true };
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const hops = Number(trimmed);
+    if (Number.isInteger(hops) && hops >= 1 && hops <= 10) {
+      return { value: hops, valid: true };
+    }
+    return { value: false, valid: false };
+  }
+
+  const parts = trimmed
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0) {
+    return { value: false, valid: false };
+  }
+
+  const normalizedParts: string[] = [];
+  for (const part of parts) {
+    const partLower = part.toLowerCase();
+    if (TRUST_PROXY_PRESETS.has(partLower)) {
+      normalizedParts.push(partLower);
+    } else if (isValidIpOrCidr(part)) {
+      normalizedParts.push(part);
+    } else {
+      return { value: false, valid: false };
+    }
+  }
+
+  return {
+    value: normalizedParts.length === 1 ? normalizedParts[0] : normalizedParts,
+    valid: true,
+  };
 }
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
@@ -157,10 +233,12 @@ export function getEnvConfig(env: NodeJS.ProcessEnv = process.env): AppEnvConfig
     env.GEMINI_FALLBACK_MODELS,
     geminiModel
   );
+  const trustProxyParsed = parseTrustProxySetting(env.TRUST_PROXY);
   return {
     port: parseBoundedInt(env.PORT, 3000, 1, 65535),
     nodeEnv,
     isProd: nodeEnv === "production",
+    trustProxy: trustProxyParsed.value,
     mongodbUri: (env.MONGODB_URI || "").trim(),
     jwtSecret: (env.JWT_SECRET || "").trim(),
     jwtExpiresIn: (env.JWT_EXPIRES_IN || "7d").trim() || "7d",
@@ -187,6 +265,7 @@ export function getEnvConfig(env: NodeJS.ProcessEnv = process.env): AppEnvConfig
     rateLimitAiMax: parseBoundedInt(env.RATE_LIMIT_AI_MAX, 20, 1, 500),
     rateLimitVideoMax: parseBoundedInt(env.RATE_LIMIT_VIDEO_MAX, 40, 1, 1000),
     rateLimitExportMax: parseBoundedInt(env.RATE_LIMIT_EXPORT_MAX, 10, 1, 200),
+    rateLimitIntegrationsMax: parseBoundedInt(env.RATE_LIMIT_INTEGRATIONS_MAX, 30, 1, 500),
     stockMediaProvider:
       (env.STOCK_MEDIA_PROVIDER || "none").trim().toLowerCase() === "pexels"
         ? "pexels"
@@ -329,6 +408,17 @@ export function validateStartupEnv(env: NodeJS.ProcessEnv = process.env): Startu
     if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
       errors.push("PORT must be an integer between 1 and 65535.");
     }
+  }
+
+  const trustProxyParsed = parseTrustProxySetting(env.TRUST_PROXY);
+  if (!trustProxyParsed.valid) {
+    errors.push(
+      "TRUST_PROXY must be false, 1-10 (proxy hop count), or a comma-separated list of loopback, linklocal, uniquelocal, IP, or CIDR values."
+    );
+  } else if (trustProxyParsed.usedBooleanTrue) {
+    warnings.push(
+      "TRUST_PROXY=true normalized to single-hop trust (1). Set TRUST_PROXY=1 or TRUST_PROXY=loopback explicitly."
+    );
   }
 
   if (env.VIDEO_UPLOAD_MAX_MB !== undefined && env.VIDEO_UPLOAD_MAX_MB.trim() !== "") {

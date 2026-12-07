@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { getAuthCookieMaxAgeMs, getEnvConfig, isJwtConfigured } from "../config/env.ts";
 import { isDatabaseConnected } from "../config/database.ts";
 import { UserModel, type IUser } from "../models/User.ts";
+import { isOriginAllowedForRequest, isProxyTrustedForRequest } from "./security.middleware.ts";
 
 export interface AuthenticatedRequest extends Request {
   user?: IUser;
@@ -18,14 +19,22 @@ interface JwtPayload {
 export function isHttpsRequest(req?: Request): boolean {
   const { isProd, clientOrigin } = getEnvConfig();
   if (req) {
-    const forwardedProto = req.headers["x-forwarded-proto"];
-    const protoValue = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
-    if (req.secure || protoValue?.split(",")[0]?.trim().toLowerCase() === "https") {
+    if (req.secure) {
       return true;
     }
+    if (isProxyTrustedForRequest(req)) {
+      const forwardedProto = req.headers["x-forwarded-proto"];
+      const protoValue = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
+      if (protoValue?.split(",")[0]?.trim().toLowerCase() === "https") {
+        return true;
+      }
+    }
     const originHeader = typeof req.headers.origin === "string" ? req.headers.origin : "";
+    if (/^https:\/\//i.test(originHeader) && isOriginAllowedForRequest(originHeader, req)) {
+      return true;
+    }
     const refererHeader = typeof req.headers.referer === "string" ? req.headers.referer : "";
-    if (/^https:\/\//i.test(originHeader) || /^https:\/\//i.test(refererHeader)) {
+    if (/^https:\/\//i.test(refererHeader) && isOriginAllowedForRequest(refererHeader, req)) {
       return true;
     }
     return false;

@@ -1,8 +1,18 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+
+DEFAULT_TEMP_DIRNAME = "ai-studio-video-processor"
+
+
+def resolve_temp_dir(raw_temp_dir: str | None = None) -> Path:
+    cleaned = (raw_temp_dir or "").strip().strip('"').strip("'")
+    if not cleaned:
+        return (Path(tempfile.gettempdir()) / DEFAULT_TEMP_DIRNAME).resolve()
+    return Path(cleaned).expanduser().resolve()
 
 
 @dataclass(frozen=True)
@@ -89,7 +99,7 @@ def get_settings() -> ProcessorSettings:
         api_key=os.getenv("VIDEO_PROCESSOR_API_KEY", "").strip(),
         ffmpeg_bin=os.getenv("FFMPEG_BIN", "ffmpeg").strip() or "ffmpeg",
         ffprobe_bin=os.getenv("FFPROBE_BIN", "ffprobe").strip() or "ffprobe",
-        temp_dir=Path(os.getenv("TEMP_DIR", "/tmp/ai-studio-video-processor")),
+        temp_dir=resolve_temp_dir(os.getenv("TEMP_DIR")),
         max_upload_bytes=max_mb * 1024 * 1024,
         ffprobe_timeout_sec=probe_timeout,
         ffmpeg_timeout_sec=ffmpeg_timeout,
@@ -141,6 +151,11 @@ def validate_runtime_settings(settings: ProcessorSettings) -> list[str]:
         errors.append("CAPTIONS_MAX_CONCURRENT_JOBS must be 1 or 2.")
     if settings.captions_max_audio_mb < 1 or settings.captions_max_audio_mb > 100:
         errors.append("CAPTIONS_MAX_AUDIO_MB must be between 1 and 100.")
+    resolved_temp = settings.temp_dir.resolve()
+    if resolved_temp == Path(resolved_temp.anchor) or len(resolved_temp.parts) <= 1:
+        errors.append("TEMP_DIR must point to a dedicated subdirectory, not a filesystem root.")
+    elif resolved_temp.exists() and not resolved_temp.is_dir():
+        errors.append("TEMP_DIR must point to a directory path, not an existing file.")
     if settings.app_env == "production":
         if (
             not settings.api_key
