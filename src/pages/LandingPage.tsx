@@ -1,6 +1,19 @@
 import { ArrowRight, Film, Layers, Cpu, Terminal, Play } from "lucide-react";
 import { useStudio } from "../context/StudioContext";
 
+const heroEditingSuiteImg = new URL(
+  "../assets/images/hero_editing_suite_1794647536161.jpg",
+  import.meta.url
+).href;
+const featureCinemaFrameImg = new URL(
+  "../assets/images/feature_cinema_frame_1794647536308.jpg",
+  import.meta.url
+).href;
+const featureCinemaLensImg = new URL(
+  "../assets/images/feature_cinema_lens_1794647537129.jpg",
+  import.meta.url
+).href;
+
 export function LandingPage() {
   const { navigate, isAuthenticated, authLoading, sessionUser } = useStudio();
 
@@ -121,7 +134,7 @@ export function LandingPage() {
             <div className="lg:col-span-6">
               <div className="relative h-full min-h-[300px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-zinc-800/90 bg-[#111114]">
                 <img
-                  src="/src/assets/images/hero_editing_suite_1794647536161.jpg"
+                  src={heroEditingSuiteImg}
                   alt="AI Studio dark color grading and multitrack video editing workstation"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
@@ -153,7 +166,7 @@ export function LandingPage() {
             <div className="lg:col-span-2 rounded-2xl border border-zinc-800/80 bg-[#111114] overflow-hidden flex flex-col">
               <div className="relative h-64 sm:h-72 overflow-hidden bg-zinc-950">
                 <img
-                  src="/src/assets/images/feature_cinema_frame_1794647536308.jpg"
+                  src={featureCinemaFrameImg}
                   alt="Cinematic anamorphic frame in sequence preview"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
@@ -190,7 +203,7 @@ export function LandingPage() {
             <div className="rounded-2xl border border-zinc-800/80 bg-[#111114] overflow-hidden flex flex-col">
               <div className="relative h-56 overflow-hidden bg-zinc-950">
                 <img
-                  src="/src/assets/images/feature_cinema_lens_1794647537129.jpg"
+                  src={featureCinemaLensImg}
                   alt="Precision cinema prime lens for media inspection"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"

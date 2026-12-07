@@ -5,6 +5,11 @@ import { useStudio } from "../context/StudioContext";
 import { updateAuthProfile } from "../services/api";
 import type { ResolutionOption } from "../types/studio";
 
+const avatarDirectorImg = new URL(
+  "../assets/images/avatar_director_1794647537537.jpg",
+  import.meta.url
+).href;
+
 export function SettingsPage() {
   const {
     sessionUser,
@@ -135,7 +140,7 @@ export function SettingsPage() {
           >
             <div className="flex items-center gap-4 pb-6 border-b border-zinc-800/80">
               <img
-                src="/src/assets/images/avatar_director_1794647537537.jpg"
+                src={avatarDirectorImg}
                 alt={sessionUser.displayName}
                 referrerPolicy="no-referrer"
                 className="h-14 w-14 rounded-xl object-cover border border-zinc-800"

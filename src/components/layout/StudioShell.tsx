@@ -19,6 +19,11 @@ import {
 import { useStudio } from "../../context/StudioContext";
 import type { AppRoute } from "../../types/studio";
 
+const avatarDirectorImg = new URL(
+  "../../assets/images/avatar_director_1794647537537.jpg",
+  import.meta.url
+).href;
+
 interface NavItem {
   id: AppRoute;
   label: string;
@@ -197,7 +202,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             }`}
           >
             <img
-              src="/src/assets/images/avatar_director_1794647537537.jpg"
+              src={avatarDirectorImg}
               alt={sessionUser.displayName}
               referrerPolicy="no-referrer"
               className="h-8 w-8 rounded-lg object-cover shrink-0 border border-zinc-800"
