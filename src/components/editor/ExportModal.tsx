@@ -1029,8 +1029,8 @@ export function ExportModal({
         </div>
 
         <form onSubmit={handleExportSubmit} className="mt-5 space-y-4">
-          <div className="rounded-lg border border-zinc-800/80 bg-[#09090B] p-3 text-xs flex items-center justify-between">
-            <span className="text-zinc-300 font-medium truncate">{project.name}</span>
+          <div className="rounded-lg border border-zinc-800/80 bg-[#09090B] p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span className="text-zinc-300 font-medium truncate max-w-full">{project.name}</span>
             <span className="font-mono text-zinc-400 tabular-nums shrink-0">
               {project.aspectRatio} · {project.clips.length} clips · {formatTimecode(totalDuration)}
             </span>

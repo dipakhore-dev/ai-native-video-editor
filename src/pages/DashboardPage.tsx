@@ -20,6 +20,7 @@ import { ProjectThumbnail } from "../components/common/ProjectThumbnail";
 import { useStudio } from "../context/StudioContext";
 import type { Project } from "../types/studio";
 import { formatBytes, formatTimecode } from "../utils/media";
+import { classifyIntegrationStatus } from "../utils/integrationStatus";
 import { getProjectMediaHealth } from "../utils/projectThumbnails";
 import { PROJECT_TEMPLATES } from "../utils/templates";
 
@@ -423,27 +424,28 @@ export function DashboardPage() {
             </div>
           ) : integrations ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {Object.values(integrations).map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-medium text-white truncate">{item.label}</h3>
-                      <span
-                        className={`text-[11px] font-medium whitespace-nowrap ${
-                          item.connected ? "text-emerald-400" : "text-amber-400"
-                        }`}
-                      >
-                        {item.connected ? "Connected" : "Integration Required"}
-                      </span>
+              {Object.values(integrations).map((item) => {
+                const badge = classifyIntegrationStatus(item);
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-medium text-white truncate">{item.label}</h3>
+                        <span
+                          className={`text-[11px] font-medium whitespace-nowrap ${badge.toneClass}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs font-mono text-zinc-400 truncate">{item.endpoint}</p>
+                      <p className="mt-2 text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
                     </div>
-                    <p className="mt-1 text-xs font-mono text-zinc-500 truncate">{item.endpoint}</p>
-                    <p className="mt-2 text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : null}
 

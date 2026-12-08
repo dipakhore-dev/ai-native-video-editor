@@ -122,7 +122,7 @@ export function StoryboardCompositionSection({
               }`}
             >
               {readiness.ready
-                ? "compositionReady: true"
+                ? "Ready to Compose"
                 : `${readiness.blockingErrors.length} blocker(s)`}
             </span>
           </div>

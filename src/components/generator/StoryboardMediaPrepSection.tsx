@@ -68,7 +68,7 @@ export function StoryboardMediaPrepSection({
               />
             )}
             <h3 className="text-xs font-semibold text-white">
-              Scene Media Preparation (Phase 5.5.2)
+              Scene Media Preparation
             </h3>
             <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
               {summary.readyCount}/{summary.totalScenes} Ready ({summary.progressPercent}%)

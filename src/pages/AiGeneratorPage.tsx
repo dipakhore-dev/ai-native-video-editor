@@ -2237,7 +2237,7 @@ export function AiGeneratorPage() {
             <div
               role="tablist"
               aria-label="Generator modes"
-              className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800/80"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800/80"
             >
               <button
                 type="button"

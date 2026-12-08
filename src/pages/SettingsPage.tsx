@@ -4,6 +4,7 @@ import { StudioShell } from "../components/layout/StudioShell";
 import { useStudio } from "../context/StudioContext";
 import { updateAuthProfile } from "../services/api";
 import type { ResolutionOption } from "../types/studio";
+import { classifyIntegrationStatus } from "../utils/integrationStatus";
 
 const avatarDirectorImg = new URL(
   "../assets/images/avatar_director_1794647537537.jpg",
@@ -56,7 +57,9 @@ export function SettingsPage() {
     e.preventDefault();
     setProfileError(null);
     const nextDisplayName = displayName.trim() || "Editor";
-    const nextEmail = email.trim() || "editor@local.session";
+    const nextEmail = isAuthenticated
+      ? sessionUser.email
+      : email.trim() || "editor@local.session";
     const nextWorkspace = workspaceName.trim() || "Local Studio Session";
 
     if (isAuthenticated) {
@@ -76,7 +79,7 @@ export function SettingsPage() {
 
     updateSessionUser({
       displayName: nextDisplayName,
-      email: isAuthenticated ? sessionUser.email : nextEmail,
+      email: nextEmail,
       workspaceName: nextWorkspace,
       defaultFps,
       defaultResolution,
@@ -91,7 +94,7 @@ export function SettingsPage() {
         <div>
           <h1 className="font-display text-2xl font-semibold text-white">Account Settings</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Configure local workspace defaults and inspect connected external service integrations.
+            Configure profile and project defaults, inspect live server integration status, and review editor shortcuts.
           </p>
         </div>
 
@@ -99,7 +102,7 @@ export function SettingsPage() {
         <div
           role="tablist"
           aria-label="Account Settings sections"
-          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#111114] border border-zinc-800/80"
+          className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-lg bg-[#111114] border border-zinc-800/80 max-w-full"
         >
           <button
             type="button"
@@ -155,24 +158,26 @@ export function SettingsPage() {
             id="settings-panel-profile"
             aria-labelledby="settings-tab-profile"
             onSubmit={handleSaveProfile}
-            className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-6 space-y-6"
+            className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-5 sm:p-6 space-y-6"
           >
-            <div className="flex items-center gap-4 pb-6 border-b border-zinc-800/80">
+            <div className="flex flex-wrap items-center gap-4 pb-6 border-b border-zinc-800/80">
               <img
                 src={avatarDirectorImg}
                 alt={sessionUser.displayName}
                 referrerPolicy="no-referrer"
                 className="h-14 w-14 rounded-xl object-cover border border-zinc-800"
               />
-              <div>
-                <p className="text-sm font-medium text-white">{sessionUser.displayName}</p>
-                <p className="text-xs text-zinc-400 mt-0.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-white truncate">{sessionUser.displayName}</p>
+                <p className="text-xs text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                   {authLoading ? (
                     <span>Checking session status...</span>
                   ) : isAuthenticated ? (
                     <>
-                      <span className="text-emerald-400">Active Mode: Authenticated Account</span> ·{" "}
-                      <span>{sessionUser.email}</span> ·{" "}
+                      <span className="text-emerald-400">Active Mode: Authenticated Account</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="break-all">{sessionUser.email}</span>
+                      <span aria-hidden="true">·</span>
                       <button
                         type="button"
                         onClick={() => void logoutSession()}
@@ -184,13 +189,14 @@ export function SettingsPage() {
                     </>
                   ) : (
                     <>
-                      Active Mode: Local Studio Session ·{" "}
+                      <span>Active Mode: Local Studio Session</span>
+                      <span aria-hidden="true">·</span>
                       <button
                         type="button"
                         onClick={() => navigate("auth")}
                         className="text-violet-400 hover:text-violet-300"
                       >
-                        Connect Identity Provider
+                        Sign In / Create Account
                       </button>
                     </>
                   )}
@@ -219,15 +225,27 @@ export function SettingsPage() {
                   htmlFor="settings-email"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
                 >
-                  Session Email Label
+                  {isAuthenticated ? "Account Email" : "Local Session Email"}
                 </label>
                 <input
                   id="settings-email"
                   type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  value={isAuthenticated ? sessionUser.email : email}
+                  readOnly={isAuthenticated}
+                  aria-readonly={isAuthenticated || undefined}
+                  aria-describedby="settings-email-help"
+                  onChange={(e) => {
+                    if (!isAuthenticated) setEmail(e.target.value);
+                  }}
+                  className={`w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm focus:border-violet-500 focus:outline-none ${
+                    isAuthenticated ? "text-zinc-400 cursor-not-allowed opacity-85" : "text-zinc-100"
+                  }`}
                 />
+                <p id="settings-email-help" className="mt-1 text-[11px] text-zinc-400">
+                  {isAuthenticated
+                    ? "Managed by your signed-in account and cannot be edited here."
+                    : "Used locally for this browser session when not signed in."}
+                </p>
               </div>
               <div>
                 <label
@@ -244,7 +262,7 @@ export function SettingsPage() {
                   className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="settings-resolution"
@@ -284,21 +302,21 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <p
                 role={profileError ? "alert" : "status"}
                 aria-live="polite"
-                className="text-xs text-zinc-500"
+                className="text-xs text-zinc-400"
               >
                 {profileError ? (
                   <span className="text-rose-400">{profileError}</span>
                 ) : isAuthenticated ? (
-                  "Preferences save to your authenticated account."
+                  "Display name, workspace name, and project defaults save to your MongoDB account."
                 ) : (
-                  "Preferences apply to newly created projects in this session."
+                  "Preferences apply to newly created projects in this local browser session."
                 )}
               </p>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 shrink-0">
                 {savedNotice && (
                   <span
                     role="status"
@@ -312,7 +330,7 @@ export function SettingsPage() {
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors disabled:opacity-50"
+                  className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors disabled:opacity-50 whitespace-nowrap"
                 >
                   {savingProfile ? "Saving..." : "Save Preferences"}
                 </button>
@@ -328,18 +346,19 @@ export function SettingsPage() {
             aria-labelledby="settings-tab-integrations"
             className="rounded-2xl border border-zinc-800/80 bg-[#111114] overflow-hidden"
           >
-            <div className="p-5 border-b border-zinc-800/80 flex items-center justify-between">
+            <div className="p-5 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-white">Server Integration Registry</h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Live inspection from GET /api/integrations/status
+                  Live inspection from <code className="font-mono text-zinc-300">GET /api/integrations/status</code>{" "}
+                  showing available, local, optional, unconfigured, and unavailable services.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void refreshIntegrations()}
                 disabled={integrationsLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white transition-colors shrink-0"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${integrationsLoading ? "animate-spin" : ""}`} />
                 <span>Recheck</span>
@@ -354,30 +373,29 @@ export function SettingsPage() {
 
             <div className="divide-y divide-zinc-800/80">
               {integrations &&
-                Object.values(integrations).map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1 max-w-2xl">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="text-sm font-medium text-white">{item.label}</span>
-                        <span className="text-xs font-mono text-zinc-500">{item.endpoint}</span>
+                Object.values(integrations).map((item) => {
+                  const badge = classifyIntegrationStatus(item);
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1 max-w-2xl">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="text-sm font-medium text-white">{item.label}</span>
+                          <span className="text-xs font-mono text-zinc-400">{item.endpoint}</span>
+                        </div>
+                        <p className="text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
                       </div>
-                      <p className="text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
+                      <div className="shrink-0 text-left sm:text-right">
+                        <span className={`text-xs font-medium ${badge.toneClass}`}>
+                          {badge.label}
+                        </span>
+                        <p className="text-[11px] text-zinc-400 mt-0.5">{item.provider}</p>
+                      </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <span
-                        className={`text-xs font-medium ${
-                          item.connected ? "text-emerald-400" : "text-amber-400"
-                        }`}
-                      >
-                        {item.connected ? "Connected" : "Integration Required"}
-                      </span>
-                      <p className="text-[11px] text-zinc-500 mt-0.5">{item.provider}</p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
           </div>
         )}
@@ -391,15 +409,22 @@ export function SettingsPage() {
           >
             {[
               { keys: "Space", action: "Play / Pause sequence preview" },
-              { keys: "V", action: "Activate Select & Move tool" },
-              { keys: "C", action: "Activate Razor Split tool" },
-              { keys: "S", action: "Split selected clip at playhead" },
-              { keys: "Left / Right", action: "Step playhead backward or forward 1 frame" },
-              { keys: "Delete / Backspace", action: "Remove selected clip from timeline" },
+              { keys: "V / C", action: "Switch between Select & Move (V) and Razor Split (C) tools" },
+              { keys: "S", action: "Split selected or playhead-intersecting clip" },
+              { keys: "Ctrl/Cmd + S", action: "Save timeline locally (and sync to MongoDB when signed in)" },
+              { keys: "Ctrl/Cmd + Z / Y", action: "Undo / Redo timeline edits" },
+              { keys: "Left / Right", action: "Step playhead 1 frame, or nudge focused clip / trim handle / canvas overlay" },
+              { keys: "Shift + Left / Right", action: "Larger 1s timeline nudge or 5% preview canvas positioning step" },
+              { keys: "Alt + Left / Right", action: "Reorder focused clip earlier or later on its track" },
+              { keys: "Up / Down", action: "Move focused timeline clip between compatible unlocked tracks (or nudge overlay Y)" },
+              { keys: "Delete / Backspace", action: "Remove selected clip from an unlocked timeline track" },
             ].map((row) => (
-              <div key={row.keys} className="px-6 py-4 flex items-center justify-between text-xs">
+              <div
+                key={row.keys}
+                className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              >
                 <span className="text-zinc-300">{row.action}</span>
-                <kbd className="rounded-md border border-zinc-700 bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-zinc-200">
+                <kbd className="self-start sm:self-auto rounded-md border border-zinc-700 bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-zinc-200 whitespace-nowrap shrink-0">
                   {row.keys}
                 </kbd>
               </div>

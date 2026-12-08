@@ -100,7 +100,7 @@ export function LandingPage() {
                 Precision video editing built for AI-native workflows.
               </h1>
               <p className="mt-5 text-base leading-relaxed text-zinc-400 max-w-xl">
-                Assemble multitrack sequences with local video, audio, and image assets directly in the browser, backed by an open Node.js server ready for AI video synthesis, editorial assistance, and cloud transcoding.
+                Assemble 4-track sequences with local video, audio, and image files directly in the browser, backed by an Express + MongoDB server for project sync, Gemini AI storyboard &amp; editorial assistance, and local Python FFmpeg MP4 export.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -123,11 +123,11 @@ export function LandingPage() {
               </div>
 
               <div className="mt-10 pt-6 border-t border-zinc-800/80 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-400">
-                <span>Local HTML5 Playback</span>
+                <span>Browser IndexedDB Media</span>
                 <span aria-hidden="true">·</span>
-                <span>Multitrack Split &amp; Trim</span>
+                <span>4-Track Timeline &amp; Keyframes</span>
                 <span aria-hidden="true">·</span>
-                <span>Node.js Integration API</span>
+                <span>Local FFmpeg MP4 Export</span>
               </div>
             </div>
 
@@ -157,7 +157,7 @@ export function LandingPage() {
               Core studio capabilities
             </h2>
             <p className="mt-3 text-sm sm:text-base text-zinc-400 leading-relaxed">
-              Every control in the editor works directly on your local files today, while external AI generation, storage, and render queues expose clean server endpoints.
+              Every timeline control runs locally on your media files in the browser, while optional Gemini AI, MongoDB persistence, offline TTS, and Python FFmpeg rendering expose transparent backend endpoints.
             </p>
           </div>
 
@@ -180,10 +180,10 @@ export function LandingPage() {
                     <span className="text-xs font-medium">01. Multitrack Video Editor</span>
                   </div>
                   <h3 className="font-display text-xl font-semibold text-white">
-                    Frame-accurate playback, razor splits, and multi-track layering
+                    Frame-accurate playback, razor splits, keyframes, and 4-track layering
                   </h3>
                   <p className="mt-2.5 text-sm text-zinc-400 leading-relaxed max-w-2xl">
-                    Import local MP4, WebM, image stills, and audio stems. Arrange clips across Video, Overlay, and Audio tracks with real-time scrubbing, playback speed controls, volume mixing, and timeline zoom.
+                    Import local MP4, WebM, image stills, and audio tracks. Arrange clips across Video (V1), Overlay (V2), Text (T1), and Audio (A1) tracks with effects, transitions, keyframe animation, subtitles, and Undo/Redo.
                   </p>
                 </div>
                 <div className="mt-6">
@@ -192,7 +192,7 @@ export function LandingPage() {
                     onClick={() => navigate("editor")}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors"
                   >
-                    <span>Launch Editor Workspace</span>
+                    <span>Open Video Editor</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -217,10 +217,10 @@ export function LandingPage() {
                     <span className="text-xs font-medium">02. Local Media Library</span>
                   </div>
                   <h3 className="font-display text-lg font-semibold text-white">
-                    Instant metadata &amp; canvas frame thumbnails
+                    Browser IndexedDB persistence &amp; instant canvas thumbnails
                   </h3>
                   <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
-                    Inspect resolution, duration, and byte footprint directly in your browser without waiting on cloud uploads.
+                    Inspect resolution, duration, and byte footprint directly in your browser and persist source media in IndexedDB without cloud bucket uploads.
                   </p>
                 </div>
                 <div className="mt-6">
@@ -241,13 +241,13 @@ export function LandingPage() {
               <div>
                 <div className="flex items-center gap-2.5 text-violet-400 mb-3">
                   <Cpu className="h-4 w-4" />
-                  <span className="text-xs font-medium">03. AI Video &amp; Editorial Hooks</span>
+                  <span className="text-xs font-medium">03. AI Storyboard &amp; Editorial Tools</span>
                 </div>
                 <h3 className="font-display text-lg font-semibold text-white">
                   AI Script &amp; Storyboard planning
                 </h3>
                 <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
-                  Plan structured multi-scene scripts, narration, captions, and editor-compatible visual styles with Gemini before composing timelines via local FFmpeg.
+                  Plan structured multi-scene scripts, offline TTS voiceovers, timed captions, and visual effects with Gemini before composing multi-track projects for local FFmpeg MP4 export.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-zinc-800/80">
@@ -256,7 +256,7 @@ export function LandingPage() {
                   onClick={() => navigate("generator")}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200 hover:text-white transition-colors"
                 >
-                  <span>Open Storyboard Studio</span>
+                  <span>Open AI Video Generator</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -270,16 +270,16 @@ export function LandingPage() {
                   <span className="text-xs font-medium">04. Transparent Integration Architecture</span>
                 </div>
                 <h3 className="font-display text-lg font-semibold text-white">
-                  Zero fake processing — clear external service contracts
+                  Honest local-first runtime with live service status reporting
                 </h3>
                 <p className="mt-2 text-sm text-zinc-400 leading-relaxed max-w-2xl">
-                  Every service requiring external infrastructure—database persistence, S3 object storage, GPU video synthesis, FFmpeg transcoding, and user auth—is wired to explicit Node.js API routes with live status reporting.
+                  Every external or optional capability—MongoDB persistence, Gemini AI planning, Pexels stock search, local Python FFmpeg rendering, faster-whisper subtitles, Piper/eSpeak TTS, and cookie auth—is wired to explicit Express routes with live readiness checks.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-zinc-800/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-zinc-400">
                 <span>POST /api/ai/storyboard</span>
                 <span>POST /api/ai/assistant</span>
-                <span>POST /api/exports</span>
+                <span>POST /api/video/export-mp4</span>
                 <span>GET /api/integrations/status</span>
               </div>
             </div>
@@ -291,10 +291,10 @@ export function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5">
               <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
-                Built to run locally first, scale to cloud workers when ready
+                Local-first React workspace backed by MongoDB and local Python FFmpeg
               </h2>
               <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
-                Start cutting local footage immediately inside the React studio workspace, then attach your preferred database, storage bucket, and rendering queue on the Express backend.
+                Start cutting local footage immediately inside the browser with IndexedDB media storage, then sign in or connect local backend services for MongoDB project sync, Gemini assistance, offline TTS, and MP4 exports.
               </p>
               <div className="mt-6">
                 <button
@@ -313,20 +313,20 @@ export function LandingPage() {
                 <p className="text-xs font-medium text-emerald-400 mb-1.5">Active Locally Now</p>
                 <h3 className="text-sm font-semibold text-white">Client Editing Engine</h3>
                 <ul className="mt-3 space-y-2 text-xs text-zinc-400">
-                  <li>Local file upload &amp; canvas frame thumbnails</li>
-                  <li>Synchronized HTML5 video &amp; audio playback</li>
-                  <li>Clip split, trim, reposition, and speed control</li>
-                  <li>Timeline EDL specification JSON download</li>
+                  <li>Browser IndexedDB media library &amp; thumbnails</li>
+                  <li>Synchronized 4-track HTML5 video &amp; Web Audio playback</li>
+                  <li>Split, trim, keyframes, transitions, effects &amp; captions</li>
+                  <li>Timeline JSON specification &amp; local MP4 export prep</li>
                 </ul>
               </div>
               <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
                 <p className="text-xs font-medium text-violet-400 mb-1.5">Server Integration Points</p>
-                <h3 className="text-sm font-semibold text-white">Node.js Backend Endpoints</h3>
+                <h3 className="text-sm font-semibold text-white">Node.js &amp; Python Backend Services</h3>
                 <ul className="mt-3 space-y-2 text-xs text-zinc-400">
-                  <li>PostgreSQL / Firestore project persistence</li>
-                  <li>Gemini editorial assistant via @google/genai</li>
-                  <li>External text/image-to-video worker queue</li>
-                  <li>FFmpeg cloud render &amp; auth provider hooks</li>
+                  <li>MongoDB &amp; Mongoose project and export persistence</li>
+                  <li>Gemini editorial assistant &amp; storyboard planner (@google/genai)</li>
+                  <li>Local Python FastAPI + FFmpeg MP4 &amp; faster-whisper subtitles</li>
+                  <li>Offline Piper/eSpeak TTS, optional Pexels stock &amp; JWT cookie auth</li>
                 </ul>
               </div>
             </div>
@@ -335,7 +335,7 @@ export function LandingPage() {
       </main>
 
       <footer className="border-t border-zinc-800/80 bg-[#09090B]">
-        <div className="mx-auto max-w-7xl px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+        <div className="mx-auto max-w-7xl px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
           <div className="flex items-center gap-3">
             <span className="font-display font-semibold text-zinc-200">AI Studio</span>
             <span aria-hidden="true">·</span>
@@ -345,23 +345,23 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => navigate("dashboard")}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
               Dashboard
             </button>
             <button
               type="button"
               onClick={() => navigate("editor")}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
-              Editor
+              Video Editor
             </button>
             <button
               type="button"
               onClick={() => navigate("auth")}
-              className="hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-200 transition-colors"
             >
-              Sign In
+              {isAuthenticated ? "Account" : "Sign In"}
             </button>
           </div>
         </div>

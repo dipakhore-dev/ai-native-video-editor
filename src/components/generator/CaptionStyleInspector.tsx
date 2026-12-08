@@ -327,7 +327,7 @@ export function CaptionStyleInspector({
         Preview styling renders proportionally across 16:9, 9:16, and 1:1 frames. Standard{" "}
         <code className="font-mono text-zinc-400">.srt</code> and{" "}
         <code className="font-mono text-zinc-400">.vtt</code> downloads export cue timestamps and plain
-        text (visual styling applies during live preview and Phase 5.5.5+ FFmpeg composition).
+        text (visual styling applies during live preview and FFmpeg timeline export).
       </p>
     </div>
   );

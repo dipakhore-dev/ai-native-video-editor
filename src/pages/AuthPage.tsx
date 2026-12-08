@@ -119,8 +119,8 @@ export function AuthPage() {
             </h1>
             <p className="mt-1.5 text-xs text-zinc-400">
               {mode === "login"
-                ? "Connect to your configured authentication provider or continue locally."
-                : "Register a workspace profile once an identity store is attached."}
+                ? "Sign in with your account to sync MongoDB projects, or continue in a local browser session."
+                : "Create an account synced with MongoDB and HTTP-only session cookies."}
             </p>
           </div>
 
