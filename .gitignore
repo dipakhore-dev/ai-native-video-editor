@@ -3,6 +3,10 @@ build/
 dist/
 coverage/
 .DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
 *.log
 .env*
 !.env.example
@@ -14,8 +18,10 @@ __pycache__/
 .pytest_cache/
 video-processor/.env
 video-processor/.env.*
-video-processor/.env.example
+!video-processor/.env.example
 tmp/
+temp/
+*.tmp
 uploads/
 exports/
 server-uploads/

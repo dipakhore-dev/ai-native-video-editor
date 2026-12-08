@@ -1,14 +1,19 @@
 {
-  "name": "react-example",
+  "name": "ai-native-video-editor",
   "private": true,
   "version": "0.0.0",
+  "description": "Independently developed student project for local-first AI-assisted video creation, multi-track timeline editing, and MP4 export.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dipakhore-dev/ai-native-video-editor"
+  },
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
     "start": "node scripts/start-prod.mjs",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
