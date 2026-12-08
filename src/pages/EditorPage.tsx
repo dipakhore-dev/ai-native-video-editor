@@ -687,7 +687,7 @@ export function EditorPage() {
           )}
 
           {/* Upper Editor Split: Media Bin | Video Preview | Inspector & AI Assistant */}
-          <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+          <div className="flex-1 min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
             {/* Left Media Bin (with Drag & Drop) */}
             <aside
               onDragOver={(e) => {

@@ -95,7 +95,7 @@ const TransportTimecode = React.memo(function TransportTimecode({
   const playheadTime = usePlaybackTime(playbackClock);
 
   return (
-    <div className="font-mono text-xs text-zinc-200 tabular-nums min-w-[140px]">
+    <div className="font-mono text-xs text-zinc-200 tabular-nums shrink-0 whitespace-nowrap">
       <span>{formatTimecode(playheadTime, true, fps)}</span>
       <span className="text-zinc-500"> / {formatTimecode(totalDuration, true, fps)}</span>
     </div>
@@ -1430,18 +1430,19 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
 
   const frameAspectClass =
     project.aspectRatio === "9:16"
-      ? "aspect-[9/16] h-full max-h-[250px] xl:max-h-[340px]"
+      ? "aspect-[9/16] h-full max-h-[250px] xl:max-h-[340px] lg:h-[min(100cqh,calc(100cqw*16/9),250px)] xl:h-[min(100cqh,calc(100cqw*16/9),340px)]"
       : project.aspectRatio === "1:1"
-      ? "aspect-square h-full max-h-[250px] xl:max-h-[340px]"
-      : "aspect-video w-full lg:max-w-[460px] xl:max-w-3xl";
+      ? "aspect-square h-full max-h-[250px] xl:max-h-[340px] lg:h-[min(100cqh,100cqw,250px)] xl:h-[min(100cqh,100cqw,340px)]"
+      : "aspect-video w-full lg:max-w-[460px] xl:max-w-3xl lg:w-[min(100cqw,calc(100cqh*16/9),460px)] xl:w-[min(100cqw,calc(100cqh*16/9),768px)]";
 
   return (
-    <section className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#09090B]">
-      <div className="flex-1 p-3 xl:p-4 flex items-center justify-center min-h-[200px] xl:min-h-[260px]">
-        <div
-          ref={previewFrameRef}
-          className={`${frameAspectClass} relative rounded-xl border border-zinc-800 bg-black overflow-hidden flex items-center justify-center shadow-xl`}
-        >
+    <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#09090B]">
+      <div className="flex-1 min-h-[200px] lg:min-h-0 overflow-hidden p-2.5 sm:p-3 xl:p-4 flex items-center justify-center">
+        <div className="w-full lg:h-full min-h-0 flex items-center justify-center lg:[container-type:size]">
+          <div
+            ref={previewFrameRef}
+            className={`${frameAspectClass} relative rounded-xl border border-zinc-800 bg-black overflow-hidden flex items-center justify-center shadow-xl`}
+          >
           {/* Preloading 2-slot V1 Video Element Pool */}
           {([0, 1] as const).map((slotIdx) => {
             const ref = slotIdx === 0 ? v1SlotARef : v1SlotBRef;
@@ -1779,10 +1780,11 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
             {project.resolution} · {project.fps}fps
           </div>
         </div>
+        </div>
       </div>
 
       {/* Scrubber & Transport Bar */}
-      <div className="px-3 xl:px-4 pb-2.5 xl:pb-3 pt-2 border-t border-zinc-800/70 bg-[#0D0D10]/70 space-y-2 shrink-0">
+      <div className="relative z-10 px-3 xl:px-4 pb-2.5 xl:pb-3 pt-2 border-t border-zinc-800/70 bg-[#0D0D10]/70 space-y-2 shrink-0">
         <TransportScrubber
           playbackClock={playbackClock}
           totalDuration={totalDuration}
@@ -1801,7 +1803,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
           />
 
           {/* Transport Buttons */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 xl:gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -1868,7 +1870,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
           </div>
 
           {/* Audio & Speed Controls */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 xl:gap-3">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1892,7 +1894,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 step={0.05}
                 value={masterMuted ? 0 : masterVolume}
                 onChange={(e) => onMasterVolumeChange(Number(e.target.value))}
-                className="w-16 accent-blue-500"
+                className="w-14 xl:w-16 accent-blue-500"
                 aria-label="Master volume"
               />
             </div>
