@@ -10,7 +10,6 @@ import {
   LayoutTemplate,
   Plus,
   RefreshCw,
-  Settings,
   Trash2,
   Upload,
   Wand2,
@@ -79,6 +78,41 @@ export function DashboardPage() {
   }, [projects]);
 
   const showProjectSkeletons = (authLoading || idbHydrating) && projects.length === 0;
+
+  const workspaceStatus = useMemo(() => {
+    if (integrationsLoading && !integrations) {
+      return {
+        label: "Checking workspace status...",
+        toneClass: "text-zinc-400",
+      };
+    }
+    if (integrationsError || !integrations) {
+      return {
+        label: "Local Browser Mode",
+        toneClass: "text-zinc-300",
+      };
+    }
+    const statuses = Object.values(integrations).map((item) => classifyIntegrationStatus(item));
+    const hasUnavailable = statuses.some((status) => status.label === "Unavailable");
+    const hasAvailable = statuses.some((status) => status.label === "Available");
+
+    if (hasUnavailable) {
+      return {
+        label: "Local Workspace Active · Some services unavailable",
+        toneClass: "text-amber-400",
+      };
+    }
+    if (hasAvailable) {
+      return {
+        label: "Workspace Ready",
+        toneClass: "text-emerald-400",
+      };
+    }
+    return {
+      label: "Local Browser Mode",
+      toneClass: "text-zinc-300",
+    };
+  }, [integrations, integrationsLoading, integrationsError]);
 
   const handleQuickUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -229,7 +263,7 @@ export function DashboardPage() {
                 ? "Inspecting local files..."
                 : idbHydrating
                   ? "Loading browser media..."
-                  : `${mediaAssets.length} active IndexedDB ${mediaAssets.length === 1 ? "file" : "files"}`}
+                  : `${mediaAssets.length} local media ${mediaAssets.length === 1 ? "file" : "files"}`}
             </p>
           </div>
 
@@ -242,7 +276,7 @@ export function DashboardPage() {
               {projects.length}
             </p>
             <p className="mt-1.5 text-xs text-zinc-400">
-              {isAuthenticated ? "Synced with MongoDB" : "Saved in local browser storage"}
+              {isAuthenticated ? "Synced with your account" : "Saved in local browser storage"}
             </p>
           </div>
 
@@ -524,115 +558,36 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* 5. Workspace and Integration Status */}
-        <section aria-labelledby="workspace-status-heading" className="space-y-4 pb-2">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2
-                id="workspace-status-heading"
-                className="font-display text-lg font-semibold text-white"
-              >
-                Workspace &amp; Integration Status
-              </h2>
-              <p className="mt-0.5 text-xs text-zinc-400">
-                Storage persistence and connected studio tool availability.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => navigate("settings")}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] px-3 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-200 hover:bg-zinc-900 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Settings className="h-3.5 w-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
-                <span>Settings</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void refreshIntegrations()}
-                disabled={integrationsLoading}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 shrink-0 ${integrationsLoading ? "animate-spin" : ""}`}
-                  aria-hidden="true"
-                />
-                <span>Refresh</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <h3 className="text-sm font-medium text-white">
-                {isAuthenticated
-                  ? "MongoDB Account Sync & Local IndexedDB Active"
-                  : "Local Browser Storage & IndexedDB Active"}
-              </h3>
-              <p className="text-xs leading-relaxed text-zinc-400 max-w-3xl">
-                {isAuthenticated
-                  ? "Your timelines, subtitles, keyframes, and export records sync to MongoDB while large video, image, and audio files stay in browser IndexedDB."
-                  : "Media files stay in browser IndexedDB and timeline drafts save locally in your browser. Sign in from Settings when you want MongoDB project sync."}
-              </p>
-            </div>
+        {/* Compact Workspace Status Bar */}
+        <div className="rounded-xl border border-zinc-800/70 bg-[#111114]/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className={`text-xs font-medium ${workspaceStatus.toneClass}`}>
+              {workspaceStatus.label}
+            </span>
             <button
               type="button"
-              onClick={() => navigate("settings")}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900 px-3.5 min-h-[44px] sm:min-h-[38px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => void refreshIntegrations()}
+              disabled={integrationsLoading}
+              aria-label="Refresh workspace status"
+              title="Refresh status"
+              className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-50 transition-colors shrink-0 cursor-pointer"
             >
-              <span>Manage Integrations</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${integrationsLoading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
             </button>
           </div>
 
-          {integrationsError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200"
-            >
-              {integrationsError}
-            </div>
-          )}
-
-          {integrationsLoading && !integrations ? (
-            <div
-              aria-busy="true"
-              aria-label="Checking studio integrations"
-              className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
-            >
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-28 rounded-xl border border-zinc-800/80 bg-[#111114] animate-pulse"
-                />
-              ))}
-            </div>
-          ) : integrations ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {Object.values(integrations).map((item) => {
-                const badge = classifyIntegrationStatus(item);
-                return (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 flex flex-col justify-between gap-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-sm font-medium text-white min-w-0 break-words">
-                        {item.label}
-                      </h3>
-                      <span
-                        className={`text-xs font-medium whitespace-nowrap shrink-0 ${badge.toneClass}`}
-                      >
-                        {badge.label}
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </section>
+          <button
+            type="button"
+            onClick={() => navigate("settings")}
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Manage Integrations</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <ConfirmDialog
