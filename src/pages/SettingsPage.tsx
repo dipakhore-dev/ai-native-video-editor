@@ -92,8 +92,10 @@ export function SettingsPage() {
     <StudioShell>
       <div className="max-w-5xl mx-auto space-y-6">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-white">Account Settings</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+            Account Settings
+          </h1>
+          <p className="mt-1.5 text-sm text-zinc-400">
             Configure profile and project defaults, inspect live server integration status, and review editor shortcuts.
           </p>
         </div>
@@ -111,11 +113,11 @@ export function SettingsPage() {
             aria-selected={activeTab === "profile"}
             aria-controls="settings-panel-profile"
             onClick={() => setActiveTab("profile")}
-            className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "profile" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            <User className="h-3.5 w-3.5" />
+            <User className="h-3.5 w-3.5 shrink-0" />
             <span>Profile &amp; Defaults</span>
           </button>
           <button
@@ -125,13 +127,13 @@ export function SettingsPage() {
             aria-selected={activeTab === "integrations"}
             aria-controls="settings-panel-integrations"
             onClick={() => setActiveTab("integrations")}
-            className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "integrations"
                 ? "bg-zinc-800 text-white"
                 : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            <PlugZap className="h-3.5 w-3.5" />
+            <PlugZap className="h-3.5 w-3.5 shrink-0" />
             <span>Service Integrations</span>
           </button>
           <button
@@ -141,13 +143,13 @@ export function SettingsPage() {
             aria-selected={activeTab === "shortcuts"}
             aria-controls="settings-panel-shortcuts"
             onClick={() => setActiveTab("shortcuts")}
-            className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "shortcuts"
                 ? "bg-zinc-800 text-white"
                 : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            <Keyboard className="h-3.5 w-3.5" />
+            <Keyboard className="h-3.5 w-3.5 shrink-0" />
             <span>Shortcuts</span>
           </button>
         </div>
@@ -160,52 +162,60 @@ export function SettingsPage() {
             onSubmit={handleSaveProfile}
             className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-5 sm:p-6 space-y-6"
           >
-            <div className="flex flex-wrap items-center gap-4 pb-6 border-b border-zinc-800/80">
-              <img
-                src={avatarDirectorImg}
-                alt={sessionUser.displayName}
-                referrerPolicy="no-referrer"
-                className="h-14 w-14 rounded-xl object-cover border border-zinc-800"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-white truncate">{sessionUser.displayName}</p>
-                <p className="text-xs text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <div className="flex flex-wrap items-start sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                <img
+                  src={avatarDirectorImg}
+                  alt={sessionUser.displayName}
+                  referrerPolicy="no-referrer"
+                  className="h-14 w-14 rounded-xl object-cover border border-zinc-800 shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-white truncate">{sessionUser.displayName}</p>
                   {authLoading ? (
-                    <span>Checking session status...</span>
+                    <p className="text-xs text-zinc-400 mt-1">Checking session status...</p>
                   ) : isAuthenticated ? (
-                    <>
-                      <span className="text-emerald-400">Active Mode: Authenticated Account</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+                      <span className="text-emerald-400 font-medium">
+                        Active Mode: Authenticated Account
+                      </span>
                       <span aria-hidden="true">·</span>
-                      <span className="break-all">{sessionUser.email}</span>
-                      <span aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        onClick={() => void logoutSession()}
-                        className="inline-flex items-center gap-1 text-zinc-300 hover:text-white"
-                      >
-                        <LogOut className="h-3 w-3 inline" />
-                        <span>Sign Out</span>
-                      </button>
-                    </>
+                      <span className="break-all text-zinc-300">{sessionUser.email}</span>
+                    </div>
                   ) : (
-                    <>
-                      <span>Active Mode: Local Studio Session</span>
-                      <span aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        onClick={() => navigate("auth")}
-                        className="text-violet-400 hover:text-violet-300"
-                      >
-                        Sign In / Create Account
-                      </button>
-                    </>
+                    <p className="mt-1 text-xs text-zinc-400 break-words">
+                      Active Mode: Local Studio Session
+                    </p>
                   )}
-                </p>
+                </div>
               </div>
+
+              {!authLoading && (
+                <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+                  {isAuthenticated ? (
+                    <button
+                      type="button"
+                      onClick={() => void logoutSession()}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-lg border border-zinc-700/80 bg-[#09090B] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:border-zinc-600 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5 shrink-0" />
+                      <span>Sign Out</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate("auth")}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-lg border border-violet-500/40 bg-violet-500/10 px-3.5 py-2 text-xs font-medium text-violet-300 hover:bg-violet-500/20 hover:text-violet-200 transition-colors cursor-pointer"
+                    >
+                      <span>Sign In / Create Account</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="settings-display-name"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -217,10 +227,10 @@ export function SettingsPage() {
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:outline-offset-1 transition-colors"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="settings-email"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -237,17 +247,17 @@ export function SettingsPage() {
                   onChange={(e) => {
                     if (!isAuthenticated) setEmail(e.target.value);
                   }}
-                  className={`w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm focus:border-violet-500 focus:outline-none ${
+                  className={`w-full min-h-[44px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm focus:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:outline-offset-1 transition-colors ${
                     isAuthenticated ? "text-zinc-400 cursor-not-allowed opacity-85" : "text-zinc-100"
                   }`}
                 />
-                <p id="settings-email-help" className="mt-1 text-[11px] text-zinc-400">
+                <p id="settings-email-help" className="mt-1.5 text-xs text-zinc-400 break-words">
                   {isAuthenticated
                     ? "Managed by your signed-in account and cannot be edited here."
                     : "Used locally for this browser session when not signed in."}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="settings-workspace"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -259,11 +269,11 @@ export function SettingsPage() {
                   type="text"
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:outline-offset-1 transition-colors"
                 />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                <div className="min-w-0">
                   <label
                     htmlFor="settings-resolution"
                     className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -274,14 +284,14 @@ export function SettingsPage() {
                     id="settings-resolution"
                     value={defaultResolution}
                     onChange={(e) => setDefaultResolution(e.target.value as ResolutionOption)}
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:outline-offset-1 transition-colors"
                   >
                     <option value="1080p">1080p</option>
                     <option value="4K">4K</option>
                     <option value="720p">720p</option>
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="settings-fps"
                     className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -292,7 +302,7 @@ export function SettingsPage() {
                     id="settings-fps"
                     value={defaultFps}
                     onChange={(e) => setDefaultFps(Number(e.target.value) as 24 | 30 | 60)}
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 text-sm text-zinc-100 focus:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:outline-offset-1 transition-colors"
                   >
                     <option value={24}>24 fps</option>
                     <option value={30}>30 fps</option>
@@ -306,7 +316,7 @@ export function SettingsPage() {
               <p
                 role={profileError ? "alert" : "status"}
                 aria-live="polite"
-                className="text-xs text-zinc-400"
+                className="text-xs text-zinc-400 min-w-0 break-words"
               >
                 {profileError ? (
                   <span className="text-rose-400">{profileError}</span>
@@ -316,21 +326,22 @@ export function SettingsPage() {
                   "Preferences apply to newly created projects in this local browser session."
                 )}
               </p>
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto shrink-0">
                 {savedNotice && (
                   <span
                     role="status"
                     aria-live="polite"
                     className="inline-flex items-center gap-1 text-xs text-emerald-400"
                   >
-                    <Check className="h-3.5 w-3.5" />
+                    <Check className="h-3.5 w-3.5 shrink-0" />
                     <span>{isAuthenticated ? "Saved to account" : "Saved to session"}</span>
                   </span>
                 )}
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors disabled:opacity-50 whitespace-nowrap"
+                  aria-busy={savingProfile || undefined}
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] w-full sm:w-auto rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white hover:bg-violet-500 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
                   {savingProfile ? "Saving..." : "Save Preferences"}
                 </button>
@@ -347,27 +358,43 @@ export function SettingsPage() {
             className="rounded-2xl border border-zinc-800/80 bg-[#111114] overflow-hidden"
           >
             <div className="p-5 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-              <div>
+              <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-semibold text-white">Server Integration Registry</h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Live inspection from <code className="font-mono text-zinc-300">GET /api/integrations/status</code>{" "}
-                  showing available, local, optional, unconfigured, and unavailable services.
+                <p className="text-xs text-zinc-400 mt-0.5 break-words">
+                  Live status of connected, local, optional, unconfigured, and unavailable studio services.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void refreshIntegrations()}
                 disabled={integrationsLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white transition-colors shrink-0"
+                aria-busy={integrationsLoading || undefined}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white hover:border-zinc-700 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${integrationsLoading ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`h-3.5 w-3.5 shrink-0 ${integrationsLoading ? "animate-spin" : ""}`}
+                />
                 <span>Recheck</span>
               </button>
             </div>
 
             {integrationsError && (
-              <div className="p-4 text-xs text-rose-300 bg-rose-500/10 border-b border-rose-500/20">
+              <div
+                role="alert"
+                className="p-4 text-xs text-rose-300 bg-rose-500/10 border-b border-rose-500/20 min-w-0 break-words"
+              >
                 {integrationsError}
+              </div>
+            )}
+
+            {integrationsLoading && !integrations && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-5 text-xs text-zinc-400 flex items-center gap-2"
+              >
+                <RefreshCw className="h-3.5 w-3.5 animate-spin shrink-0 text-violet-400" />
+                <span>Checking service integration status...</span>
               </div>
             )}
 
@@ -380,18 +407,21 @@ export function SettingsPage() {
                       key={item.id}
                       className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
-                      <div className="space-y-1 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="text-sm font-medium text-white">{item.label}</span>
-                          <span className="text-xs font-mono text-zinc-400">{item.endpoint}</span>
+                      <div className="space-y-1 max-w-2xl min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                          <span className="text-sm font-medium text-white break-words">
+                            {item.label}
+                          </span>
                         </div>
-                        <p className="text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
+                        <p className="text-xs text-zinc-400 leading-relaxed break-words">
+                          {item.summary}
+                        </p>
                       </div>
-                      <div className="shrink-0 text-left sm:text-right">
+                      <div className="shrink-0 text-left sm:text-right min-w-0">
                         <span className={`text-xs font-medium ${badge.toneClass}`}>
                           {badge.label}
                         </span>
-                        <p className="text-[11px] text-zinc-400 mt-0.5">{item.provider}</p>
+                        <p className="text-xs text-zinc-400 mt-0.5 break-words">{item.provider}</p>
                       </div>
                     </div>
                   );
@@ -423,7 +453,7 @@ export function SettingsPage() {
                 key={row.keys}
                 className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
-                <span className="text-zinc-300">{row.action}</span>
+                <span className="text-zinc-300 min-w-0 break-words">{row.action}</span>
                 <kbd className="self-start sm:self-auto rounded-md border border-zinc-700 bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-zinc-200 whitespace-nowrap shrink-0">
                   {row.keys}
                 </kbd>
