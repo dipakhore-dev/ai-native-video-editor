@@ -110,7 +110,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-md"
             title="AI Studio Home"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-blue-600 text-white font-display font-bold text-xs">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white font-display font-bold text-xs">
               AI
             </div>
             {!sidebarCollapsed && (
@@ -137,7 +137,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
           <button
             type="button"
             onClick={() => setCreateProjectModalOpen(true)}
-            className={`w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white text-xs font-medium py-2.5 px-3 transition-colors whitespace-nowrap ${
+            className={`w-full flex items-center justify-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium py-2.5 px-3 transition-colors whitespace-nowrap cursor-pointer ${
               sidebarCollapsed ? "px-0" : ""
             }`}
             title="Create Project"
@@ -176,7 +176,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
         <div className="p-3 border-t border-zinc-800/80 space-y-2">
           {authLoading ? (
             <div
-              className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 whitespace-nowrap ${
+              className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 whitespace-nowrap ${
                 sidebarCollapsed ? "justify-center px-0" : ""
               }`}
             >
@@ -229,7 +229,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             {!sidebarCollapsed && (
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-zinc-200 truncate">{sessionUser.displayName}</p>
-                <p className="text-[11px] text-zinc-500 truncate">{sessionUser.workspaceName}</p>
+                <p className="text-[11px] text-zinc-400 truncate">{sessionUser.workspaceName}</p>
               </div>
             )}
           </button>
@@ -259,7 +259,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 text-zinc-400 hover:text-white rounded-md"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-zinc-300 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors"
                 aria-label="Close navigation"
               >
                 <X className="h-4 w-4" />
@@ -272,7 +272,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                   setMobileMenuOpen(false);
                   setCreateProjectModalOpen(true);
                 }}
-                className="w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 text-white text-xs font-medium py-2.5 px-3"
+                className="w-full flex items-center justify-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium min-h-[44px] px-3 transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 <span>Create Project</span>
@@ -291,8 +291,8 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                     type="button"
                     onClick={() => handleNav(item.id)}
                     aria-current={active ? "page" : undefined}
-                    className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium ${
-                      active ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white"
+                    className={`w-full flex items-center gap-3 rounded-lg px-3 min-h-[44px] text-xs font-medium transition-colors ${
+                      active ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-white hover:bg-zinc-900"
                     }`}
                   >
                     <Icon className={`h-4 w-4 shrink-0 ${active ? "text-violet-400" : ""}`} />
@@ -303,7 +303,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             </nav>
             <div className="p-3 border-t border-zinc-800/80 space-y-2">
               {authLoading ? (
-                <div className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500">
+                <div className="w-full flex items-center gap-3 rounded-lg px-3 min-h-[44px] text-xs font-medium text-zinc-400">
                   <LogIn className="h-4 w-4 shrink-0 animate-pulse" />
                   <span>Checking session...</span>
                 </div>
@@ -314,7 +314,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                     setMobileMenuOpen(false);
                     void logoutSession();
                   }}
-                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-white"
+                  className="w-full flex items-center gap-3 rounded-lg px-3 min-h-[44px] text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors"
                 >
                   <LogOut className="h-4 w-4 shrink-0" />
                   <span>Sign Out</span>
@@ -323,7 +323,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                 <button
                   type="button"
                   onClick={() => handleNav("auth")}
-                  className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:text-white"
+                  className="w-full flex items-center gap-3 rounded-lg px-3 min-h-[44px] text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span>Account Sign In</span>
@@ -344,7 +344,7 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
                   <p className="text-xs font-medium text-zinc-200 truncate">
                     {sessionUser.displayName}
                   </p>
-                  <p className="text-[11px] text-zinc-500 truncate">
+                  <p className="text-[11px] text-zinc-400 truncate">
                     {sessionUser.workspaceName}
                   </p>
                 </div>
@@ -365,12 +365,12 @@ export function StudioShell({ children, headerAction, fullBleed = false }: Studi
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded-md p-2 -ml-1 text-zinc-400 hover:bg-zinc-900 hover:text-white shrink-0"
+              className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] -ml-1.5 rounded-lg text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors shrink-0"
               aria-label="Open menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </button>
             <nav className="flex items-center gap-1.5 sm:gap-2 text-xs text-zinc-400 min-w-0" aria-label="Breadcrumb">
               <button
