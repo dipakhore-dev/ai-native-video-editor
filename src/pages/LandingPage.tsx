@@ -118,12 +118,6 @@ export function LandingPage() {
             >
               Capabilities
             </a>
-            <a
-              href="#architecture"
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1"
-            >
-              Architecture
-            </a>
             <button
               type="button"
               onClick={() => handleNavigate("editor")}
@@ -237,16 +231,6 @@ export function LandingPage() {
                   className="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium text-zinc-200 hover:bg-zinc-900 hover:text-white transition-colors"
                 >
                   Capabilities
-                </a>
-                <a
-                  href="#architecture"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleSectionScroll("architecture");
-                  }}
-                  className="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium text-zinc-200 hover:bg-zinc-900 hover:text-white transition-colors"
-                >
-                  Architecture
                 </a>
               </div>
 
@@ -426,7 +410,7 @@ export function LandingPage() {
         {/* Capabilities Bento Section */}
         <section
           id="capabilities"
-          className="scroll-mt-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-t border-zinc-800/80"
+          className="scroll-mt-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-20 border-t border-zinc-800/80"
         >
           <div className="max-w-2xl mb-8 sm:mb-10">
             <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
@@ -566,56 +550,6 @@ export function LandingPage() {
                 <span>Python FFmpeg &amp; FFprobe</span>
                 <span aria-hidden="true">·</span>
                 <span>faster-whisper &amp; Local TTS</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Architecture Breakdown Section */}
-        <section
-          id="architecture"
-          className="scroll-mt-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-t border-zinc-800/80"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            <div className="lg:col-span-5">
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                Local-first React workspace backed by MongoDB and Python FFmpeg
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-zinc-400 leading-relaxed">
-                Start editing footage immediately inside your browser using IndexedDB storage, or connect your local Express, MongoDB, and Python FastAPI services for account sync, Gemini AI workflows, Local TTS, faster-whisper captions, and MP4 exports.
-              </p>
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => handleNavigate("settings")}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-[#111114] px-4 min-h-[44px] py-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-900 hover:border-zinc-700 hover:text-white transition-colors w-full sm:w-auto cursor-pointer"
-                >
-                  <span>Inspect Integration Status</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
-                <p className="text-xs font-medium text-violet-400 mb-1.5">Browser Runtime</p>
-                <h3 className="text-base font-semibold text-white">Client Editing Engine</h3>
-                <ul className="mt-3 space-y-2 text-sm text-zinc-400 leading-relaxed">
-                  <li>Browser IndexedDB media library, waveforms &amp; thumbnails</li>
-                  <li>Decoupled 4-track HTML5 video &amp; Web Audio playback</li>
-                  <li>Split, trim, keyframes, xfade transitions, effects &amp; captions</li>
-                  <li>Local MP4 export caching &amp; timeline draft recovery</li>
-                </ul>
-              </div>
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
-                <p className="text-xs font-medium text-zinc-300 mb-1.5">Local Services</p>
-                <h3 className="text-base font-semibold text-white">Node.js &amp; Python Backend</h3>
-                <ul className="mt-3 space-y-2 text-sm text-zinc-400 leading-relaxed">
-                  <li>MongoDB &amp; Mongoose project, draft, and job persistence</li>
-                  <li>Gemini AI storyboard planner &amp; timeline editorial assistant</li>
-                  <li>Python FFmpeg MP4 rendering &amp; faster-whisper speech captions</li>
-                  <li>Local TTS (eSpeak NG / Piper / SAPI), Pexels integration &amp; JWT auth</li>
-                </ul>
               </div>
             </div>
           </div>
