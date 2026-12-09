@@ -20,11 +20,11 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
       className="rounded-lg border border-zinc-800/90 bg-[#111114] p-4 space-y-3.5 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-2.5">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <Layers className="h-4 w-4 text-violet-400 shrink-0" />
           <div className="min-w-0">
             <p className="font-semibold text-white truncate">{plan.projectTitle}</p>
-            <p className="text-[11px] font-mono text-zinc-400 tabular-nums">
+            <p className="text-[11px] font-mono text-zinc-400 tabular-nums break-words">
               {plan.aspectRatio} · {plan.resolution} · {plan.fps}fps ·{" "}
               {plan.totalDurationSec.toFixed(1)}s timeline
               {seamOverlapSec > 0.02
@@ -34,7 +34,7 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-400 tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-400 tabular-nums min-w-0 break-words">
           <span>{plan.reusedAssetIds.length} IndexedDB assets reused</span>
           <span>·</span>
           <span>{plan.subtitleCount} subtitle cues</span>
@@ -72,22 +72,22 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
               </div>
 
               {track.items.length === 0 ? (
-                <p className="text-[11px] text-zinc-500">No clips scheduled on this track.</p>
+                <p className="text-[11px] text-zinc-400">No clips scheduled on this track.</p>
               ) : (
                 <ul className="space-y-1 max-h-40 overflow-y-auto pr-1">
                   {track.items.map((item) => (
                     <li
                       key={item.clipId}
-                      className="text-[11px] text-zinc-400 space-y-0.5"
+                      className="text-[11px] text-zinc-400 space-y-0.5 min-w-0"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate">{item.name}</span>
-                        <span className="font-mono text-zinc-500 tabular-nums shrink-0">
+                        <span className="font-mono text-zinc-400 tabular-nums shrink-0">
                           {item.startTime.toFixed(1)}–{(item.startTime + item.duration).toFixed(1)}s
                         </span>
                       </div>
                       {track.trackId === "track_v1" && (
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-zinc-500">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-zinc-400">
                           <span className="text-violet-300">
                             FX: {item.effectPreset || "none"}
                           </span>
@@ -102,11 +102,11 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
                             </span>
                           )}
                           {item.kind === "image" ? (
-                            <span className={item.cameraMotionApplied ? "text-cyan-300" : "text-zinc-500"}>
+                            <span className={item.cameraMotionApplied ? "text-cyan-300" : "text-zinc-400"}>
                               Motion: {item.cameraMotionApplied ? formatCameraMotionLabel(item.cameraMotionAction) : "Static"}
                             </span>
                           ) : (
-                            <span className="text-zinc-500">Motion: Native Video</span>
+                            <span className="text-zinc-400">Motion: Native Video</span>
                           )}
                         </div>
                       )}
@@ -193,7 +193,7 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
                       entry.applied
                         ? "text-cyan-300"
                         : entry.mediaKind === "video"
-                          ? "text-zinc-500"
+                          ? "text-zinc-400"
                           : "text-zinc-400"
                     }`}
                   >
@@ -213,7 +213,7 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
                       {entry.properties.join(", ")} ({entry.keyframesCount} kf)
                     </span>
                   ) : (
-                    <span className="text-zinc-500 truncate">
+                    <span className="text-zinc-400 truncate">
                       {entry.skipReason || "Static framing"}
                     </span>
                   )}
@@ -226,9 +226,9 @@ export function CompositionPlanPreview({ plan }: CompositionPlanPreviewProps) {
 
       {/* Subtitles & Transparency Notes */}
       <div className="space-y-2 pt-1 border-t border-zinc-800/80 text-[11px] text-zinc-400">
-        <div className="flex items-center gap-2">
-          <Captions className="h-3.5 w-3.5 text-blue-400 shrink-0" />
-          <span>
+        <div className="flex items-start gap-2 min-w-0">
+          <Captions className="h-3.5 w-3.5 text-violet-400 shrink-0 mt-0.5" />
+          <span className="break-words">
             {plan.subtitleCount > 0
               ? `${plan.subtitleCount} global subtitle cue(s) mapped (${plan.subtitleLanguage || "auto"} language) with NFC Unicode preservation.`
               : "No timed subtitle cues included in this project."}

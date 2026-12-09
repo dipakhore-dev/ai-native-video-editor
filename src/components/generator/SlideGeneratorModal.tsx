@@ -145,7 +145,7 @@ export function SlideGeneratorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
       <form
         ref={dialogRef}
         role="dialog"
@@ -155,14 +155,14 @@ export function SlideGeneratorModal({
         onSubmit={handleSubmit}
         className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-zinc-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <Type className="h-4 w-4 text-violet-400 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <h2 id="slide-generator-title" className="text-sm font-semibold text-white truncate">
                 Locally Rendered Text Graphic — {scene.title}
               </h2>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-zinc-400 break-words">
                 Rendered directly via HTML5 Canvas ({aspectRatio}) as a real PNG saved in IndexedDB.
               </p>
             </div>
@@ -170,18 +170,18 @@ export function SlideGeneratorModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white shrink-0"
             aria-label="Close slide generator"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Controls */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+          <div className="lg:col-span-6 space-y-4 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <label
                   htmlFor="slide-template"
                   className="block text-[11px] font-medium text-zinc-300 mb-1"
@@ -192,7 +192,7 @@ export function SlideGeneratorModal({
                   id="slide-template"
                   value={template}
                   onChange={(e) => setTemplate(e.target.value as GeneratedSlideTemplate)}
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500"
                 >
                   {SLIDE_TEMPLATE_OPTIONS.map((tpl) => (
                     <option key={tpl.value} value={tpl.value}>
@@ -202,7 +202,7 @@ export function SlideGeneratorModal({
                 </select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="slide-language"
                   className="block text-[11px] font-medium text-zinc-300 mb-1"
@@ -213,7 +213,7 @@ export function SlideGeneratorModal({
                   id="slide-language"
                   value={slideLanguage}
                   onChange={(e) => setSlideLanguage(e.target.value as StoryboardLanguage)}
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500"
                 >
                   <option value="English">English</option>
                   <option value="Hindi">Hindi (Devanagari)</option>
@@ -243,7 +243,7 @@ export function SlideGeneratorModal({
                 value={headingText}
                 onChange={(e) => setHeadingText(e.target.value)}
                 placeholder="Main title or headline..."
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
               />
             </div>
 
@@ -261,12 +261,12 @@ export function SlideGeneratorModal({
                 value={bodyText}
                 onChange={(e) => setBodyText(e.target.value)}
                 placeholder="Supporting point or narration quote..."
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none resize-none"
+                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 resize-none"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="slide-footer"
                   className="block text-[11px] font-medium text-zinc-300 mb-1"
@@ -280,11 +280,11 @@ export function SlideGeneratorModal({
                   value={footerText}
                   onChange={(e) => setFooterText(e.target.value)}
                   placeholder="Optional note"
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="slide-align"
                   className="block text-[11px] font-medium text-zinc-300 mb-1"
@@ -295,7 +295,7 @@ export function SlideGeneratorModal({
                   id="slide-align"
                   value={textAlign}
                   onChange={(e) => setTextAlign(e.target.value as "left" | "center" | "right")}
-                  className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                 >
                   <option value="center">Center</option>
                   <option value="left">Left</option>
@@ -303,7 +303,7 @@ export function SlideGeneratorModal({
                 </select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="slide-font-size"
                   className="block text-[11px] font-medium text-zinc-300 mb-1"
@@ -318,21 +318,21 @@ export function SlideGeneratorModal({
                   step={2}
                   value={fontSize}
                   onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="w-full accent-violet-500 mt-1.5"
+                  className="w-full min-h-[44px] sm:min-h-[38px] accent-violet-500"
                 />
               </div>
             </div>
 
             {/* Color Presets & Custom Inputs */}
             <div className="space-y-2 pt-1 border-t border-zinc-800/80">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-zinc-300">Theme Palette</span>
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[28px] text-[11px] text-zinc-400 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={useGradient}
                     onChange={(e) => setUseGradient(e.target.checked)}
-                    className="accent-violet-500"
+                    className="h-4 w-4 accent-violet-500"
                   />
                   <span>Subtle Gradient</span>
                 </label>
@@ -347,7 +347,7 @@ export function SlideGeneratorModal({
                       setGradientColor(preset.gradientColor);
                       setTextColor(preset.textColor);
                     }}
-                    className="rounded-lg border border-zinc-800 bg-[#09090B] px-2 py-1.5 text-[11px] text-zinc-300 hover:border-violet-500 transition-colors flex items-center gap-1.5"
+                    className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-zinc-800 bg-[#09090B] px-2 py-1.5 text-[11px] text-zinc-300 hover:border-violet-500 transition-colors flex items-center gap-1.5"
                   >
                     <span
                       className="h-3 w-3 rounded-sm border border-white/20 shrink-0"
@@ -357,74 +357,80 @@ export function SlideGeneratorModal({
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-1">
-                <label className="flex items-center justify-between rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                <label className="flex items-center justify-between min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
                   <span>Bg 1</span>
                   <input
                     type="color"
+                    aria-label="Slide background color 1"
                     value={backgroundColor}
                     onChange={(e) => setBackgroundColor(e.target.value)}
-                    className="h-5 w-7 bg-transparent border-0 cursor-pointer"
+                    className="h-6 w-8 sm:h-5 sm:w-7 bg-transparent border-0 cursor-pointer"
                   />
                 </label>
-                <label className="flex items-center justify-between rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
+                <label className="flex items-center justify-between min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
                   <span>Bg 2</span>
                   <input
                     type="color"
+                    aria-label="Slide background color 2"
                     value={gradientColor}
                     onChange={(e) => setGradientColor(e.target.value)}
-                    className="h-5 w-7 bg-transparent border-0 cursor-pointer"
+                    className="h-6 w-8 sm:h-5 sm:w-7 bg-transparent border-0 cursor-pointer"
                   />
                 </label>
-                <label className="flex items-center justify-between rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
+                <label className="flex items-center justify-between min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-[11px] text-zinc-400">
                   <span>Text</span>
                   <input
                     type="color"
+                    aria-label="Slide text color"
                     value={textColor}
                     onChange={(e) => setTextColor(e.target.value)}
-                    className="h-5 w-7 bg-transparent border-0 cursor-pointer"
+                    className="h-6 w-8 sm:h-5 sm:w-7 bg-transparent border-0 cursor-pointer"
                   />
                 </label>
               </div>
             </div>
 
             {error && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <div
+                role="alert"
+                className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+              >
                 {error}
               </div>
             )}
           </div>
 
           {/* Live Canvas Preview */}
-          <div className="lg:col-span-6 flex flex-col justify-between rounded-xl border border-zinc-800 bg-[#09090B] p-4 space-y-3">
-            <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
+          <div className="lg:col-span-6 flex flex-col justify-between rounded-xl border border-zinc-800 bg-[#09090B] p-4 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
               <span>Live Canvas Preview ({aspectRatio})</span>
               <span>PNG Output</span>
             </div>
-            <div className="flex-1 flex items-center justify-center min-h-[240px] bg-black/50 rounded-lg p-2">
+            <div className="flex-1 flex items-center justify-center min-h-[200px] sm:min-h-[240px] bg-black/50 rounded-lg p-2">
               <canvas
                 ref={previewCanvasRef}
                 className="max-h-[320px] max-w-full rounded border border-zinc-800 object-contain"
               />
             </div>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-400">
               Saved into browser IndexedDB with source origin metadata so it persists across page refreshes.
             </p>
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-zinc-800 flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white"
+            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={rendering || !headingText.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
           >
             {rendering ? (
               <>

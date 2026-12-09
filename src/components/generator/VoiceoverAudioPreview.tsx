@@ -116,7 +116,7 @@ export function VoiceoverAudioPreview({
 
   if (!src) {
     return (
-      <p className="text-[11px] text-zinc-500">
+      <p className="text-[11px] text-zinc-400">
         Audio blob is not hydrated in IndexedDB memory yet.
       </p>
     );
@@ -150,12 +150,12 @@ export function VoiceoverAudioPreview({
         }}
       />
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
         <button
           type="button"
           onClick={() => void togglePlay()}
           aria-label={playing ? `Pause ${title || "voiceover"}` : `Play ${title || "voiceover"}`}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 text-zinc-100 hover:border-violet-500 hover:text-white transition-colors"
+          className="flex h-11 w-11 sm:h-8 sm:w-8 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] shrink-0 items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 text-zinc-100 hover:border-violet-500 hover:text-white transition-colors"
         >
           {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 ml-0.5" />}
         </button>
@@ -168,7 +168,7 @@ export function VoiceoverAudioPreview({
           aria-label="Seek voiceover preview"
           value={Math.min(currentTime, effectiveDuration)}
           onChange={(e) => handleSeek(Number(e.target.value))}
-          className="flex-1 accent-violet-500 cursor-pointer"
+          className="flex-1 min-w-[120px] accent-violet-500 cursor-pointer"
         />
 
         <span className="font-mono text-[11px] text-zinc-300 tabular-nums whitespace-nowrap">
@@ -183,7 +183,7 @@ export function VoiceoverAudioPreview({
               : "Scene voiceover volume"
           }
         >
-          <Volume2 className="h-3 w-3 text-zinc-500" />
+          <Volume2 className="h-3 w-3 text-zinc-400" />
           {Math.round(volume * 100)}%
         </span>
       </div>

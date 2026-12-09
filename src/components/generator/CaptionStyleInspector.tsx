@@ -67,7 +67,7 @@ export function CaptionStyleInspector({
         <button
           type="button"
           onClick={() => applyPreset(style.presetId)}
-          className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-[#111114] px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-200"
+          className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1 text-[11px] text-zinc-400 hover:text-zinc-200"
         >
           <RotateCcw className="h-3 w-3" />
           <span>Reset Preset</span>
@@ -84,7 +84,7 @@ export function CaptionStyleInspector({
               type="button"
               onClick={() => applyPreset(preset.id)}
               title={preset.description}
-              className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] min-w-0 rounded-lg border px-2.5 py-2 text-left transition-colors ${
                 active
                   ? "border-violet-500 bg-violet-500/15 text-white"
                   : "border-zinc-800 bg-[#111114] text-zinc-300 hover:border-zinc-700 hover:text-white"
@@ -111,8 +111,8 @@ export function CaptionStyleInspector({
       )}
 
       {/* Detailed Controls */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
-        <label className="space-y-1 col-span-2 sm:col-span-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-[11px]">
+        <label className="space-y-1 col-span-1 sm:col-span-2 min-w-0">
           <span className="block text-zinc-400">
             Font Family {language !== "English" ? `(${language} fallback active)` : ""}
           </span>
@@ -121,7 +121,7 @@ export function CaptionStyleInspector({
             value={style.fontFamily}
             disabled={language !== "English"}
             onChange={(e) => onChange({ ...style, fontFamily: e.target.value })}
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-55"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 disabled:opacity-55"
           >
             {FONT_FAMILY_CHOICES.map((f) => (
               <option key={f.label} value={f.value}>
@@ -134,7 +134,7 @@ export function CaptionStyleInspector({
           </select>
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Font Size ({style.fontSize}px ref)</span>
           <input
             type="range"
@@ -144,11 +144,11 @@ export function CaptionStyleInspector({
             aria-label="Caption font size"
             value={style.fontSize}
             onChange={(e) => onChange({ ...style, fontSize: Number(e.target.value) })}
-            className="w-full accent-violet-500 cursor-pointer"
+            className="w-full min-h-[44px] sm:min-h-[34px] accent-violet-500 cursor-pointer"
           />
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Font Weight</span>
           <select
             aria-label="Caption font weight"
@@ -159,7 +159,7 @@ export function CaptionStyleInspector({
                 fontWeight: Number(e.target.value) as CaptionStyleConfig["fontWeight"],
               })
             }
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
           >
             <option value={400}>Regular (400)</option>
             <option value={500}>Medium (500)</option>
@@ -169,21 +169,21 @@ export function CaptionStyleInspector({
           </select>
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Text Color</span>
-          <div className="flex items-center gap-2 rounded border border-zinc-800 bg-[#111114] px-2 py-1">
+          <div className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2 py-1">
             <input
               type="color"
               aria-label="Caption text color"
               value={style.color}
               onChange={(e) => onChange({ ...style, color: e.target.value })}
-              className="h-5 w-7 cursor-pointer bg-transparent border-0 p-0"
+              className="h-6 w-8 sm:h-5 sm:w-7 cursor-pointer bg-transparent border-0 p-0"
             />
             <span className="font-mono text-[10px] text-zinc-300 uppercase">{style.color}</span>
           </div>
         </label>
 
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-zinc-400">Backdrop Box</span>
             <input
@@ -191,17 +191,17 @@ export function CaptionStyleInspector({
               aria-label="Enable caption background box"
               checked={style.backgroundEnabled}
               onChange={(e) => onChange({ ...style, backgroundEnabled: e.target.checked })}
-              className="accent-violet-500"
+              className="h-4 w-4 accent-violet-500"
             />
           </div>
-          <div className="flex items-center gap-2 rounded border border-zinc-800 bg-[#111114] px-2 py-1">
+          <div className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2 py-1">
             <input
               type="color"
               aria-label="Caption background color"
               disabled={!style.backgroundEnabled}
               value={style.backgroundColor}
               onChange={(e) => onChange({ ...style, backgroundColor: e.target.value })}
-              className="h-5 w-7 cursor-pointer bg-transparent border-0 p-0 disabled:opacity-40"
+              className="h-6 w-8 sm:h-5 sm:w-7 cursor-pointer bg-transparent border-0 p-0 disabled:opacity-40"
             />
             <span className="font-mono text-[10px] text-zinc-300 uppercase">
               {Math.round(style.backgroundOpacity * 100)}%
@@ -209,7 +209,7 @@ export function CaptionStyleInspector({
           </div>
         </div>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">
             Bg Opacity ({Math.round(style.backgroundOpacity * 100)}%)
           </span>
@@ -222,13 +222,13 @@ export function CaptionStyleInspector({
             aria-label="Caption background opacity"
             value={style.backgroundOpacity}
             onChange={(e) => onChange({ ...style, backgroundOpacity: Number(e.target.value) })}
-            className="w-full accent-violet-500 cursor-pointer disabled:opacity-40"
+            className="w-full min-h-[44px] sm:min-h-[34px] accent-violet-500 cursor-pointer disabled:opacity-40"
           />
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Outline ({style.outlineWidth.toFixed(1)}px)</span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-h-[44px] sm:min-h-[34px]">
             <input
               type="range"
               min={0}
@@ -237,19 +237,19 @@ export function CaptionStyleInspector({
               aria-label="Caption outline width"
               value={style.outlineWidth}
               onChange={(e) => onChange({ ...style, outlineWidth: Number(e.target.value) })}
-              className="flex-1 accent-violet-500 cursor-pointer"
+              className="flex-1 min-w-0 accent-violet-500 cursor-pointer"
             />
             <input
               type="color"
               aria-label="Caption outline color"
               value={style.outlineColor}
               onChange={(e) => onChange({ ...style, outlineColor: e.target.value })}
-              className="h-5 w-6 cursor-pointer bg-transparent border-0 p-0 shrink-0"
+              className="h-6 w-7 sm:h-5 sm:w-6 cursor-pointer bg-transparent border-0 p-0 shrink-0"
             />
           </div>
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Vertical Position</span>
           <select
             aria-label="Caption vertical position"
@@ -260,7 +260,7 @@ export function CaptionStyleInspector({
                 position: e.target.value as CaptionStyleConfig["position"],
               })
             }
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
           >
             <option value="bottom">Bottom Safe Area</option>
             <option value="middle">Middle Center</option>
@@ -268,7 +268,7 @@ export function CaptionStyleInspector({
           </select>
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Alignment</span>
           <select
             aria-label="Caption alignment"
@@ -279,7 +279,7 @@ export function CaptionStyleInspector({
                 alignment: e.target.value as CaptionStyleConfig["alignment"],
               })
             }
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
           >
             <option value="left">Left</option>
             <option value="center">Center</option>
@@ -287,7 +287,7 @@ export function CaptionStyleInspector({
           </select>
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Safe Margin ({style.safeMarginBottomPct}%)</span>
           <input
             type="range"
@@ -299,11 +299,11 @@ export function CaptionStyleInspector({
             onChange={(e) =>
               onChange({ ...style, safeMarginBottomPct: Number(e.target.value) })
             }
-            className="w-full accent-violet-500 cursor-pointer"
+            className="w-full min-h-[44px] sm:min-h-[34px] accent-violet-500 cursor-pointer"
           />
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Max Lines</span>
           <select
             aria-label="Caption maximum lines"
@@ -314,7 +314,7 @@ export function CaptionStyleInspector({
                 maxLines: Number(e.target.value) as 1 | 2 | 3,
               })
             }
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
           >
             <option value={1}>1 Line</option>
             <option value={2}>2 Lines (Recommended)</option>
@@ -323,10 +323,10 @@ export function CaptionStyleInspector({
         </label>
       </div>
 
-      <p className="text-[11px] text-zinc-500 leading-relaxed">
+      <p className="text-[11px] text-zinc-400 leading-relaxed">
         Preview styling renders proportionally across 16:9, 9:16, and 1:1 frames. Standard{" "}
-        <code className="font-mono text-zinc-400">.srt</code> and{" "}
-        <code className="font-mono text-zinc-400">.vtt</code> downloads export cue timestamps and plain
+        <code className="font-mono text-zinc-300">.srt</code> and{" "}
+        <code className="font-mono text-zinc-300">.vtt</code> downloads export cue timestamps and plain
         text (visual styling applies during live preview and FFmpeg timeline export).
       </p>
     </div>

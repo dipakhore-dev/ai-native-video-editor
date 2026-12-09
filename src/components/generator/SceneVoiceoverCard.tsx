@@ -133,7 +133,7 @@ export function SceneVoiceoverCard({
         : evaluation.status === "stale" || evaluation.status === "none"
           ? "text-amber-400"
           : evaluation.status === "skipped_empty"
-            ? "text-zinc-500"
+            ? "text-zinc-400"
             : "text-rose-400";
 
   const clampedAdjustedDuration = Math.max(
@@ -145,7 +145,7 @@ export function SceneVoiceoverCard({
     <div className="rounded-lg border border-zinc-800/90 bg-[#111114] p-3.5 space-y-2.5">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 break-words">
           <Mic className="h-3.5 w-3.5 text-violet-400 shrink-0" />
           <span className="text-xs font-medium text-zinc-200">Voiceover</span>
           <span className="text-zinc-600">·</span>
@@ -160,12 +160,12 @@ export function SceneVoiceoverCard({
                 {measuredDuration.toFixed(2)}s / {scene.duration.toFixed(1)}s scene
               </span>
               <span className="text-zinc-600">·</span>
-              <span className="text-[11px] text-zinc-400 truncate max-w-[220px]" title={vo.voiceLabel}>
+              <span className="text-[11px] text-zinc-400 truncate max-w-full sm:max-w-[220px]" title={vo.voiceLabel}>
                 {vo.voiceLabel} ({vo.provider === "piper" ? "Piper" : vo.provider === "espeak_ng" ? "eSpeak NG" : "SAPI5"} ·{" "}
                 {formatTtsLanguageLabel(vo.language)})
               </span>
               <span className="text-zinc-600">·</span>
-              <span className="font-mono text-[11px] text-zinc-500 tabular-nums uppercase">
+              <span className="font-mono text-[11px] text-zinc-400 tabular-nums uppercase">
                 {vo.format} · {(vo.sampleRateHz / 1000).toFixed(2)}kHz · {formatBytes(vo.sizeBytes)}
               </span>
             </>
@@ -178,7 +178,7 @@ export function SceneVoiceoverCard({
             <button
               type="button"
               onClick={() => onCancelScene(scene.id)}
-              className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/25"
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/25"
             >
               <X className="h-3 w-3" />
               <span>Cancel</span>
@@ -192,7 +192,7 @@ export function SceneVoiceoverCard({
                   onClick={() =>
                     onGenerateScene(scene.id, showCustomControls ? customDraft : undefined)
                   }
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 hover:border-violet-500/60 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 hover:border-violet-500/60 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <RefreshCw className="h-3 w-3 text-violet-400" />
                   <span>{vo ? "Regenerate Voiceover" : "Generate Voiceover"}</span>
@@ -202,7 +202,7 @@ export function SceneVoiceoverCard({
                   type="button"
                   disabled={batchActive}
                   onClick={() => setShowCustomControls((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors disabled:opacity-45 ${
+                  className={`inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border px-2.5 py-1 text-[11px] transition-colors disabled:opacity-45 ${
                     showCustomControls
                       ? "border-violet-500/50 bg-violet-500/10 text-violet-200"
                       : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-zinc-200"
@@ -222,7 +222,7 @@ export function SceneVoiceoverCard({
               type="button"
               disabled={batchActive || actionLocked}
               onClick={() => onRemoveVoiceover(scene.id)}
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed"
               title="Detach generated voiceover from this scene"
             >
               <Trash2 className="h-3 w-3" />
@@ -269,7 +269,7 @@ export function SceneVoiceoverCard({
                 <button
                   type="button"
                   onClick={() => onFocusSceneNarration(scene.id)}
-                  className="rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40"
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40"
                 >
                   Edit Narration
                 </button>
@@ -285,7 +285,7 @@ export function SceneVoiceoverCard({
                       speakingRate: evaluation.recommendedRateForFit!,
                     })
                   }
-                  className="rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40 disabled:opacity-45"
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40 disabled:opacity-45"
                 >
                   Speed Up to {evaluation.recommendedRateForFit.toFixed(2)}x &amp; Regenerate
                 </button>
@@ -295,12 +295,12 @@ export function SceneVoiceoverCard({
                 <button
                   type="button"
                   onClick={() => setConfirmExtendDuration(true)}
-                  className="rounded border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500/30"
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500/30"
                 >
                   Extend Scene to {clampedAdjustedDuration}s
                 </button>
               ) : (
-                <div className="inline-flex items-center gap-1.5 rounded border border-amber-400/50 bg-black/40 px-2 py-0.5">
+                <div className="inline-flex flex-wrap items-center gap-1.5 rounded border border-amber-400/50 bg-black/40 px-2.5 py-1.5">
                   <span className="text-[11px] text-amber-100">
                     Set scene duration to {clampedAdjustedDuration}s?
                   </span>
@@ -310,14 +310,14 @@ export function SceneVoiceoverCard({
                       setConfirmExtendDuration(false);
                       onAdjustSceneDuration(scene.id, clampedAdjustedDuration);
                     }}
-                    className="rounded bg-amber-500 px-2 py-0.5 text-[11px] font-medium text-black hover:bg-amber-400"
+                    className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[30px] rounded bg-amber-500 px-2.5 py-1 text-[11px] font-medium text-black hover:bg-amber-400"
                   >
                     Confirm
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmExtendDuration(false)}
-                    className="rounded px-1.5 py-0.5 text-[11px] text-zinc-300 hover:text-white"
+                    className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[30px] rounded px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
                   >
                     Cancel
                   </button>
@@ -355,7 +355,7 @@ export function SceneVoiceoverCard({
               type="button"
               disabled={!isAuthenticated || !ttsReadyForLang || activeGenerating || batchActive}
               onClick={() => onGenerateScene(scene.id, customDraft)}
-              className="rounded-md bg-violet-600 hover:bg-violet-500 px-3 py-1.5 text-[11px] font-medium text-white transition-colors disabled:opacity-45"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded-md bg-violet-600 hover:bg-violet-500 px-3 py-1.5 text-[11px] font-medium text-white transition-colors disabled:opacity-45"
             >
               Synthesize Scene With These Settings
             </button>

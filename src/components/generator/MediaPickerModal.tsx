@@ -218,7 +218,7 @@ export function MediaPickerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
       <input
         ref={fileInputRef}
         type="file"
@@ -237,15 +237,15 @@ export function MediaPickerModal({
         aria-modal="true"
         aria-labelledby="media-picker-title"
         tabIndex={-1}
-        className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
+        className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
-          <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-zinc-800 shrink-0">
+          <div className="min-w-0 flex-1">
             <h2 id="media-picker-title" className="text-sm font-semibold text-white truncate">
               Select Visual Media — {scene.title}
             </h2>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-zinc-400 break-words">
               Target: {aspectRatio} · Scene Duration {scene.duration.toFixed(1)}s · Keywords:{" "}
               {scene.mediaKeywords.join(", ")}
             </p>
@@ -253,7 +253,7 @@ export function MediaPickerModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white shrink-0"
             aria-label="Close media picker"
           >
             <X className="h-4 w-4" />
@@ -261,14 +261,14 @@ export function MediaPickerModal({
         </div>
 
         {/* Tabs */}
-        <div className="px-5 pt-3 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-1" role="tablist" aria-label="Media source">
+        <div className="px-4 sm:px-5 pt-3 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Media source">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "library"}
               onClick={() => setActiveTab("library")}
-              className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                 activeTab === "library"
                   ? "border-violet-500 text-white"
                   : "border-transparent text-zinc-400 hover:text-zinc-200"
@@ -281,7 +281,7 @@ export function MediaPickerModal({
               role="tab"
               aria-selected={activeTab === "stock"}
               onClick={() => setActiveTab("stock")}
-              className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                 activeTab === "stock"
                   ? "border-violet-500 text-white"
                   : "border-transparent text-zinc-400 hover:text-zinc-200"
@@ -295,7 +295,7 @@ export function MediaPickerModal({
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-50"
+            className="mb-2 inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5 text-violet-400" />
             <span>{uploading ? "Importing..." : "Upload File for Scene"}</span>
@@ -303,12 +303,12 @@ export function MediaPickerModal({
         </div>
 
         {/* Tab Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {activeTab === "library" ? (
             <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div
-                  className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800 self-start"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800 self-start"
                   role="tablist"
                   aria-label="Filter local visuals by media type"
                 >
@@ -319,7 +319,7 @@ export function MediaPickerModal({
                       role="tab"
                       aria-selected={libraryFilter === kind}
                       onClick={() => setLibraryFilter(kind)}
-                      className={`rounded-md px-3 py-1 text-xs font-medium capitalize ${
+                      className={`min-h-[44px] sm:min-h-[32px] rounded-md px-3 py-1 text-xs font-medium capitalize ${
                         libraryFilter === kind
                           ? "bg-zinc-800 text-white"
                           : "text-zinc-400 hover:text-zinc-200"
@@ -330,21 +330,21 @@ export function MediaPickerModal({
                   ))}
                 </div>
 
-                <div className="relative flex-1 sm:max-w-xs">
-                  <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <div className="relative flex-1 sm:max-w-xs min-w-0">
+                  <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
                     type="text"
                     value={librarySearch}
                     onChange={(e) => setLibrarySearch(e.target.value)}
                     placeholder="Filter filenames or tags..."
                     aria-label="Filter local media filenames or tags"
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090B] pl-9 pr-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#09090B] pl-9 pr-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500"
                   />
                 </div>
               </div>
 
               {rankedLibraryAssets.length === 0 ? (
-                <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-10 text-center space-y-2">
+                <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-8 sm:p-10 text-center space-y-2">
                   <p className="text-sm font-medium text-zinc-200">
                     No matching local visual assets found
                   </p>
@@ -364,7 +364,7 @@ export function MediaPickerModal({
                       }}
                       className="text-left rounded-xl border border-zinc-800 bg-[#09090B] hover:border-violet-500/70 transition-colors overflow-hidden flex flex-col"
                     >
-                      <div className="relative h-32 bg-zinc-950 w-full">
+                      <div className="relative aspect-video bg-zinc-950 w-full">
                         {asset.thumbnailUrl ? (
                           <img
                             src={asset.thumbnailUrl}
@@ -433,8 +433,8 @@ export function MediaPickerModal({
               ) : (
                 <>
                   <form onSubmit={handleStockSearch} className="flex flex-wrap items-center gap-2">
-                    <div className="relative flex-1 min-w-[200px]">
-                      <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    <div className="relative min-w-0 w-full sm:flex-1 sm:min-w-[200px]">
+                      <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                       <input
                         type="text"
                         maxLength={120}
@@ -442,7 +442,7 @@ export function MediaPickerModal({
                         onChange={(e) => setStockQuery(e.target.value)}
                         placeholder="Search free Pexels photos or videos..."
                         aria-label="Search free stock photos or videos"
-                        className="w-full rounded-lg border border-zinc-800 bg-[#09090B] pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500"
                       />
                     </div>
 
@@ -450,7 +450,7 @@ export function MediaPickerModal({
                       value={stockMediaType}
                       onChange={(e) => setStockMediaType(e.target.value as "video" | "image")}
                       aria-label="Stock media type"
-                      className="rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
                     >
                       <option value="video">Stock Videos</option>
                       <option value="image">Stock Photos</option>
@@ -459,20 +459,23 @@ export function MediaPickerModal({
                     <button
                       type="submit"
                       disabled={searchingStock || !stockQuery.trim()}
-                      className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-50"
+                      className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
                     >
                       {searchingStock ? "Searching..." : "Search Pexels"}
                     </button>
                   </form>
 
                   {stockError && (
-                    <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300 flex items-center justify-between gap-3">
-                      <span>{stockError}</span>
+                    <div
+                      role="alert"
+                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <span className="min-w-0 break-words">{stockError}</span>
                       {importingStockId && (
                         <button
                           type="button"
                           onClick={() => importAbortRef.current?.abort()}
-                          className="text-white underline shrink-0"
+                          className="min-h-[44px] sm:min-h-[32px] text-white underline shrink-0"
                         >
                           Cancel Download
                         </button>
@@ -489,7 +492,7 @@ export function MediaPickerModal({
                             key={`${item.mediaType}_${item.providerAssetId}`}
                             className="rounded-xl border border-zinc-800 bg-[#09090B] overflow-hidden flex flex-col"
                           >
-                            <div className="relative h-32 bg-zinc-950">
+                            <div className="relative aspect-video bg-zinc-950">
                               {item.previewImageUrl ? (
                                 <img
                                   src={item.previewImageUrl}
@@ -512,7 +515,7 @@ export function MediaPickerModal({
                             </div>
 
                             <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
-                              <div>
+                              <div className="min-w-0">
                                 <p className="text-xs font-medium text-white truncate">
                                   {item.title}
                                 </p>
@@ -525,7 +528,7 @@ export function MediaPickerModal({
                                 type="button"
                                 disabled={Boolean(importingStockId)}
                                 onClick={() => void handlePickStockItem(item)}
-                                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-600 hover:border-violet-500 transition-colors disabled:opacity-50"
+                                className="w-full min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-600 hover:border-violet-500 transition-colors disabled:opacity-50"
                               >
                                 {isImporting ? (
                                   <span>Downloading to IndexedDB...</span>
@@ -548,14 +551,14 @@ export function MediaPickerModal({
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-zinc-800 flex items-center justify-between text-[11px] text-zinc-500 shrink-0">
-          <span>
+        <div className="px-4 sm:px-5 py-3 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 shrink-0">
+          <span className="min-w-0 break-words">
             Selected files are stored locally inside IndexedDB across refreshes (no permanent blob URLs saved).
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white"
+            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white shrink-0"
           >
             Done
           </button>

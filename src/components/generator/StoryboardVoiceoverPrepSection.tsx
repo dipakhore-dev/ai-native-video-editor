@@ -91,10 +91,10 @@ export function StoryboardVoiceoverPrepSection({
     <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 space-y-3.5">
       {/* Header & Batch Action Buttons */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {summary.isVoiceoverReady ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
             ) : (
               <Mic
                 className={`h-4 w-4 shrink-0 ${
@@ -102,6 +102,7 @@ export function StoryboardVoiceoverPrepSection({
                     ? "text-rose-400"
                     : "text-violet-400"
                 }`}
+                aria-hidden="true"
               />
             )}
             <h3 className="text-xs font-semibold text-white">
@@ -112,7 +113,7 @@ export function StoryboardVoiceoverPrepSection({
             </span>
           </div>
 
-          <p className="text-[11px] text-zinc-400 leading-relaxed">
+          <p className="text-[11px] text-zinc-400 leading-relaxed break-words">
             {summary.spokenScenes === 0
               ? "No scene currently has narration text."
               : summary.isVoiceoverReady
@@ -128,9 +129,9 @@ export function StoryboardVoiceoverPrepSection({
                 type="button"
                 disabled={!canSynthesize || missingOrStaleNeedWork === 0}
                 onClick={onGenerateMissingOrStale}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Volume2 className="h-3.5 w-3.5" />
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {missingOrStaleNeedWork > 0
                     ? `Generate Missing / Stale (${missingOrStaleNeedWork})`
@@ -142,9 +143,9 @@ export function StoryboardVoiceoverPrepSection({
                 type="button"
                 disabled={!canSynthesize || summary.spokenScenes === 0}
                 onClick={onRegenerateAll}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-blue-400" />
+                <RefreshCw className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
                 <span>Regenerate All</span>
               </button>
 
@@ -154,10 +155,10 @@ export function StoryboardVoiceoverPrepSection({
                   type="button"
                   disabled={actionLocked}
                   onClick={onClearAllVoiceovers}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title="Detach voiceover audio links from scenes without deleting files from IndexedDB"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Clear Voiceovers</span>
                 </button>
               )}
@@ -166,9 +167,9 @@ export function StoryboardVoiceoverPrepSection({
             <button
               type="button"
               onClick={onCancelBatch}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-rose-200 hover:bg-rose-500/25"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 Cancel Batch ({batchState.completedCount}/{batchState.totalCount})
               </span>
@@ -179,21 +180,21 @@ export function StoryboardVoiceoverPrepSection({
 
       {/* Honest TTS Engine Status Notice */}
       {!isAuthenticated ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-          <span>
-            Sign in to synthesize local voiceovers via <code className="font-mono">/api/tts/generate</code>.
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-start sm:items-center gap-2">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-amber-400" aria-hidden="true" />
+          <span className="min-w-0 break-words">
+            Sign in to synthesize local offline voiceovers for your storyboard scenes.
           </span>
         </div>
       ) : ttsLoading && !ttsStatus ? (
-        <p className="text-[11px] text-zinc-400">
+        <p role="status" aria-live="polite" className="text-[11px] text-zinc-400">
           Checking local Python TTS providers (Piper ONNX / eSpeak NG)...
         </p>
       ) : ttsError || !ttsAvailable ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[11px] text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400" />
-            <div className="space-y-0.5">
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
+            <div className="space-y-0.5 min-w-0 break-words">
               <p className="font-medium">Local TTS Engine Unavailable</p>
               <p className="opacity-90">
                 {ttsError ||
@@ -205,7 +206,7 @@ export function StoryboardVoiceoverPrepSection({
           <button
             type="button"
             onClick={onRefreshTts}
-            className="rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40 whitespace-nowrap shrink-0"
+            className="rounded border border-amber-400/40 bg-black/25 px-3 py-1.5 min-h-[44px] sm:min-h-[32px] text-[11px] font-medium text-amber-100 hover:bg-black/40 whitespace-nowrap shrink-0 self-start sm:self-auto"
           >
             Re-check Engine
           </button>
@@ -234,11 +235,18 @@ export function StoryboardVoiceoverPrepSection({
 
       {/* Progress & Metrics */}
       <div className="space-y-2 pt-1">
-        <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+        <div
+          role="progressbar"
+          aria-label="Voiceover generation progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={batchProgressPercent}
+          className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden"
+        >
           <div
             className={`h-full transition-all duration-200 ${
               batchState.active
-                ? "bg-blue-500"
+                ? "bg-violet-500"
                 : summary.failedCount > 0 || summary.missingCount > 0
                   ? "bg-rose-500"
                   : summary.isVoiceoverReady
@@ -267,13 +275,15 @@ export function StoryboardVoiceoverPrepSection({
               Engine: {ttsStatus?.activeProvider ? `${ttsStatus.activeProvider} (${formatTtsLanguageLabel(languageCode)})` : "Unavailable"}
             </span>
           </div>
-          <span className="font-mono text-zinc-500 tabular-nums">
+          <span className="font-mono text-zinc-400 tabular-nums">
             {compositionSupported ? "Composition: Ready below" : "Composition Ready: No (Phase 5.5.4+)"}
           </span>
         </div>
 
         {batchState.statusMessage && (
-          <p className="text-[11px] text-violet-300">{batchState.statusMessage}</p>
+          <p role="status" aria-live="polite" className="text-[11px] text-violet-300 break-words">
+            {batchState.statusMessage}
+          </p>
         )}
       </div>
     </div>

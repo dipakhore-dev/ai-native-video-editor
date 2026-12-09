@@ -56,33 +56,33 @@ export function CompositionOptionsModal({
   const cameraMotionMode = draft.cameraMotionMode ?? "ai_recommended";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="comp-options-title"
         tabIndex={-1}
-        className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-violet-400" aria-hidden="true" />
-            <h2 id="comp-options-title" className="font-display text-sm font-semibold text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-zinc-800 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <SlidersHorizontal className="h-4 w-4 text-violet-400 shrink-0" aria-hidden="true" />
+            <h2 id="comp-options-title" className="font-display text-sm font-semibold text-white truncate">
               Timeline Composition Options
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white shrink-0"
             aria-label="Close composition options"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto text-xs">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs">
           {/* Project Title */}
           <div>
             <label
@@ -97,13 +97,13 @@ export function CompositionOptionsModal({
               maxLength={140}
               value={draft.projectTitle}
               onChange={(e) => setDraft({ ...draft, projectTitle: e.target.value })}
-              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-white focus:border-violet-500 focus:outline-none"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-white focus:border-violet-500"
             />
           </div>
 
           {/* Resolution, FPS, Framing */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="comp-resolution"
                 className="block font-medium text-zinc-300 mb-1.5"
@@ -119,7 +119,7 @@ export function CompositionOptionsModal({
                     resolution: e.target.value as CompositionTargetResolution,
                   })
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
               >
                 <option value="720p">720p (HD)</option>
                 <option value="1080p">1080p (Full HD · Recommended)</option>
@@ -127,7 +127,7 @@ export function CompositionOptionsModal({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label htmlFor="comp-fps" className="block font-medium text-zinc-300 mb-1.5">
                 Frame Rate
               </label>
@@ -140,7 +140,7 @@ export function CompositionOptionsModal({
                     fps: Number(e.target.value) as CompositionTargetFps,
                   })
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
               >
                 <option value={24}>24 fps</option>
                 <option value={30}>30 fps</option>
@@ -148,7 +148,7 @@ export function CompositionOptionsModal({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label htmlFor="comp-aspect" className="block font-medium text-zinc-300 mb-1.5">
                 Canvas Fit Intent
               </label>
@@ -161,7 +161,7 @@ export function CompositionOptionsModal({
                     aspectFitMode: e.target.value as CompositionAspectFitMode,
                   })
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
               >
                 <option value="fit">Contain Fit (No Crop)</option>
                 <option value="fill">Fill Intent (Editor Safe)</option>
@@ -180,7 +180,7 @@ export function CompositionOptionsModal({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="comp-effect-mode"
                   className="block font-medium text-zinc-300 mb-1"
@@ -196,7 +196,7 @@ export function CompositionOptionsModal({
                       effectMode: e.target.value as CompositionEffectMode,
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                 >
                   <option value="ai_recommended">AI Storyboard Recommended</option>
                   <option value="neutral">Neutral / Original Look</option>
@@ -205,7 +205,7 @@ export function CompositionOptionsModal({
               </div>
 
               {effectMode === "global_preset" ? (
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="comp-global-effect"
                     className="block font-medium text-zinc-300 mb-1"
@@ -221,7 +221,7 @@ export function CompositionOptionsModal({
                         globalEffectPreset: e.target.value as EffectPreset,
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                   >
                     {EFFECT_PRESETS.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -231,14 +231,14 @@ export function CompositionOptionsModal({
                   </select>
                 </div>
               ) : (
-                <div className="flex items-end text-[11px] text-zinc-500 pb-1">
+                <div className="flex items-end text-[11px] text-zinc-400 pb-1">
                   {effectMode === "ai_recommended"
                     ? "Maps each scene's AI preset directly to V1 clip color filters."
                     : "Keeps all V1 clips neutral (Original) while saving AI suggestions in provenance."}
                 </div>
               )}
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="comp-transition-mode"
                   className="block font-medium text-zinc-300 mb-1"
@@ -254,7 +254,7 @@ export function CompositionOptionsModal({
                       transitionMode: e.target.value as CompositionTransitionMode,
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                 >
                   <option value="ai_recommended">AI Storyboard Recommended</option>
                   <option value="direct_cuts">Direct Cuts Only (No Fades/Xfades)</option>
@@ -263,7 +263,7 @@ export function CompositionOptionsModal({
               </div>
 
               {transitionMode === "global_transition" ? (
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="comp-global-transition"
                     className="block font-medium text-zinc-300 mb-1"
@@ -279,7 +279,7 @@ export function CompositionOptionsModal({
                         globalTransitionType: e.target.value as TransitionType,
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                   >
                     {TRANSITION_OPTIONS.filter((t) => t.value !== "none").map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -289,7 +289,7 @@ export function CompositionOptionsModal({
                   </select>
                 </div>
               ) : (
-                <div className="flex items-end text-[11px] text-zinc-500 pb-1">
+                <div className="flex items-end text-[11px] text-zinc-400 pb-1">
                   {transitionMode === "ai_recommended"
                     ? "Applies each scene's AI transition safely to V1 seams (clamped to fit short clips)."
                     : "Applies crisp hard cuts across every scene boundary."}
@@ -326,25 +326,25 @@ export function CompositionOptionsModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+                  <label className="flex items-center gap-2 min-h-[44px] sm:min-h-[28px] cursor-pointer text-[11px] text-zinc-300">
                     <input
                       type="checkbox"
                       checked={fadeInFirstScene}
                       onChange={(e) =>
                         setDraft({ ...draft, fadeInFirstScene: e.target.checked })
                       }
-                      className="accent-amber-400"
+                      className="h-4 w-4 accent-amber-400"
                     />
                     <span>Fade in first scene from black</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+                  <label className="flex items-center gap-2 min-h-[44px] sm:min-h-[28px] cursor-pointer text-[11px] text-zinc-300">
                     <input
                       type="checkbox"
                       checked={fadeOutLastScene}
                       onChange={(e) =>
                         setDraft({ ...draft, fadeOutLastScene: e.target.checked })
                       }
-                      className="accent-amber-400"
+                      className="h-4 w-4 accent-amber-400"
                     />
                     <span>Fade out last scene to black</span>
                   </label>
@@ -353,7 +353,7 @@ export function CompositionOptionsModal({
             )}
 
             <div className="pt-2.5 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="comp-camera-motion-mode"
                   className="block font-medium text-zinc-300 mb-1"
@@ -369,7 +369,7 @@ export function CompositionOptionsModal({
                       cameraMotionMode: e.target.value as CompositionCameraMotionMode,
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                 >
                   <option value="ai_recommended">
                     AI Recommended (Still Images Only)
@@ -377,13 +377,13 @@ export function CompositionOptionsModal({
                   <option value="none">None / Static (No Ken Burns Keyframes)</option>
                 </select>
               </div>
-              <p className="text-[11px] text-zinc-500 leading-relaxed">
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
                 Automatic camera movement is applied only to supported still-image clips. Existing
                 video clips and manual animations are preserved.
               </p>
             </div>
 
-            <p className="text-[11px] text-zinc-500 leading-relaxed">
+            <p className="text-[11px] text-zinc-400 leading-relaxed">
               Every applied effect, transition, and Ken Burns keyframe curve remains editable per
               clip inside the Editor Inspector.
             </p>
@@ -396,64 +396,64 @@ export function CompositionOptionsModal({
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-start gap-2 min-h-[44px] sm:min-h-[32px] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.includeVoiceovers}
                   onChange={(e) =>
                     setDraft({ ...draft, includeVoiceovers: e.target.checked })
                   }
-                  className="mt-0.5 accent-violet-500"
+                  className="mt-0.5 h-4 w-4 accent-violet-500"
                 />
                 <span>
                   <span className="block font-medium text-zinc-200">
                     Include Voiceovers on Track A1
                   </span>
-                  <span className="block text-[11px] text-zinc-500">
+                  <span className="block text-[11px] text-zinc-400">
                     Keeps clip speed at 1.0× (TTS speed already baked in).
                   </span>
                 </span>
               </label>
 
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-start gap-2 min-h-[44px] sm:min-h-[32px] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.includeSubtitles}
                   onChange={(e) =>
                     setDraft({ ...draft, includeSubtitles: e.target.checked })
                   }
-                  className="mt-0.5 accent-violet-500"
+                  className="mt-0.5 h-4 w-4 accent-violet-500"
                 />
                 <span>
                   <span className="block font-medium text-zinc-200">
                     Include Timed Subtitles
                   </span>
-                  <span className="block text-[11px] text-zinc-500">
+                  <span className="block text-[11px] text-zinc-400">
                     Remaps scene caption cues to global timeline timestamps.
                   </span>
                 </span>
               </label>
 
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-start gap-2 min-h-[44px] sm:min-h-[32px] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.includeOnScreenText}
                   onChange={(e) =>
                     setDraft({ ...draft, includeOnScreenText: e.target.checked })
                   }
-                  className="mt-0.5 accent-violet-500"
+                  className="mt-0.5 h-4 w-4 accent-violet-500"
                 />
                 <span>
                   <span className="block font-medium text-zinc-200">
                     Include On-Screen Text on Track T1
                   </span>
-                  <span className="block text-[11px] text-zinc-500">
+                  <span className="block text-[11px] text-zinc-400">
                     Places safe-positioned text overlays above bottom subtitles.
                   </span>
                 </span>
               </label>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="comp-t1-pos"
                   className="block font-medium text-zinc-300 mb-1"
@@ -470,7 +470,7 @@ export function CompositionOptionsModal({
                       onScreenTextPosition: e.target.value as CompositionT1PositionPreset,
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 disabled:opacity-50"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
                 >
                   <option value="top">Top Headline (Y 16%)</option>
                   <option value="upper_third">Upper Third (Y 26%)</option>
@@ -502,7 +502,7 @@ export function CompositionOptionsModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+                  <label className="flex items-center gap-2 min-h-[44px] sm:min-h-[28px] cursor-pointer text-[11px] text-zinc-300">
                     <input
                       type="checkbox"
                       checked={draft.muteOriginalVideoAudioWhenVoiceoverPresent}
@@ -512,7 +512,7 @@ export function CompositionOptionsModal({
                           muteOriginalVideoAudioWhenVoiceoverPresent: e.target.checked,
                         })
                       }
-                      className="accent-violet-500"
+                      className="h-4 w-4 accent-violet-500"
                     />
                     <span>Mute original V1 video audio when voiceover is present</span>
                   </label>
@@ -562,7 +562,7 @@ export function CompositionOptionsModal({
                   shortVideoPolicy: e.target.value as CompositionShortVideoPolicy,
                 })
               }
-              className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
             >
               <option value="block">
                 Strict Block (Recommended — Require sufficient video length)
@@ -574,14 +574,14 @@ export function CompositionOptionsModal({
           </div>
 
           {hasMatchingLastFingerprint && (
-            <label className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 cursor-pointer">
+            <label className="flex items-center gap-2 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(draft.forceRecompose)}
                 onChange={(e) =>
                   setDraft({ ...draft, forceRecompose: e.target.checked })
                 }
-                className="accent-violet-500"
+                className="h-4 w-4 accent-violet-500"
               />
               <span className="text-[11px] text-zinc-300">
                 Create a fresh copy instead of reusing the previously composed project for these
@@ -591,25 +591,25 @@ export function CompositionOptionsModal({
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white"
+            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => onApply(draft, false)}
-            className="rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-700"
+            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-700"
           >
             Save Options
           </button>
           <button
             type="button"
             onClick={() => onApply(draft, true)}
-            className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500"
+            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white hover:bg-violet-500"
           >
             Apply &amp; Compose Project
           </button>

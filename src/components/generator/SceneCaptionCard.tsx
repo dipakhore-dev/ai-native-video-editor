@@ -128,7 +128,7 @@ export function SceneCaptionCard({
         : evaluation.status === "stale" || evaluation.status === "none"
           ? "text-amber-400"
           : evaluation.status === "skipped_empty"
-            ? "text-zinc-500"
+            ? "text-zinc-400"
             : "text-rose-400";
 
   const sourceBadge =
@@ -167,8 +167,8 @@ export function SceneCaptionCard({
     <div className="rounded-lg border border-zinc-800/90 bg-[#111114] p-3.5 space-y-2.5">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <Captions className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 min-w-0 break-words">
+          <Captions className="h-3.5 w-3.5 text-violet-400 shrink-0" />
           <span className="text-xs font-medium text-zinc-200">Captions</span>
           <span className="text-zinc-600">·</span>
           <span className={`font-mono text-[11px] font-medium uppercase ${statusColorClass}`}>
@@ -182,7 +182,7 @@ export function SceneCaptionCard({
                 className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
                   cap?.timingSource === "audio_transcription"
                     ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-blue-500/15 text-blue-300"
+                    : "bg-violet-500/15 text-violet-300"
                 }`}
               >
                 {sourceBadge}
@@ -208,7 +208,7 @@ export function SceneCaptionCard({
             <button
               type="button"
               onClick={() => onCancelSceneCaptions(scene.id)}
-              className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/25"
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/25"
             >
               <X className="h-3 w-3" />
               <span>Cancel</span>
@@ -220,10 +220,10 @@ export function SceneCaptionCard({
                   type="button"
                   disabled={batchActive}
                   onClick={() => requestGenerate("script")}
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 hover:border-blue-500/60 disabled:opacity-45"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 hover:border-violet-500/60 disabled:opacity-45"
                   title="Generate or update captions locally from scene narration text"
                 >
-                  <Sparkles className="h-3 w-3 text-blue-400" />
+                  <Sparkles className="h-3 w-3 text-violet-400" />
                   <span>Script Captions</span>
                 </button>
 
@@ -231,7 +231,7 @@ export function SceneCaptionCard({
                   type="button"
                   disabled={!canTranscribeAudio}
                   onClick={() => requestGenerate("audio")}
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 hover:border-emerald-500/60 disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-800 hover:border-emerald-500/60 disabled:opacity-45 disabled:cursor-not-allowed"
                   title={
                     !isAuthenticated
                       ? "Sign in to transcribe voiceover audio with faster-whisper"
@@ -261,7 +261,7 @@ export function SceneCaptionCard({
                     exportSceneCaptionsToSrt(scene)
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
+                className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1 text-[11px] text-zinc-300 hover:text-white"
                 title="Download scene-relative SubRip (.srt) cues"
               >
                 <Download className="h-3 w-3 text-zinc-400" />
@@ -277,7 +277,7 @@ export function SceneCaptionCard({
                     exportSceneCaptionsToVtt(scene)
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
+                className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1 text-[11px] text-zinc-300 hover:text-white"
                 title="Download scene-relative WebVTT (.vtt) cues"
               >
                 <Download className="h-3 w-3 text-zinc-400" />
@@ -291,9 +291,9 @@ export function SceneCaptionCard({
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors ${
+              className={`inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border px-2.5 py-1 text-[11px] transition-colors ${
                 expanded
-                  ? "border-blue-500/50 bg-blue-500/10 text-blue-200"
+                  ? "border-violet-500/50 bg-violet-500/10 text-violet-200"
                   : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -307,7 +307,7 @@ export function SceneCaptionCard({
               type="button"
               disabled={batchActive || actionLocked}
               onClick={() => onRemoveSceneCaptions(scene.id)}
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed"
               title="Clear captions for this scene"
             >
               <Trash2 className="h-3 w-3" />
@@ -325,7 +325,7 @@ export function SceneCaptionCard({
             {confirmOverwriteMode === "audio" ? "from audio" : "from script"} will overwrite your
             manual edits.
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -338,14 +338,14 @@ export function SceneCaptionCard({
                 }
                 setExpanded(true);
               }}
-              className="rounded bg-amber-500 px-2.5 py-1 text-[11px] font-medium text-black hover:bg-amber-400"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[30px] rounded bg-amber-500 px-2.5 py-1 text-[11px] font-medium text-black hover:bg-amber-400"
             >
               Confirm Overwrite
             </button>
             <button
               type="button"
               onClick={() => setConfirmOverwriteMode(null)}
-              className="rounded px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[30px] rounded px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
             >
               Cancel
             </button>
@@ -364,7 +364,7 @@ export function SceneCaptionCard({
         >
           <div className="flex items-start gap-2">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
+            <div className="space-y-0.5 min-w-0 break-words">
               {evaluation.warnings.map((w, idx) => (
                 <p key={idx}>{w}</p>
               ))}
@@ -377,7 +377,7 @@ export function SceneCaptionCard({
                 type="button"
                 disabled={batchActive}
                 onClick={() => requestGenerate("script")}
-                className="rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40"
+                className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40"
               >
                 Update Script Captions
               </button>
@@ -388,7 +388,7 @@ export function SceneCaptionCard({
                 <button
                   type="button"
                   onClick={() => onTrimCuesToSceneDuration(scene.id)}
-                  className="rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40"
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40"
                 >
                   Clamp Cue End to {scene.duration.toFixed(1)}s
                 </button>
@@ -397,12 +397,12 @@ export function SceneCaptionCard({
                   <button
                     type="button"
                     onClick={() => setConfirmExtendDuration(true)}
-                    className="rounded border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500/30"
+                    className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500/30"
                   >
                     Extend Scene to {clampedExtendDuration}s
                   </button>
                 ) : (
-                  <div className="inline-flex items-center gap-1.5 rounded border border-amber-400/50 bg-black/40 px-2 py-0.5">
+                  <div className="inline-flex flex-wrap items-center gap-1.5 rounded border border-amber-400/50 bg-black/40 px-2.5 py-1.5">
                     <span className="text-[11px] text-amber-100">
                       Set scene duration to {clampedExtendDuration}s?
                     </span>
@@ -412,14 +412,14 @@ export function SceneCaptionCard({
                         setConfirmExtendDuration(false);
                         onAdjustSceneDuration(scene.id, clampedExtendDuration);
                       }}
-                      className="rounded bg-amber-500 px-2 py-0.5 text-[11px] font-medium text-black hover:bg-amber-400"
+                      className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[30px] rounded bg-amber-500 px-2.5 py-1 text-[11px] font-medium text-black hover:bg-amber-400"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmExtendDuration(false)}
-                      className="rounded px-1.5 py-0.5 text-[11px] text-zinc-300 hover:text-white"
+                      className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[30px] rounded px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
                     >
                       Cancel
                     </button>

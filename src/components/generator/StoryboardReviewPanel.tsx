@@ -594,8 +594,8 @@ export function StoryboardReviewPanel({
       />
 
       {/* Top Storyboard Summary & Controls */}
-      <div className="p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+      <div className="p-4 sm:p-6 space-y-5">
+        <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
           <div className="space-y-1.5 flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400 tabular-nums">
               <span>{storyboard.sourceMode === "script-to-video" ? "Script Plan" : "Prompt Plan"}</span>
@@ -614,7 +614,7 @@ export function StoryboardReviewPanel({
               {storyboard.model && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono text-zinc-500">{storyboard.model}</span>
+                  <span className="font-mono text-zinc-400">{storyboard.model}</span>
                 </>
               )}
             </div>
@@ -631,7 +631,7 @@ export function StoryboardReviewPanel({
                   updatedAt: new Date().toISOString(),
                 })
               }
-              className="w-full bg-transparent font-display text-xl font-semibold text-white border-b border-transparent hover:border-zinc-700 focus:border-violet-500 focus:outline-none py-1"
+              className="w-full min-h-[44px] sm:min-h-[38px] bg-transparent font-display text-xl font-semibold text-white border-b border-transparent hover:border-zinc-700 focus:border-violet-500 py-1"
             />
           </div>
 
@@ -640,7 +640,7 @@ export function StoryboardReviewPanel({
               type="button"
               onClick={onRegenerate}
               disabled={regenerating}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-700/80 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
               <span>{regenerating ? "Regenerating..." : "Regenerate Storyboard"}</span>
@@ -650,7 +650,7 @@ export function StoryboardReviewPanel({
               type="button"
               onClick={() => void onSaveDraft()}
               disabled={savingDraft || !validation.valid || !storyboard.title.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white hover:bg-violet-500 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save className="h-3.5 w-3.5" />
               <span>
@@ -695,7 +695,7 @@ export function StoryboardReviewPanel({
             <button
               type="button"
               onClick={handleFitDurations}
-              className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500/30 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500/30 transition-colors whitespace-nowrap shrink-0"
             >
               Match {storyboard.totalDuration}s Target
             </button>
@@ -717,7 +717,7 @@ export function StoryboardReviewPanel({
                     : workflowSummary.overallState === "failed"
                       ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
                       : workflowSummary.overallState === "processing"
-                        ? "bg-blue-500/15 text-blue-300 border border-blue-500/30"
+                        ? "bg-violet-500/15 text-violet-300 border border-violet-500/30"
                         : "bg-zinc-800 text-zinc-200 border border-zinc-700"
                 }`}
               >
@@ -725,12 +725,12 @@ export function StoryboardReviewPanel({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {lastComposedProject && onOpenLastComposedProject && (
                 <button
                   type="button"
                   onClick={() => onOpenLastComposedProject(lastComposedProject.id)}
-                  className="text-[11px] font-medium text-violet-300 hover:text-violet-200 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[30px] text-[11px] font-medium text-violet-300 hover:text-violet-200 transition-colors whitespace-nowrap"
                 >
                   Open Composed Editor
                 </button>
@@ -739,7 +739,7 @@ export function StoryboardReviewPanel({
                 <button
                   type="button"
                   onClick={onOpenExports}
-                  className="text-[11px] font-medium text-emerald-300 hover:text-emerald-200 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[30px] text-[11px] font-medium text-emerald-300 hover:text-emerald-200 transition-colors whitespace-nowrap"
                 >
                   View Exports
                 </button>
@@ -747,13 +747,13 @@ export function StoryboardReviewPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-6 gap-2">
             {workflowSummary.stages.map((stage) => {
               const badgeClass =
                 stage.state === "complete"
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
                   : stage.state === "processing"
-                    ? "border-blue-500/30 bg-blue-500/10 text-blue-200"
+                    ? "border-violet-500/30 bg-violet-500/10 text-violet-200"
                     : stage.state === "failed"
                       ? "border-rose-500/30 bg-rose-500/10 text-rose-200"
                       : stage.state === "optional_skipped"
@@ -763,7 +763,7 @@ export function StoryboardReviewPanel({
                 stage.state === "complete"
                   ? "bg-emerald-400"
                   : stage.state === "processing"
-                    ? "bg-blue-400 animate-pulse"
+                    ? "bg-violet-400 animate-pulse"
                     : stage.state === "failed"
                       ? "bg-rose-400"
                       : stage.state === "optional_skipped"
@@ -772,7 +772,7 @@ export function StoryboardReviewPanel({
               return (
                 <div
                   key={stage.id}
-                  className={`rounded-lg border px-2.5 py-2 space-y-0.5 ${badgeClass}`}
+                  className={`rounded-lg border px-2.5 py-2 space-y-0.5 min-w-0 ${badgeClass}`}
                 >
                   <div className="flex items-center gap-1.5 text-[11px] font-medium truncate">
                     <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} />
@@ -909,7 +909,7 @@ export function StoryboardReviewPanel({
 
         {/* Metadata & Full Script Fields */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2">
+          <div className="md:col-span-2 min-w-0">
             <label
               htmlFor="sb-description"
               className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -928,11 +928,11 @@ export function StoryboardReviewPanel({
                   updatedAt: new Date().toISOString(),
                 })
               }
-              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="sb-music-mood"
               className="block text-xs font-medium text-zinc-300 mb-1.5"
@@ -951,21 +951,21 @@ export function StoryboardReviewPanel({
                   updatedAt: new Date().toISOString(),
                 })
               }
-              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <label htmlFor="sb-full-script" className="text-xs font-medium text-zinc-300">
                 Full Narration Script
               </label>
               <button
                 type="button"
                 onClick={handleSyncScriptFromScenes}
-                className="text-[11px] text-violet-400 hover:text-violet-300 transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[28px] text-[11px] text-violet-400 hover:text-violet-300 transition-colors whitespace-nowrap"
               >
                 Sync from Scenes
               </button>
@@ -982,16 +982,16 @@ export function StoryboardReviewPanel({
                   updatedAt: new Date().toISOString(),
                 })
               }
-              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none resize-y"
+              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 resize-y"
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <label htmlFor="sb-caption-preview" className="text-xs font-medium text-zinc-300">
                 Caption Text Preview
               </label>
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-[11px] text-zinc-400">
                 Voiceover: {voiceoverLabel} · Captions: {captionLabel}
               </span>
             </div>
@@ -1007,31 +1007,31 @@ export function StoryboardReviewPanel({
                   updatedAt: new Date().toISOString(),
                 })
               }
-              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none resize-y"
+              className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 resize-y"
             />
           </div>
         </div>
 
         {/* Pipeline Capabilities Note */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-xs text-zinc-400">
-          <div className="flex items-center gap-2">
-            <Film className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+          <div className="flex items-start sm:items-center gap-2 min-w-0">
+            <Film className="h-3.5 w-3.5 text-zinc-400 shrink-0 mt-0.5 sm:mt-0" />
             <span>
               Assign scene visuals, generate offline voiceovers and timed captions, then compose a
               multi-track Project with automatic effects, transitions, and still-image Ken Burns
               motion ready for local FFmpeg MP4 export.
             </span>
           </div>
-          <span className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">
+          <span className="font-mono text-[11px] text-zinc-400 whitespace-nowrap">
             Composition status: {storyboard.compositionReady ? "ready" : "needs prep"}
           </span>
         </div>
       </div>
 
       {/* Scene Cards List */}
-      <div className="p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
+      <div className="p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <h3 className="font-display text-sm font-semibold text-white">
               Scene Breakdown ({storyboard.scenes.length})
             </h3>
@@ -1045,7 +1045,7 @@ export function StoryboardReviewPanel({
             type="button"
             onClick={() => handleAddScene()}
             disabled={storyboard.scenes.length >= MAX_STORYBOARD_SCENES}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-700/80 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5 text-violet-400" />
             <span>Add Scene</span>
@@ -1086,7 +1086,7 @@ export function StoryboardReviewPanel({
                 ref={(el) => {
                   sceneArticleRefs.current[scene.id] = el;
                 }}
-                className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 sm:p-5 space-y-4"
+                className="rounded-xl border border-zinc-800 bg-[#09090B] p-3.5 sm:p-5 space-y-4"
               >
                 {/* Scene Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
@@ -1106,16 +1106,16 @@ export function StoryboardReviewPanel({
                       onChange={(e) =>
                         handleScenePatch(scene.id, { title: e.target.value })
                       }
-                      className="min-w-[180px] flex-1 rounded-md border border-zinc-800 bg-[#111114] px-2.5 py-1 text-xs font-medium text-white focus:border-violet-500 focus:outline-none"
+                      className="w-full sm:w-auto sm:min-w-[180px] flex-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-800 bg-[#111114] px-2.5 py-1 text-xs font-medium text-white focus:border-violet-500"
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleMoveScene(index, -1)}
                       disabled={index === 0}
-                      className="rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-white disabled:opacity-35"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-white disabled:opacity-35"
                       title="Move scene earlier"
                       aria-label={`Move Scene ${index + 1} up`}
                     >
@@ -1125,7 +1125,7 @@ export function StoryboardReviewPanel({
                       type="button"
                       onClick={() => handleMoveScene(index, 1)}
                       disabled={index === storyboard.scenes.length - 1}
-                      className="rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-white disabled:opacity-35"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-white disabled:opacity-35"
                       title="Move scene later"
                       aria-label={`Move Scene ${index + 1} down`}
                     >
@@ -1135,7 +1135,7 @@ export function StoryboardReviewPanel({
                       type="button"
                       onClick={() => handleAddScene(index)}
                       disabled={storyboard.scenes.length >= MAX_STORYBOARD_SCENES}
-                      className="rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-violet-400 disabled:opacity-35"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-violet-400 disabled:opacity-35"
                       title="Insert scene after"
                       aria-label={`Insert scene after Scene ${index + 1}`}
                     >
@@ -1152,7 +1152,7 @@ export function StoryboardReviewPanel({
                         })
                       }
                       disabled={storyboard.scenes.length <= 1 || anyBatchOrComposeActive}
-                      className="rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-rose-400 disabled:opacity-35"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-md border border-zinc-800 bg-[#111114] p-1.5 text-zinc-400 hover:text-rose-400 disabled:opacity-35"
                       title={
                         anyBatchOrComposeActive
                           ? "Wait for active media, audio, caption, or composition tasks to finish"
@@ -1169,7 +1169,7 @@ export function StoryboardReviewPanel({
                 <div className="rounded-lg border border-zinc-800/90 bg-[#111114] p-3.5 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-3.5">
                     {/* Lightweight Preview Thumbnail (never mounts <video> in scene list) */}
-                    <div className="w-full sm:w-36 h-20 rounded-md border border-zinc-800 bg-black overflow-hidden shrink-0 flex items-center justify-center relative">
+                    <div className="w-full sm:w-36 aspect-video rounded-md border border-zinc-800 bg-black overflow-hidden shrink-0 flex items-center justify-center relative">
                       {thumbSrc ? (
                         <img
                           src={thumbSrc}
@@ -1293,9 +1293,9 @@ export function StoryboardReviewPanel({
 
                   {/* Per-Scene Framing & Trim Controls (when assigned) */}
                   {assignment && readiness.isReady && (
-                    <div className="pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center gap-3 text-[11px]">
-                      <label className="inline-flex items-center gap-1.5 text-zinc-300">
-                        <span className="text-zinc-400">Framing:</span>
+                    <div className="pt-2.5 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 text-[11px]">
+                      <label className="inline-flex items-center gap-1.5 text-zinc-300 w-full sm:w-auto">
+                        <span className="text-zinc-400 shrink-0">Framing:</span>
                         <select
                           aria-label={`Scene ${index + 1} aspect ratio framing`}
                           value={assignment.aspectRatioHandling}
@@ -1307,7 +1307,7 @@ export function StoryboardReviewPanel({
                               },
                             })
                           }
-                          className="rounded border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+                          className="w-full sm:w-auto min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] text-zinc-100 focus:border-violet-500"
                         >
                           <option value="fit">Fit (Preserve Frame)</option>
                           <option value="fill">Fill (Crop to {storyboard.aspectRatio})</option>
@@ -1340,7 +1340,7 @@ export function StoryboardReviewPanel({
                                 },
                               });
                             }}
-                            className="w-20 rounded border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+                            className="w-24 sm:w-20 min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500"
                           />
                         </label>
                       )}
@@ -1361,7 +1361,7 @@ export function StoryboardReviewPanel({
                                 },
                               })
                             }
-                            className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
+                            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
                           >
                             Match Scene Duration ({assignedAsset.duration.toFixed(1)}s)
                           </button>
@@ -1396,7 +1396,7 @@ export function StoryboardReviewPanel({
                             assignment.mediaAssetId
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md bg-rose-600 hover:bg-rose-500 px-2.5 py-1 text-[11px] font-medium text-white"
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md bg-rose-600 hover:bg-rose-500 px-2.5 py-1 text-[11px] font-medium text-white"
                       >
                         <Upload className="h-3 w-3" />
                         <span>Re-link File</span>
@@ -1408,7 +1408,7 @@ export function StoryboardReviewPanel({
                       onClick={() =>
                         setPickerState({ open: true, sceneId: scene.id, initialTab: "library" })
                       }
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                      className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                     >
                       <FolderOpen className="h-3 w-3 text-emerald-400" />
                       <span>{assignment ? "Replace From Library" : "Choose Library"}</span>
@@ -1419,7 +1419,7 @@ export function StoryboardReviewPanel({
                       onClick={() =>
                         setPickerState({ open: true, sceneId: scene.id, initialTab: "stock" })
                       }
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                      className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                     >
                       <Search className="h-3 w-3 text-violet-400" />
                       <span>Free Stock</span>
@@ -1428,16 +1428,16 @@ export function StoryboardReviewPanel({
                     <button
                       type="button"
                       onClick={() => triggerSingleSceneFileUpload(scene.id, "upload")}
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                      className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                     >
-                      <Upload className="h-3 w-3 text-blue-400" />
+                      <Upload className="h-3 w-3 text-violet-400" />
                       <span>Upload File</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setSlideModalSceneId(scene.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                      className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                     >
                       <Type className="h-3 w-3 text-amber-400" />
                       <span>Generate Slide</span>
@@ -1447,7 +1447,7 @@ export function StoryboardReviewPanel({
                       <button
                         type="button"
                         onClick={() => setPreviewTarget({ scene, asset: assignedAsset })}
-                        className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                       >
                         <Eye className="h-3 w-3 text-zinc-300" />
                         <span>Preview</span>
@@ -1458,7 +1458,7 @@ export function StoryboardReviewPanel({
                       <button
                         type="button"
                         onClick={() => handleClearSceneAssignment(scene.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40"
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1 text-[11px] text-zinc-400 hover:text-rose-300 hover:border-rose-500/40"
                         title="Remove scene assignment without deleting file from IndexedDB"
                       >
                         <X className="h-3 w-3" />
@@ -1552,8 +1552,8 @@ export function StoryboardReviewPanel({
                 />
 
                 {/* Numeric & Dropdown Parameters */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-duration`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1575,11 +1575,11 @@ export function StoryboardReviewPanel({
                           duration: Math.max(0.5, Math.min(60, parsed)),
                         });
                       }}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs font-mono text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+                      className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs font-mono text-zinc-100 tabular-nums focus:border-violet-500"
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-media-type`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1594,7 +1594,7 @@ export function StoryboardReviewPanel({
                           mediaType: e.target.value as StoryboardMediaType,
                         })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                     >
                       {STORYBOARD_MEDIA_TYPE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -1604,7 +1604,7 @@ export function StoryboardReviewPanel({
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-transition`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1619,7 +1619,7 @@ export function StoryboardReviewPanel({
                           transition: e.target.value as TransitionType,
                         })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                     >
                       {TRANSITION_OPTIONS.map((tr) => (
                         <option key={tr.value} value={tr.value}>
@@ -1629,7 +1629,7 @@ export function StoryboardReviewPanel({
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-effect`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1644,7 +1644,7 @@ export function StoryboardReviewPanel({
                           effect: e.target.value as EffectPreset,
                         })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                     >
                       {EFFECT_PRESETS.map((eff) => (
                         <option key={eff.value} value={eff.value}>
@@ -1654,7 +1654,7 @@ export function StoryboardReviewPanel({
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-camera-motion`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1669,7 +1669,7 @@ export function StoryboardReviewPanel({
                           cameraMotion: e.target.value as StoryboardCameraMotion,
                         })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="w-full min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500"
                     >
                       {CAMERA_MOTION_OPTIONS.map((cam) => (
                         <option key={cam.value} value={cam.value}>
@@ -1682,7 +1682,7 @@ export function StoryboardReviewPanel({
 
                 {/* Text Fields */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-narration`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1701,11 +1701,11 @@ export function StoryboardReviewPanel({
                       onChange={(e) =>
                         handleScenePatch(scene.id, { narration: e.target.value })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none resize-none"
+                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 resize-none"
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-visual-description`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1721,11 +1721,11 @@ export function StoryboardReviewPanel({
                       onChange={(e) =>
                         handleScenePatch(scene.id, { visualDescription: e.target.value })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none resize-none"
+                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 resize-none"
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-on-screen-text`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1741,11 +1741,11 @@ export function StoryboardReviewPanel({
                       onChange={(e) =>
                         handleScenePatch(scene.id, { onScreenText: e.target.value })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label
                       htmlFor={`scene-${scene.id}-keywords`}
                       className="block text-[11px] font-medium text-zinc-400 mb-1"
@@ -1777,7 +1777,7 @@ export function StoryboardReviewPanel({
                           return copy;
                         });
                       }}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#111114] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
                     />
                   </div>
                 </div>
@@ -1822,16 +1822,16 @@ export function StoryboardReviewPanel({
 
       {/* On-Demand Single-Asset Media Preview Modal */}
       {previewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
           <div
             ref={previewDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="scene-media-preview-title"
-            className="w-full max-w-3xl rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
+            className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-800 bg-[#111114] overflow-hidden shadow-2xl"
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-zinc-800 shrink-0">
+              <div className="min-w-0 flex-1">
                 <p
                   id="scene-media-preview-title"
                   className="text-sm font-semibold text-white truncate"
@@ -1851,14 +1851,14 @@ export function StoryboardReviewPanel({
               <button
                 type="button"
                 onClick={() => setPreviewTarget(null)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white shrink-0"
                 aria-label="Close media preview"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="bg-black flex items-center justify-center min-h-[280px] max-h-[65vh] p-4">
+            <div className="flex-1 overflow-y-auto bg-black flex items-center justify-center min-h-[220px] p-4">
               {previewTarget.asset.kind === "video" ? (
                 <video
                   src={previewTarget.asset.objectUrl}
@@ -1875,10 +1875,10 @@ export function StoryboardReviewPanel({
               )}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+            <div className="px-4 sm:px-5 py-3.5 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400 shrink-0">
               <div className="min-w-0">
                 {previewTarget.asset.creatorName && (
-                  <span>
+                  <span className="break-words">
                     Creator: {previewTarget.asset.creatorName}
                     {previewTarget.asset.licenseInfo ? ` · ${previewTarget.asset.licenseInfo}` : ""}
                   </span>
@@ -1887,7 +1887,7 @@ export function StoryboardReviewPanel({
               <button
                 type="button"
                 onClick={() => setPreviewTarget(null)}
-                className="rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-zinc-200 hover:text-white"
+                className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-zinc-200 hover:text-white"
               >
                 Close Preview
               </button>

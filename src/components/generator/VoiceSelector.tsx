@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import type {
   StoryboardVoiceoverSettings,
   TtsAudioFormat,
@@ -38,6 +38,14 @@ export function VoiceSelector({
   disabled = false,
   onChange,
 }: VoiceSelectorProps) {
+  const baseId = useId();
+  const engineId = `${baseId}-engine`;
+  const voiceIdAttr = `${baseId}-voice`;
+  const formatId = `${baseId}-format`;
+  const rateId = `${baseId}-rate`;
+  const pitchId = `${baseId}-pitch`;
+  const volumeId = `${baseId}-volume`;
+
   const languageVoices = useMemo(() => {
     const byLang = voices.filter((v) => v.language === language);
     if (provider !== "auto" && provider !== "none") {
@@ -64,11 +72,12 @@ export function VoiceSelector({
         }`}
       >
         {/* Engine / Provider Selector */}
-        <div>
-          <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+        <div className="min-w-0">
+          <label htmlFor={engineId} className="block text-[11px] font-medium text-zinc-400 mb-1">
             Local TTS Engine
           </label>
           <select
+            id={engineId}
             aria-label={compact ? "Scene TTS engine" : "Global TTS engine"}
             disabled={disabled}
             value={provider}
@@ -84,7 +93,7 @@ export function VoiceSelector({
                 voiceId: nextVoices[0]?.voiceId || "",
               });
             }}
-            className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+            className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
           >
             <option value="auto">Auto (Prefer Piper Neural → eSpeak NG)</option>
             {availableProviders.map((p) => (
@@ -97,16 +106,17 @@ export function VoiceSelector({
         </div>
 
         {/* Voice Selector strictly filtered by language */}
-        <div>
-          <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+        <div className="min-w-0">
+          <label htmlFor={voiceIdAttr} className="block text-[11px] font-medium text-zinc-400 mb-1">
             Voice ({formatTtsLanguageLabel(language)})
           </label>
           <select
+            id={voiceIdAttr}
             aria-label={compact ? "Scene TTS voice" : "Global TTS voice"}
             disabled={disabled || languageVoices.length === 0}
             value={effectiveVoiceValue}
             onChange={(e) => onChange({ voiceId: e.target.value })}
-            className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+            className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
           >
             {languageVoices.length === 0 ? (
               <option value="">No installed {formatTtsLanguageLabel(language)} voices</option>
@@ -121,16 +131,17 @@ export function VoiceSelector({
         </div>
 
         {/* Output Format */}
-        <div>
-          <label className="block text-[11px] font-medium text-zinc-400 mb-1">
+        <div className="min-w-0">
+          <label htmlFor={formatId} className="block text-[11px] font-medium text-zinc-400 mb-1">
             Audio Format
           </label>
           <select
+            id={formatId}
             aria-label={compact ? "Scene voiceover format" : "Global voiceover format"}
             disabled={disabled}
             value={format === "mp3" && mp3Supported ? "mp3" : "wav"}
             onChange={(e) => onChange({ format: e.target.value as TtsAudioFormat })}
-            className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+            className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
           >
             <option value="wav">WAV (PCM 22.05kHz Mono · Lossless)</option>
             <option value="mp3" disabled={!mp3Supported}>
@@ -142,12 +153,15 @@ export function VoiceSelector({
 
       {/* Sliders: Speaking Rate, Pitch, Volume */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between text-[11px] mb-1">
-            <span className="text-zinc-400">Speaking Rate</span>
+            <label htmlFor={rateId} className="text-zinc-400">
+              Speaking Rate
+            </label>
             <span className="font-mono text-zinc-200 tabular-nums">{speakingRate.toFixed(2)}x</span>
           </div>
           <input
+            id={rateId}
             type="range"
             min={0.6}
             max={1.5}
@@ -160,14 +174,17 @@ export function VoiceSelector({
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between text-[11px] mb-1">
-            <span className="text-zinc-400">Pitch Adjustment</span>
+            <label htmlFor={pitchId} className="text-zinc-400">
+              Pitch Adjustment
+            </label>
             <span className="font-mono text-zinc-200 tabular-nums">
               {pitch > 0 ? `+${pitch}` : pitch}
             </span>
           </div>
           <input
+            id={pitchId}
             type="range"
             min={-20}
             max={20}
@@ -180,14 +197,17 @@ export function VoiceSelector({
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between text-[11px] mb-1">
-            <span className="text-zinc-400">Mix Volume</span>
+            <label htmlFor={volumeId} className="text-zinc-400">
+              Mix Volume
+            </label>
             <span className="font-mono text-zinc-200 tabular-nums">
               {Math.round(volume * 100)}%
             </span>
           </div>
           <input
+            id={volumeId}
             type="range"
             min={0}
             max={2}

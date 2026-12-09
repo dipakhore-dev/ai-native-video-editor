@@ -58,7 +58,7 @@ export function CompositionReadinessPanel({
               key={`${issue.code}_${issue.sceneId || idx}`}
               className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
-              <div className="space-y-0.5 min-w-0">
+              <div className="space-y-0.5 min-w-0 break-words">
                 <p className="font-medium leading-snug">{issue.message}</p>
                 {issue.remediation && (
                   <p className="text-[11px] text-rose-200/80 leading-snug">
@@ -70,7 +70,7 @@ export function CompositionReadinessPanel({
                 <button
                   type="button"
                   onClick={() => onJumpToScene(issue.sceneId!)}
-                  className="inline-flex items-center gap-1 rounded border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-rose-500/30 whitespace-nowrap shrink-0 self-start sm:self-center"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] rounded border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-rose-500/30 whitespace-nowrap shrink-0 self-start sm:self-center"
                 >
                   <span>
                     Jump to Scene {typeof issue.sceneIndex === "number" ? issue.sceneIndex + 1 : ""}
@@ -96,7 +96,7 @@ export function CompositionReadinessPanel({
             >
               <div className="flex items-start gap-2 min-w-0">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-0.5">
+                <div className="space-y-0.5 min-w-0 break-words">
                   <p className="leading-snug">{warn.message}</p>
                   {warn.remediation && (
                     <p className="text-amber-200/80 leading-snug">{warn.remediation}</p>
@@ -107,7 +107,7 @@ export function CompositionReadinessPanel({
                 <button
                   type="button"
                   onClick={() => onJumpToScene(warn.sceneId!)}
-                  className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-black/25 px-2 py-0.5 text-[11px] text-amber-100 hover:bg-black/40 whitespace-nowrap shrink-0 self-start sm:self-center"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] rounded border border-amber-400/30 bg-black/25 px-2.5 py-1 text-[11px] text-amber-100 hover:bg-black/40 whitespace-nowrap shrink-0 self-start sm:self-center"
                 >
                   <span>Scene {typeof warn.sceneIndex === "number" ? warn.sceneIndex + 1 : ""}</span>
                   <ArrowRight className="h-3 w-3" />
@@ -123,10 +123,10 @@ export function CompositionReadinessPanel({
           {readiness.infoNotes.map((note, idx) => (
             <div
               key={`${note.code}_${note.sceneId || idx}`}
-              className="flex items-start gap-2 text-[11px] text-zinc-400"
+              className="flex items-start gap-2 text-[11px] text-zinc-400 min-w-0"
             >
-              <Info className="h-3.5 w-3.5 text-blue-400 shrink-0 mt-0.5" />
-              <span className="leading-snug">{note.message}</span>
+              <Info className="h-3.5 w-3.5 text-violet-400 shrink-0 mt-0.5" />
+              <span className="leading-snug break-words">{note.message}</span>
             </div>
           ))}
         </div>

@@ -33,7 +33,7 @@ export function CaptionSegmentEditor({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-medium text-zinc-300">
           Caption Cues ({segments.length} / {MAX_CAPTIONS_PER_SCENE})
         </span>
@@ -41,7 +41,7 @@ export function CaptionSegmentEditor({
           type="button"
           disabled={segments.length >= MAX_CAPTIONS_PER_SCENE}
           onClick={() => onChangeSegments(addCaptionSegment(segments, sceneDuration))}
-          className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-45"
+          className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-45"
         >
           <Plus className="h-3 w-3 text-violet-400" />
           <span>Add Cue</span>
@@ -49,7 +49,7 @@ export function CaptionSegmentEditor({
       </div>
 
       {segments.length === 0 ? (
-        <p className="text-[11px] text-zinc-500 rounded border border-zinc-800/80 bg-[#09090B] px-3 py-2.5">
+        <p className="text-[11px] text-zinc-400 rounded border border-zinc-800/80 bg-[#09090B] px-3 py-2.5">
           No caption cues yet. Click Generate Script Captions, Transcribe Voiceover Audio, or Add Cue.
         </p>
       ) : (
@@ -74,7 +74,7 @@ export function CaptionSegmentEditor({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="font-mono text-zinc-500 tabular-nums">#{idx + 1}</span>
+                    <span className="font-mono text-zinc-400 tabular-nums">#{idx + 1}</span>
 
                     <label className="inline-flex items-center gap-1 text-zinc-400">
                       <span>Start</span>
@@ -92,7 +92,7 @@ export function CaptionSegmentEditor({
                             updateCaptionSegment(segments, seg.id, { start: Math.max(0, v) })
                           );
                         }}
-                        className="w-16 rounded border border-zinc-800 bg-[#111114] px-1.5 py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+                        className="w-20 sm:w-16 min-h-[44px] sm:min-h-[30px] rounded border border-zinc-800 bg-[#111114] px-1.5 py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500"
                       />
                     </label>
 
@@ -112,7 +112,7 @@ export function CaptionSegmentEditor({
                             updateCaptionSegment(segments, seg.id, { end: Math.max(0.1, v) })
                           );
                         }}
-                        className="w-16 rounded border border-zinc-800 bg-[#111114] px-1.5 py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+                        className="w-20 sm:w-16 min-h-[44px] sm:min-h-[30px] rounded border border-zinc-800 bg-[#111114] px-1.5 py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500"
                       />
                     </label>
 
@@ -133,12 +133,12 @@ export function CaptionSegmentEditor({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1 shrink-0">
                     {onSeekToSec && (
                       <button
                         type="button"
                         onClick={() => onSeekToSec(seg.start)}
-                        className="rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-emerald-300"
+                        className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-emerald-300"
                         title="Jump preview playhead to this cue"
                         aria-label={`Jump to cue ${idx + 1}`}
                       >
@@ -151,7 +151,7 @@ export function CaptionSegmentEditor({
                       onClick={() =>
                         onChangeSegments(splitCaptionSegment(segments, seg.id, locale))
                       }
-                      className="rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-white disabled:opacity-35"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-white disabled:opacity-35"
                       title="Split cue cleanly at midpoint"
                       aria-label={`Split cue ${idx + 1}`}
                     >
@@ -163,7 +163,7 @@ export function CaptionSegmentEditor({
                       onClick={() =>
                         onChangeSegments(mergeCaptionSegmentWithNext(segments, seg.id))
                       }
-                      className="rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-white disabled:opacity-35"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-white disabled:opacity-35"
                       title="Merge with next cue"
                       aria-label={`Merge cue ${idx + 1} with next`}
                     >
@@ -172,7 +172,7 @@ export function CaptionSegmentEditor({
                     <button
                       type="button"
                       onClick={() => onChangeSegments(deleteCaptionSegment(segments, seg.id))}
-                      className="rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-rose-400"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded border border-zinc-800 bg-[#111114] p-1 text-zinc-400 hover:text-rose-400"
                       title="Delete cue"
                       aria-label={`Delete cue ${idx + 1}`}
                     >
@@ -191,7 +191,7 @@ export function CaptionSegmentEditor({
                       updateCaptionSegment(segments, seg.id, { text: e.target.value })
                     )
                   }
-                  className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none resize-none"
+                  className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 resize-none"
                 />
               </div>
             );

@@ -2172,8 +2172,8 @@ export function AiGeneratorPage() {
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-2xl font-semibold text-white">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               AI Script &amp; Storyboard Generator
             </h1>
             <p className="mt-1 text-sm text-zinc-400 max-w-3xl">
@@ -2187,9 +2187,9 @@ export function AiGeneratorPage() {
             <button
               type="button"
               onClick={() => setConfirmStartFreshOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[38px] text-xs font-medium text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Start Fresh Draft</span>
             </button>
           )}
@@ -2198,12 +2198,12 @@ export function AiGeneratorPage() {
         {/* Auth / Gemini Configuration Banners */}
         {!authLoading && !isAuthenticated && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-2.5 text-xs text-amber-200">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
-              <div>
+            <div className="flex items-start gap-2.5 text-xs text-amber-200 min-w-0">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
+              <div className="min-w-0 break-words">
                 <p className="font-medium">Sign in required for AI storyboard generation</p>
-                <p className="mt-0.5 opacity-90">
-                  Storyboard planning calls `POST /api/ai/storyboard` with your account session.
+                <p className="mt-0.5 opacity-90 leading-relaxed">
+                  Storyboard planning requires an active signed-in account session.
                   Manual timeline editing remains available without signing in.
                 </p>
               </div>
@@ -2211,9 +2211,9 @@ export function AiGeneratorPage() {
             <button
               type="button"
               onClick={() => navigate("auth")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 px-3.5 py-2 text-xs font-medium text-white hover:bg-amber-500/30 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-medium text-white hover:bg-amber-500/30 transition-colors whitespace-nowrap shrink-0"
             >
-              <LogIn className="h-3.5 w-3.5" />
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign In / Register</span>
             </button>
           </div>
@@ -2222,16 +2222,16 @@ export function AiGeneratorPage() {
         {!geminiConfigured && (
           <IntegrationNotice
             title="Gemini API Key Required"
-            endpoint="POST /api/ai/storyboard"
+            endpoint=""
             description="Set GEMINI_API_KEY on the server to enable AI script and storyboard generation at ₹0 quota cost. The manual editor remains fully functional."
           />
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Left Column: Generator Configuration Form */}
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-5 rounded-2xl border border-zinc-800/80 bg-[#111114] p-6 space-y-5"
+            className="xl:col-span-5 rounded-2xl border border-zinc-800/80 bg-[#111114] p-4 sm:p-6 space-y-5 min-w-0"
           >
             {/* Mode Tabs (Prompt to Video, Script to Video, Image Animation [Upcoming]) */}
             <div
@@ -2240,14 +2240,16 @@ export function AiGeneratorPage() {
               className="grid grid-cols-1 sm:grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800/80"
             >
               <button
+                id="mode-tab-prompt-to-video"
                 type="button"
                 role="tab"
                 aria-selected={mode === "prompt-to-video"}
+                aria-controls="generator-mode-panel"
                 onClick={() => {
                   setMode("prompt-to-video");
                   setErrorBanner(null);
                 }}
-                className={`rounded-md py-2 px-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-md py-2 px-2.5 min-h-[44px] sm:min-h-[38px] text-xs font-medium leading-snug text-center transition-colors ${
                   mode === "prompt-to-video"
                     ? "bg-zinc-800 text-white"
                     : "text-zinc-400 hover:text-zinc-200"
@@ -2256,14 +2258,16 @@ export function AiGeneratorPage() {
                 Prompt to Video
               </button>
               <button
+                id="mode-tab-script-to-video"
                 type="button"
                 role="tab"
                 aria-selected={mode === "script-to-video"}
+                aria-controls="generator-mode-panel"
                 onClick={() => {
                   setMode("script-to-video");
                   setErrorBanner(null);
                 }}
-                className={`rounded-md py-2 px-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-md py-2 px-2.5 min-h-[44px] sm:min-h-[38px] text-xs font-medium leading-snug text-center transition-colors ${
                   mode === "script-to-video"
                     ? "bg-zinc-800 text-white"
                     : "text-zinc-400 hover:text-zinc-200"
@@ -2272,339 +2276,373 @@ export function AiGeneratorPage() {
                 Script to Video
               </button>
               <button
+                id="mode-tab-image-animation"
                 type="button"
                 role="tab"
                 aria-selected={mode === "image-animation"}
+                aria-controls="generator-mode-panel"
                 onClick={() => {
                   setMode("image-animation");
                   setErrorBanner(null);
                 }}
-                className={`rounded-md py-2 px-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-md py-2 px-2.5 min-h-[44px] sm:min-h-[38px] text-xs font-medium leading-snug text-center transition-colors ${
                   mode === "image-animation"
-                    ? "bg-zinc-800 text-zinc-200"
-                    : "text-zinc-500 hover:text-zinc-300"
+                    ? "bg-zinc-800 text-zinc-100"
+                    : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
                 Image Animation · Soon
               </button>
             </div>
 
-            {mode === "image-animation" ? (
-              <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-6 space-y-3 text-center">
-                <Film className="h-6 w-6 text-zinc-400 mx-auto" />
-                <h2 className="font-display text-sm font-semibold text-white">
-                  Image Animation (Upcoming Feature)
-                </h2>
-                <p className="text-xs text-zinc-400 leading-relaxed max-w-sm mx-auto">
-                  Local FFmpeg pan, zoom, and keyframe motion animation for still images will be
-                  introduced in an upcoming composition phase. No fake frames or placeholder videos
-                  are generated here.
-                </p>
-                <div className="pt-1 flex justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMode("prompt-to-video")}
-                    className="rounded-lg bg-zinc-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-700 transition-colors"
-                  >
-                    Switch to Prompt to Video
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div>
-                  <label
-                    htmlFor="sb-title"
-                    className="block text-xs font-medium text-zinc-300 mb-1.5"
-                  >
-                    Video Title (optional)
-                  </label>
-                  <input
-                    id="sb-title"
-                    type="text"
-                    maxLength={120}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. 3 Habits That Double Deep Focus"
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label
-                      htmlFor="sb-prompt"
-                      className="text-xs font-medium text-zinc-300"
-                    >
-                      {mode === "script-to-video"
-                        ? "Existing Narration Script"
-                        : "Video Topic or Prompt"}
-                    </label>
-                    <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
-                      {prompt.length} / 4000
-                    </span>
-                  </div>
-                  <textarea
-                    id="sb-prompt"
-                    rows={5}
-                    maxLength={4000}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    placeholder={
-                      mode === "script-to-video"
-                        ? "Paste your existing narration script to break it into timed visual scenes, captions, and stock media search keywords..."
-                        : "Describe your video topic, key message, pacing, and visual tone..."
-                    }
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none resize-y"
-                  />
-                </div>
-
-                {/* Duration & Aspect Ratio */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <span className="block text-xs font-medium text-zinc-300 mb-1.5">
-                      Target Duration
-                    </span>
-                    <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800">
-                      {STORYBOARD_TARGET_DURATIONS.map((sec) => (
-                        <button
-                          key={sec}
-                          type="button"
-                          onClick={() => setTargetDurationSec(sec)}
-                          className={`rounded-md py-1.5 text-xs font-mono tabular-nums transition-colors ${
-                            targetDurationSec === sec
-                              ? "bg-zinc-800 text-white"
-                              : "text-zinc-400 hover:text-zinc-200"
-                          }`}
-                        >
-                          {sec}s
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="block text-xs font-medium text-zinc-300 mb-1.5">
-                      Aspect Ratio
-                    </span>
-                    <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800">
-                      {STORYBOARD_ASPECT_RATIOS.map((ar) => (
-                        <button
-                          key={ar}
-                          type="button"
-                          onClick={() => setAspectRatio(ar)}
-                          className={`rounded-md py-1.5 text-xs font-mono tabular-nums transition-colors ${
-                            aspectRatio === ar
-                              ? "bg-zinc-800 text-white"
-                              : "text-zinc-400 hover:text-zinc-200"
-                          }`}
-                        >
-                          {ar}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Style & Language */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="sb-style"
-                      className="block text-xs font-medium text-zinc-300 mb-1.5"
-                    >
-                      Video Style
-                    </label>
-                    <select
-                      id="sb-style"
-                      value={style}
-                      onChange={(e) => setStyle(e.target.value as StoryboardStyle)}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
-                    >
-                      {STORYBOARD_STYLES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="sb-language"
-                      className="block text-xs font-medium text-zinc-300 mb-1.5"
-                    >
-                      Language
-                    </label>
-                    <select
-                      id="sb-language"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value as StoryboardLanguage)}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
-                    >
-                      {STORYBOARD_LANGUAGES.map((lang) => (
-                        <option key={lang} value={lang}>
-                          {lang}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Voiceover & Caption Preferences (stored in storyboard metadata) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-zinc-800/80">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label htmlFor="sb-vo-pref" className="text-xs font-medium text-zinc-300">
-                        Voiceover Preference
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={voiceoverEnabled}
-                          onChange={(e) => setVoiceoverEnabled(e.target.checked)}
-                          className="accent-violet-500"
-                        />
-                        <span>Plan</span>
-                      </label>
-                    </div>
-                    <select
-                      id="sb-vo-pref"
-                      disabled={!voiceoverEnabled}
-                      value={voiceoverEnabled ? voiceoverPreference : "none"}
-                      onChange={(e) =>
-                        setVoiceoverPreference(e.target.value as StoryboardVoiceoverPreference)
-                      }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
-                    >
-                      {VOICEOVER_PREFERENCE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[11px] text-zinc-500">
-                      Initial voiceover plan metadata; synthesize offline voices below.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label htmlFor="sb-cap-pref" className="text-xs font-medium text-zinc-300">
-                        Caption Preference
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={captionsEnabled}
-                          onChange={(e) => setCaptionsEnabled(e.target.checked)}
-                          className="accent-violet-500"
-                        />
-                        <span>Plan</span>
-                      </label>
-                    </div>
-                    <select
-                      id="sb-cap-pref"
-                      disabled={!captionsEnabled}
-                      value={captionsEnabled ? captionStyle : "none"}
-                      onChange={(e) =>
-                        setCaptionStyle(e.target.value as StoryboardCaptionPreference)
-                      }
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
-                    >
-                      {CAPTION_PREFERENCE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[11px] text-zinc-500">
-                      Initial caption preset hint; edit timed cues &amp; export SRT/VTT below.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Optional Audience & Instructions */}
-                <div className="space-y-3">
-                  <div>
-                    <label
-                      htmlFor="sb-audience"
-                      className="block text-xs font-medium text-zinc-300 mb-1.5"
-                    >
-                      Target Audience (optional)
-                    </label>
-                    <input
-                      id="sb-audience"
-                      type="text"
-                      maxLength={160}
-                      value={targetAudience}
-                      onChange={(e) => setTargetAudience(e.target.value)}
-                      placeholder="e.g. College students, indie founders, creators"
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="sb-notes"
-                      className="block text-xs font-medium text-zinc-300 mb-1.5"
-                    >
-                      Additional Instructions (optional)
-                    </label>
-                    <input
-                      id="sb-notes"
-                      type="text"
-                      maxLength={500}
-                      value={additionalInstructions}
-                      onChange={(e) => setAdditionalInstructions(e.target.value)}
-                      placeholder="e.g. Open with a 3-second hook question, avoid jargon"
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Submit / Cancel Buttons */}
-                <div className="flex items-center gap-2.5 pt-1">
-                  <button
-                    type="submit"
-                    disabled={
-                      generationStatus === "generating" || !clientValidation.success
-                    }
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Wand2 className="h-3.5 w-3.5" />
-                    <span>
-                      {generationStatus === "generating"
-                        ? "Generating Storyboard..."
-                        : "Generate Storyboard"}
-                    </span>
-                  </button>
-
-                  {generationStatus === "generating" && (
+            <div
+              id="generator-mode-panel"
+              role="tabpanel"
+              aria-labelledby={`mode-tab-${mode}`}
+              className="space-y-5"
+            >
+              {mode === "image-animation" ? (
+                <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 sm:p-6 space-y-3 text-center">
+                  <Film className="h-6 w-6 text-violet-400 mx-auto" aria-hidden="true" />
+                  <h2 className="font-display text-sm font-semibold text-white">
+                    Image Animation (Upcoming Feature)
+                  </h2>
+                  <p className="text-xs text-zinc-400 leading-relaxed max-w-sm mx-auto">
+                    Local FFmpeg pan, zoom, and keyframe motion animation for still images will be
+                    introduced in an upcoming composition phase. No fake frames or placeholder videos
+                    are generated here.
+                  </p>
+                  <div className="pt-1 flex justify-center gap-2">
                     <button
                       type="button"
-                      onClick={handleCancelGeneration}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap"
+                      onClick={() => setMode("prompt-to-video")}
+                      className="rounded-lg bg-zinc-800 px-4 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-medium text-white hover:bg-zinc-700 transition-colors"
                     >
-                      <X className="h-3.5 w-3.5" />
-                      <span>Cancel</span>
+                      Switch to Prompt to Video
                     </button>
-                  )}
+                  </div>
                 </div>
+              ) : (
+                <>
+                  <div>
+                    <label
+                      htmlFor="sb-title"
+                      className="block text-xs font-medium text-zinc-300 mb-1.5"
+                    >
+                      Video Title (optional)
+                    </label>
+                    <input
+                      id="sb-title"
+                      type="text"
+                      maxLength={120}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="e.g. 3 Habits That Double Deep Focus"
+                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500"
+                    />
+                  </div>
 
-                {!clientValidation.success && prompt.trim().length > 0 && (
-                  <p className="text-[11px] text-amber-300">
-                    {clientValidation.error.issues[0]?.message}
-                  </p>
-                )}
-              </>
-            )}
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <label
+                        htmlFor="sb-prompt"
+                        className="text-xs font-medium text-zinc-300"
+                      >
+                        {mode === "script-to-video"
+                          ? "Existing Narration Script"
+                          : "Video Topic or Prompt"}
+                      </label>
+                      <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
+                        {prompt.length} / 4000
+                      </span>
+                    </div>
+                    <textarea
+                      id="sb-prompt"
+                      rows={5}
+                      maxLength={4000}
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                      placeholder={
+                        mode === "script-to-video"
+                          ? "Paste your existing narration script to break it into timed visual scenes, captions, and stock media search keywords..."
+                          : "Describe your video topic, key message, pacing, and visual tone..."
+                      }
+                      className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 resize-y"
+                    />
+                  </div>
+
+                  {/* Duration & Aspect Ratio */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <span
+                        id="sb-duration-label"
+                        className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      >
+                        Target Duration
+                      </span>
+                      <div
+                        role="group"
+                        aria-labelledby="sb-duration-label"
+                        className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800"
+                      >
+                        {STORYBOARD_TARGET_DURATIONS.map((sec) => (
+                          <button
+                            key={sec}
+                            type="button"
+                            aria-pressed={targetDurationSec === sec}
+                            onClick={() => setTargetDurationSec(sec)}
+                            className={`rounded-md py-1.5 min-h-[44px] sm:min-h-[34px] text-xs font-mono tabular-nums transition-colors ${
+                              targetDurationSec === sec
+                                ? "bg-violet-600 text-white"
+                                : "text-zinc-400 hover:text-zinc-200"
+                            }`}
+                          >
+                            {sec}s
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span
+                        id="sb-aspect-label"
+                        className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      >
+                        Aspect Ratio
+                      </span>
+                      <div
+                        role="group"
+                        aria-labelledby="sb-aspect-label"
+                        className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#09090B] border border-zinc-800"
+                      >
+                        {STORYBOARD_ASPECT_RATIOS.map((ar) => (
+                          <button
+                            key={ar}
+                            type="button"
+                            aria-pressed={aspectRatio === ar}
+                            onClick={() => setAspectRatio(ar)}
+                            className={`rounded-md py-1.5 min-h-[44px] sm:min-h-[34px] text-xs font-mono tabular-nums transition-colors ${
+                              aspectRatio === ar
+                                ? "bg-violet-600 text-white"
+                                : "text-zinc-400 hover:text-zinc-200"
+                            }`}
+                          >
+                            {ar}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Style & Language */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <label
+                        htmlFor="sb-style"
+                        className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      >
+                        Video Style
+                      </label>
+                      <select
+                        id="sb-style"
+                        value={style}
+                        onChange={(e) => setStyle(e.target.value as StoryboardStyle)}
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
+                      >
+                        {STORYBOARD_STYLES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="min-w-0">
+                      <label
+                        htmlFor="sb-language"
+                        className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      >
+                        Language
+                      </label>
+                      <select
+                        id="sb-language"
+                        value={language}
+                        onChange={(e) => setLanguage(e.target.value as StoryboardLanguage)}
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500"
+                      >
+                        {STORYBOARD_LANGUAGES.map((lang) => (
+                          <option key={lang} value={lang}>
+                            {lang}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Voiceover & Caption Preferences (stored in storyboard metadata) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-zinc-800/80">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="sb-vo-pref" className="text-xs font-medium text-zinc-300">
+                          Voiceover Preference
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[28px] px-1 text-[11px] text-zinc-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            aria-label="Include voiceover in storyboard plan"
+                            checked={voiceoverEnabled}
+                            onChange={(e) => setVoiceoverEnabled(e.target.checked)}
+                            className="h-4 w-4 sm:h-3.5 sm:w-3.5 accent-violet-500"
+                          />
+                          <span>Plan</span>
+                        </label>
+                      </div>
+                      <select
+                        id="sb-vo-pref"
+                        disabled={!voiceoverEnabled}
+                        value={voiceoverEnabled ? voiceoverPreference : "none"}
+                        onChange={(e) =>
+                          setVoiceoverPreference(e.target.value as StoryboardVoiceoverPreference)
+                        }
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
+                      >
+                        {VOICEOVER_PREFERENCE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-zinc-400">
+                        Initial voiceover plan metadata; synthesize offline voices below.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="sb-cap-pref" className="text-xs font-medium text-zinc-300">
+                          Caption Preference
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[28px] px-1 text-[11px] text-zinc-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            aria-label="Include captions in storyboard plan"
+                            checked={captionsEnabled}
+                            onChange={(e) => setCaptionsEnabled(e.target.checked)}
+                            className="h-4 w-4 sm:h-3.5 sm:w-3.5 accent-violet-500"
+                          />
+                          <span>Plan</span>
+                        </label>
+                      </div>
+                      <select
+                        id="sb-cap-pref"
+                        disabled={!captionsEnabled}
+                        value={captionsEnabled ? captionStyle : "none"}
+                        onChange={(e) =>
+                          setCaptionStyle(e.target.value as StoryboardCaptionPreference)
+                        }
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
+                      >
+                        {CAPTION_PREFERENCE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-zinc-400">
+                        Initial caption preset hint; edit timed cues &amp; export SRT/VTT below.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Optional Audience & Instructions */}
+                  <div className="space-y-3">
+                    <div>
+                      <label
+                        htmlFor="sb-audience"
+                        className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      >
+                        Target Audience (optional)
+                      </label>
+                      <input
+                        id="sb-audience"
+                        type="text"
+                        maxLength={160}
+                        value={targetAudience}
+                        onChange={(e) => setTargetAudience(e.target.value)}
+                        placeholder="e.g. College students, indie founders, creators"
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="sb-notes"
+                        className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      >
+                        Additional Instructions (optional)
+                      </label>
+                      <input
+                        id="sb-notes"
+                        type="text"
+                        maxLength={500}
+                        value={additionalInstructions}
+                        onChange={(e) => setAdditionalInstructions(e.target.value)}
+                        placeholder="e.g. Open with a 3-second hook question, avoid jargon"
+                        className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-zinc-800 bg-[#09090B] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Submit / Cancel Buttons */}
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="submit"
+                      aria-busy={generationStatus === "generating"}
+                      disabled={
+                        generationStatus === "generating" || !clientValidation.success
+                      }
+                      className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-500 px-4 py-2.5 text-xs font-medium text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {generationStatus === "generating"
+                          ? "Generating Storyboard..."
+                          : "Generate Storyboard"}
+                      </span>
+                    </button>
+
+                    {generationStatus === "generating" && (
+                      <button
+                        type="button"
+                        onClick={handleCancelGeneration}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 min-h-[44px] sm:min-h-[40px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Cancel</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div role="status" aria-live="polite" className="min-h-[1rem]">
+                    {!clientValidation.success && prompt.trim().length > 0 && (
+                      <p className="text-[11px] text-amber-300 break-words">
+                        {clientValidation.error.issues[0]?.message}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </form>
 
           {/* Right Column: Generation State / Storyboard Review / Drafts */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="xl:col-span-7 space-y-5 min-w-0">
             {generationStatus === "generating" && (
-              <div className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-8 text-center space-y-3">
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-5 sm:p-8 text-center space-y-3"
+              >
                 <div className="h-7 w-7 rounded-full border-2 border-violet-500 border-t-transparent animate-spin mx-auto" />
                 <p className="text-sm font-medium text-white">
                   Planning script and scenes with Gemini...
@@ -2619,7 +2657,7 @@ export function AiGeneratorPage() {
             {errorBanner && (
               <div
                 role="alert"
-                className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
+                className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
                   errorBanner.kind === "integration"
                     ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
                     : errorBanner.kind === "cancelled"
@@ -2627,23 +2665,18 @@ export function AiGeneratorPage() {
                       : "border-rose-500/30 bg-rose-500/10 text-rose-200"
                 }`}
               >
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <div className="space-y-1 text-xs">
+                <div className="flex items-start gap-3 min-w-0">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-1 text-xs min-w-0 break-words">
                     <p className="font-semibold">{errorBanner.title}</p>
                     <p className="leading-relaxed opacity-90">{errorBanner.message}</p>
-                    {errorBanner.endpoint && (
-                      <p className="font-mono text-[11px] opacity-80">
-                        Endpoint: {errorBanner.endpoint}
-                      </p>
-                    )}
                   </div>
                 </div>
                 {errorBanner.retryable && (
                   <button
                     type="button"
                     onClick={() => void runStoryboardGeneration()}
-                    className="rounded-lg border border-current/30 bg-black/25 px-3 py-1.5 text-xs font-medium hover:bg-black/40 transition-colors whitespace-nowrap shrink-0"
+                    className="rounded-lg border border-current/30 bg-black/25 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[34px] text-xs font-medium hover:bg-black/40 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
                   >
                     Retry
                   </button>
@@ -2729,12 +2762,12 @@ export function AiGeneratorPage() {
               />
             ) : (
               generationStatus !== "generating" && (
-                <div className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-8 text-center space-y-4">
+                <div className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-5 sm:p-8 text-center space-y-4">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-800 bg-[#09090B] text-violet-400">
                     {mode === "script-to-video" ? (
-                      <FileText className="h-5 w-5" />
+                      <FileText className="h-5 w-5" aria-hidden="true" />
                     ) : (
-                      <BookOpen className="h-5 w-5" />
+                      <BookOpen className="h-5 w-5" aria-hidden="true" />
                     )}
                   </div>
                   <div className="space-y-1.5 max-w-md mx-auto">
@@ -2748,7 +2781,7 @@ export function AiGeneratorPage() {
                       timeline ready for local FFmpeg MP4 export.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-500">
+                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-400">
                     <span>Gemini Structured JSON</span>
                     <span aria-hidden="true">·</span>
                     <span>Up to 12 Sequential Scenes</span>
@@ -2763,22 +2796,22 @@ export function AiGeneratorPage() {
             {isAuthenticated && (
               <section
                 aria-label="Saved Storyboard Drafts"
-                className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-5 space-y-3"
+                className="rounded-2xl border border-zinc-800/80 bg-[#111114] p-4 sm:p-5 space-y-3"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <FolderOpen className="h-4 w-4 text-violet-400" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FolderOpen className="h-4 w-4 text-violet-400 shrink-0" aria-hidden="true" />
                     <h2 className="font-display text-sm font-semibold text-white">
                       Saved Storyboard Drafts
                     </h2>
                   </div>
-                  <span className="text-[11px] text-zinc-500 tabular-nums">
+                  <span className="text-[11px] text-zinc-400 tabular-nums shrink-0">
                     {loadingDrafts ? "Loading..." : `${savedDrafts.length} saved`}
                   </span>
                 </div>
 
                 {savedDrafts.length === 0 ? (
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-zinc-400 leading-relaxed">
                     No saved server drafts yet. Generate a storyboard and click Save Storyboard
                     Draft to restore it anytime across sessions.
                   </p>
@@ -2793,7 +2826,7 @@ export function AiGeneratorPage() {
                           className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="min-w-0 space-y-0.5">
-                            <p className="text-xs font-medium text-white truncate">
+                            <p className="text-xs font-medium text-white break-words sm:truncate">
                               {draft.title}
                               {isActive ? " (Open)" : ""}
                             </p>
@@ -2807,17 +2840,17 @@ export function AiGeneratorPage() {
                               <span>{draft.language}</span>
                               <span aria-hidden="true">·</span>
                               <span className="inline-flex items-center gap-1">
-                                <Clock className="h-3 w-3" />
+                                <Clock className="h-3 w-3" aria-hidden="true" />
                                 {new Date(draft.updatedAt).toLocaleDateString()}
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => handleLoadDraftFromServer(draft)}
-                              className="rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap"
+                              className="rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors whitespace-nowrap"
                             >
                               Restore Draft
                             </button>
@@ -2831,7 +2864,7 @@ export function AiGeneratorPage() {
                                   isActive,
                                 })
                               }
-                              className="rounded-lg border border-zinc-800 bg-[#09090B] p-1.5 text-zinc-400 hover:text-rose-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="inline-flex items-center justify-center rounded-lg border border-zinc-800 bg-[#09090B] min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] p-1.5 text-zinc-400 hover:text-rose-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               title={
                                 composing
                                   ? "Finish or cancel timeline composition before deleting drafts"
@@ -2839,7 +2872,7 @@ export function AiGeneratorPage() {
                               }
                               aria-label={`Delete draft ${draft.title}`}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </div>

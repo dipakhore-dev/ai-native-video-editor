@@ -111,15 +111,16 @@ export function StoryboardCaptionPrepSection({
     <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 space-y-3.5">
       {/* Header & Batch Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {summary.isCaptionsReady ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
             ) : (
               <Captions
                 className={`h-4 w-4 shrink-0 ${
-                  summary.failedCount > 0 ? "text-rose-400" : "text-blue-400"
+                  summary.failedCount > 0 ? "text-rose-400" : "text-violet-400"
                 }`}
+                aria-hidden="true"
               />
             )}
             <h3 className="text-xs font-semibold text-white">
@@ -130,7 +131,7 @@ export function StoryboardCaptionPrepSection({
             </span>
           </div>
 
-          <p className="text-[11px] text-zinc-400 leading-relaxed">
+          <p className="text-[11px] text-zinc-400 leading-relaxed break-words">
             {summary.captionableScenes === 0
               ? "No scene currently has narration text."
               : "Generate instant script-estimated captions locally at ₹0 cost, or transcribe generated voiceover audio via local faster-whisper."}
@@ -148,9 +149,9 @@ export function StoryboardCaptionPrepSection({
                   (activeMode === "audio" && !canRunAudioMode)
                 }
                 onClick={() => onGenerateMissingOrStale(activeMode)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {missingOrStaleNeedWork > 0
                     ? `Generate Missing / Stale (${missingOrStaleNeedWork})`
@@ -166,9 +167,9 @@ export function StoryboardCaptionPrepSection({
                   (activeMode === "audio" && !canRunAudioMode)
                 }
                 onClick={handleRegenerateClick}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-violet-400" />
+                <RefreshCw className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
                 <span>Regenerate All</span>
               </button>
 
@@ -176,13 +177,13 @@ export function StoryboardCaptionPrepSection({
                 type="button"
                 onClick={() => setShowStyleInspector((prev) => !prev)}
                 aria-expanded={showStyleInspector}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium transition-colors ${
                   showStyleInspector
                     ? "border-violet-500/60 bg-violet-500/15 text-violet-200"
                     : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 hover:text-white"
                 }`}
               >
-                <Palette className="h-3.5 w-3.5 text-violet-400" />
+                <Palette className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
                 <span>Style Presets</span>
               </button>
 
@@ -197,10 +198,10 @@ export function StoryboardCaptionPrepSection({
                         exportStoryboardCaptionsToSrt(storyboard)
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                     title="Export full storyboard SRT across sequential scenes"
                   >
-                    <Download className="h-3.5 w-3.5 text-emerald-400" />
+                    <Download className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                     <span>.SRT</span>
                   </button>
 
@@ -213,20 +214,20 @@ export function StoryboardCaptionPrepSection({
                         exportStoryboardCaptionsToVtt(storyboard)
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
                     title="Export full storyboard WebVTT across sequential scenes"
                   >
-                    <Download className="h-3.5 w-3.5 text-emerald-400" />
+                    <Download className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                     <span>.VTT</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(true)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs text-zinc-400 hover:text-rose-300 hover:border-rose-500/40"
                     title="Remove generated captions across all scenes"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Clear</span>
                   </button>
                 </>
@@ -236,9 +237,9 @@ export function StoryboardCaptionPrepSection({
             <button
               type="button"
               onClick={onCancelBatch}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium text-rose-200 hover:bg-rose-500/25"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 Cancel Batch ({batchState.completedCount}/{batchState.totalCount})
               </span>
@@ -250,25 +251,25 @@ export function StoryboardCaptionPrepSection({
       {/* Confirmation Dialogs */}
       {confirmRegenerateAll && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
-          <span>
+          <span className="min-w-0 break-words">
             {summary.manualCount} scene(s) have manually edited captions. Regenerating all scenes
             will overwrite those manual cue edits.
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setConfirmRegenerateAll(false);
                 onRegenerateAll(activeMode);
               }}
-              className="rounded bg-amber-500 px-2.5 py-1 text-[11px] font-medium text-black hover:bg-amber-400"
+              className="rounded bg-amber-500 px-3 py-1.5 min-h-[44px] sm:min-h-[30px] text-[11px] font-medium text-black hover:bg-amber-400"
             >
               Confirm Overwrite All
             </button>
             <button
               type="button"
               onClick={() => setConfirmRegenerateAll(false)}
-              className="rounded px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
+              className="rounded px-3 py-1.5 min-h-[44px] sm:min-h-[30px] text-[11px] text-zinc-300 hover:text-white"
             >
               Cancel
             </button>
@@ -279,21 +280,21 @@ export function StoryboardCaptionPrepSection({
       {confirmClearAll && (
         <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200 flex flex-wrap items-center justify-between gap-2">
           <span>Clear all caption cues across all scenes in this storyboard?</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setConfirmClearAll(false);
                 onClearAllCaptions();
               }}
-              className="rounded bg-rose-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-rose-500"
+              className="rounded bg-rose-600 px-3 py-1.5 min-h-[44px] sm:min-h-[30px] text-[11px] font-medium text-white hover:bg-rose-500"
             >
               Confirm Clear All
             </button>
             <button
               type="button"
               onClick={() => setConfirmClearAll(false)}
-              className="rounded px-2 py-1 text-[11px] text-zinc-300 hover:text-white"
+              className="rounded px-3 py-1.5 min-h-[44px] sm:min-h-[30px] text-[11px] text-zinc-300 hover:text-white"
             >
               Cancel
             </button>
@@ -302,8 +303,8 @@ export function StoryboardCaptionPrepSection({
       )}
 
       {/* Mode, Language & Options Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-[11px]">
-        <label className="space-y-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-[11px]">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Default Caption Mode</span>
           <select
             aria-label="Default caption generation mode"
@@ -315,14 +316,14 @@ export function StoryboardCaptionPrepSection({
                 defaultMode: e.target.value as CaptionGenerationMode,
               })
             }
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 disabled:opacity-50"
           >
             <option value="script">Script Timing (Instant · Estimated)</option>
             <option value="audio">Audio Transcription (faster-whisper CPU)</option>
           </select>
         </label>
 
-        <label className="space-y-1">
+        <label className="space-y-1 min-w-0">
           <span className="block text-zinc-400">Caption Language</span>
           <select
             aria-label="Caption language override"
@@ -334,7 +335,7 @@ export function StoryboardCaptionPrepSection({
                 language: e.target.value as "match_storyboard" | TtsLanguageCode,
               })
             }
-            className="w-full rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+            className="w-full min-h-[44px] sm:min-h-[34px] rounded border border-zinc-800 bg-[#111114] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 disabled:opacity-50"
           >
             <option value="match_storyboard">Match Storyboard ({storyboard.language})</option>
             <option value="en">English (en)</option>
@@ -344,7 +345,7 @@ export function StoryboardCaptionPrepSection({
         </label>
 
         <div className="flex flex-col justify-end gap-1.5 pb-1">
-          <label className="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
+          <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[30px] text-zinc-300 cursor-pointer">
             <input
               type="checkbox"
               checked={settings.enabled}
@@ -355,14 +356,14 @@ export function StoryboardCaptionPrepSection({
                   style: { ...settings.style, enabled: e.target.checked },
                 })
               }
-              className="accent-violet-500"
+              className="h-4 w-4 sm:h-3.5 sm:w-3.5 accent-violet-500 shrink-0"
             />
             <span>Captions Enabled in Preview</span>
           </label>
         </div>
 
         <div className="flex flex-col justify-end gap-1.5 pb-1">
-          <label className="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
+          <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[30px] text-zinc-300 cursor-pointer">
             <input
               type="checkbox"
               disabled={batchState.active}
@@ -373,7 +374,7 @@ export function StoryboardCaptionPrepSection({
                   wordTimestamps: e.target.checked,
                 })
               }
-              className="accent-violet-500"
+              className="h-4 w-4 sm:h-3.5 sm:w-3.5 accent-violet-500 shrink-0"
             />
             <span>Whisper Word Timestamps</span>
           </label>
@@ -384,23 +385,22 @@ export function StoryboardCaptionPrepSection({
       {activeMode === "audio" && (
         <>
           {!isAuthenticated ? (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span>
-                Sign in to transcribe scene audio via{" "}
-                <code className="font-mono">/api/captions/from-audio</code>. Script Timing remains
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-start sm:items-center gap-2">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-amber-400" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                Sign in to transcribe scene audio via local faster-whisper. Script Timing remains
                 available locally without signing in.
               </span>
             </div>
           ) : captionsLoading && !captionsStatus ? (
-            <p className="text-[11px] text-zinc-400">
+            <p role="status" aria-live="polite" className="text-[11px] text-zinc-400">
               Checking local Python faster-whisper cache and CPU readiness...
             </p>
           ) : captionsError || !audioAvailable ? (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[11px] text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400" />
-                <div className="space-y-0.5">
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
+                <div className="space-y-0.5 min-w-0 break-words">
                   <p className="font-medium">Audio Transcription Unavailable Offline</p>
                   <p className="opacity-90">
                     {captionsError ||
@@ -412,15 +412,15 @@ export function StoryboardCaptionPrepSection({
               <button
                 type="button"
                 onClick={onRefreshCaptionsStatus}
-                className="rounded border border-amber-400/40 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/40 whitespace-nowrap shrink-0"
+                className="rounded border border-amber-400/40 bg-black/25 px-3 py-1.5 min-h-[44px] sm:min-h-[32px] text-[11px] font-medium text-amber-100 hover:bg-black/40 whitespace-nowrap shrink-0 self-start sm:self-auto"
               >
                 Re-check Whisper
               </button>
             </div>
           ) : readyVoiceoverCount === 0 ? (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span>
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-start sm:items-center gap-2">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-amber-400" aria-hidden="true" />
+              <span className="min-w-0 break-words">
                 No ready voiceover audio exists in IndexedDB yet. Generate voiceovers above first,
                 or switch to Script Timing.
               </span>
@@ -446,16 +446,23 @@ export function StoryboardCaptionPrepSection({
 
       {/* Progress & Metrics */}
       <div className="space-y-2 pt-1">
-        <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+        <div
+          role="progressbar"
+          aria-label="Caption preparation progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={batchProgressPercent}
+          className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden"
+        >
           <div
             className={`h-full transition-all duration-200 ${
               batchState.active
-                ? "bg-blue-500"
+                ? "bg-violet-500"
                 : summary.failedCount > 0
                   ? "bg-rose-500"
                   : summary.isCaptionsReady
                     ? "bg-emerald-500"
-                    : "bg-blue-500"
+                    : "bg-violet-500"
             }`}
             style={{
               width: `${Math.max(
@@ -476,13 +483,15 @@ export function StoryboardCaptionPrepSection({
               <span className="text-amber-400">Overflows: {summary.overflowCount}</span>
             )}
           </div>
-          <span className="font-mono text-zinc-500 tabular-nums">
+          <span className="font-mono text-zinc-400 tabular-nums">
             {compositionSupported ? "Composition: Ready below" : "Composition Ready: No (Phase 5.5.5)"}
           </span>
         </div>
 
         {batchState.statusMessage && (
-          <p className="text-[11px] text-blue-300">{batchState.statusMessage}</p>
+          <p role="status" aria-live="polite" className="text-[11px] text-violet-300 break-words">
+            {batchState.statusMessage}
+          </p>
         )}
       </div>
     </div>
