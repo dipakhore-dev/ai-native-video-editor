@@ -155,7 +155,10 @@ export function preRegisterExportUploadMiddleware(
   res: Response,
   next: NextFunction
 ): void {
-  const authReq = req as AuthenticatedRequest & { exportJobId?: string };
+  const authReq = req as AuthenticatedRequest & {
+    exportJobId?: string;
+    exportExecutionId?: string;
+  };
   const userId = authReq.userId;
   if (!userId) {
     next();
@@ -169,7 +172,9 @@ export function preRegisterExportUploadMiddleware(
   const exportJobId = CLIENT_JOB_ID_REGEX.test(rawHeaderId)
     ? rawHeaderId
     : crypto.randomUUID();
+  const exportExecutionId = crypto.randomUUID();
   authReq.exportJobId = exportJobId;
+  authReq.exportExecutionId = exportExecutionId;
 
   // Prevent unhandled stream 'error' events when tearing down an aborted upload
   req.on("error", () => undefined);
@@ -178,7 +183,20 @@ export function preRegisterExportUploadMiddleware(
     jobId: exportJobId,
     userId,
     tempFilePaths: [],
+    executionId: exportExecutionId,
   });
+
+  if (isExportCancelled(userId, exportJobId)) {
+    if (!res.writableEnded && !res.headersSent) {
+      res.setHeader("Connection", "close");
+      res.status(499).json({
+        status: "cancelled",
+        cancelled: true,
+        error: "Export cancelled by user.",
+      });
+    }
+    return;
+  }
 
   attachExportUploadAbort(userId, exportJobId, () => {
     if (!req.destroyed && !req.complete) {
@@ -198,17 +216,6 @@ export function preRegisterExportUploadMiddleware(
     res.off("close", onEarlyDisconnect);
   });
 
-  if (isExportCancelled(exportJobId)) {
-    if (!res.writableEnded && !res.headersSent) {
-      res.status(499).json({
-        status: "cancelled",
-        cancelled: true,
-        error: "Export cancelled by user.",
-      });
-    }
-    return;
-  }
-
   next();
 }
 
@@ -221,16 +228,22 @@ export function handleExportUploadMiddleware() {
 
   return (req: Request, res: Response, next: NextFunction): void => {
     runner(req, res, (err: unknown) => {
-      const authReq = req as AuthenticatedRequest & { exportJobId?: string };
+      const authReq = req as AuthenticatedRequest & {
+        exportJobId?: string;
+        exportExecutionId?: string;
+      };
       const exportJobId = authReq.exportJobId;
+      const userId = authReq.userId;
       const files = extractMulterUploadFiles(req);
       const filePaths = files.map((f) => f.path).filter(Boolean);
 
-      if (exportJobId && authReq.userId && filePaths.length > 0) {
-        attachExportTempFiles(authReq.userId, exportJobId, filePaths);
+      if (exportJobId && userId && filePaths.length > 0) {
+        attachExportTempFiles(userId, exportJobId, filePaths);
       }
 
-      const cancelled = Boolean(exportJobId && isExportCancelled(exportJobId));
+      const cancelled = Boolean(
+        exportJobId && userId && isExportCancelled(userId, exportJobId)
+      );
       if (cancelled) {
         void Promise.all(
           filePaths.map((filePath) => fs.promises.unlink(filePath).catch(() => undefined))

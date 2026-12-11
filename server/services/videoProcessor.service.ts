@@ -97,6 +97,9 @@ export interface ExportProgressSnapshot {
 
 interface ActiveExportEntry extends ExportProgressSnapshot {
   userId: string;
+  clientJobId: string;
+  processorJobId: string;
+  executionId: string;
   abortController: AbortController;
   startedAtMs: number;
   finishedAtMs?: number;
@@ -108,8 +111,17 @@ interface ActiveExportEntry extends ExportProgressSnapshot {
   videoJobId: string | null;
 }
 
+export function getScopedExportKey(userId: string, clientJobId: string): string {
+  const normalizedUserId = userId.trim();
+  const normalizedClientJobId = clientJobId.trim();
+  return `${encodeURIComponent(normalizedUserId)}::${encodeURIComponent(normalizedClientJobId)}`;
+}
+
 const activeExportRegistry = new Map<string, ActiveExportEntry>();
-const preCancelledExports = new Map<string, { userId: string; expiresAtMs: number }>();
+const preCancelledExports = new Map<
+  string,
+  { userId: string; clientJobId: string; expiresAtMs: number }
+>();
 
 const activeExportSlots = new Map<string, string>(); // slotToken -> userId
 const exportSlotWaiters: Array<() => void> = [];
@@ -223,7 +235,7 @@ export async function shutdownVideoExports(): Promise<void> {
     (entry) => entry.status === "processing" || entry.status === "queued"
   );
   await Promise.allSettled(
-    activeEntries.map((entry) => cancelActiveExport(entry.userId, entry.jobId))
+    activeEntries.map((entry) => cancelActiveExport(entry.userId, entry.clientJobId))
   );
 }
 
@@ -324,11 +336,35 @@ export function registerActiveExport(params: {
   jobId: string;
   userId: string;
   tempFilePaths: string[];
+  executionId?: string;
 }): AbortController {
   pruneActiveExports();
 
-  const existing = activeExportRegistry.get(params.jobId);
-  if (existing && existing.userId === params.userId) {
+  const userId = params.userId.trim();
+  const clientJobId = params.jobId.trim();
+  if (!userId || !clientJobId) {
+    throw new Error("Both userId and jobId are required to register an active export.");
+  }
+
+  const scopedKey = getScopedExportKey(userId, clientJobId);
+  const executionId = params.executionId?.trim() || crypto.randomUUID();
+  const existing = activeExportRegistry.get(scopedKey);
+
+  // Only merge into an existing entry when continuing the exact same HTTP request execution
+  // (middleware -> controller handoff) or when merging into a non-terminal entry without a new executionId.
+  const isTerminal =
+    existing !== undefined &&
+    (existing.status === "completed" ||
+      existing.status === "failed" ||
+      existing.status === "cancelled");
+  const isSameExecution =
+    existing !== undefined &&
+    existing.userId === userId &&
+    existing.clientJobId === clientJobId &&
+    Boolean(params.executionId?.trim()) &&
+    existing.executionId === executionId;
+
+  if (existing && (isSameExecution || (!params.executionId && !isTerminal && existing.userId === userId && existing.clientJobId === clientJobId))) {
     for (const filePath of params.tempFilePaths) {
       if (filePath && !existing.tempFilePaths.includes(filePath)) {
         existing.tempFilePaths.push(filePath);
@@ -337,10 +373,15 @@ export function registerActiveExport(params: {
     return existing.abortController;
   }
 
-  const preCancelled = preCancelledExports.get(params.jobId);
-  const wasPreCancelled = Boolean(preCancelled && preCancelled.userId === params.userId);
+  const preCancelled = preCancelledExports.get(scopedKey);
+  const wasPreCancelled = Boolean(
+    preCancelled &&
+      preCancelled.userId === userId &&
+      preCancelled.clientJobId === clientJobId &&
+      preCancelled.expiresAtMs >= Date.now()
+  );
   if (wasPreCancelled) {
-    preCancelledExports.delete(params.jobId);
+    preCancelledExports.delete(scopedKey);
   }
 
   const abortController = new AbortController();
@@ -355,9 +396,14 @@ export function registerActiveExport(params: {
     );
   }
 
-  activeExportRegistry.set(params.jobId, {
-    jobId: params.jobId,
-    userId: params.userId,
+  const processorJobId = crypto.randomUUID();
+
+  activeExportRegistry.set(scopedKey, {
+    jobId: clientJobId,
+    clientJobId,
+    processorJobId,
+    executionId,
+    userId,
     abortController,
     status: wasPreCancelled ? "cancelled" : "processing",
     stage: wasPreCancelled ? "cancelled" : "uploading",
@@ -379,13 +425,33 @@ export function registerActiveExport(params: {
   return abortController;
 }
 
+export function getActiveExportProcessorJobId(userId: string, clientJobId: string): string | null {
+  const normalizedUserId = userId.trim();
+  const normalizedClientJobId = clientJobId.trim();
+  if (!normalizedUserId || !normalizedClientJobId) {
+    return null;
+  }
+  const entry = activeExportRegistry.get(
+    getScopedExportKey(normalizedUserId, normalizedClientJobId)
+  );
+  if (!entry || entry.userId !== normalizedUserId || entry.clientJobId !== normalizedClientJobId) {
+    return null;
+  }
+  return entry.processorJobId;
+}
+
 export function attachExportUploadAbort(
   userId: string,
   jobId: string,
   abortFn: () => void
 ): void {
-  const entry = activeExportRegistry.get(jobId);
-  if (!entry || entry.userId !== userId) {
+  const normalizedUserId = userId.trim();
+  const clientJobId = jobId.trim();
+  if (!normalizedUserId || !clientJobId) {
+    return;
+  }
+  const entry = activeExportRegistry.get(getScopedExportKey(normalizedUserId, clientJobId));
+  if (!entry || entry.userId !== normalizedUserId || entry.clientJobId !== clientJobId) {
     return;
   }
   if (entry.cancelled || entry.status === "cancelled") {
@@ -404,8 +470,13 @@ export function attachExportTempFiles(
   jobId: string,
   filePaths: string[]
 ): void {
-  const entry = activeExportRegistry.get(jobId);
-  if (!entry || entry.userId !== userId) {
+  const normalizedUserId = userId.trim();
+  const clientJobId = jobId.trim();
+  if (!normalizedUserId || !clientJobId) {
+    return;
+  }
+  const entry = activeExportRegistry.get(getScopedExportKey(normalizedUserId, clientJobId));
+  if (!entry || entry.userId !== normalizedUserId || entry.clientJobId !== clientJobId) {
     return;
   }
   for (const filePath of filePaths) {
@@ -415,21 +486,41 @@ export function attachExportTempFiles(
   }
 }
 
-export function isExportCancelled(jobId: string): boolean {
-  const entry = activeExportRegistry.get(jobId);
+export function isExportCancelled(userId: string, jobId: string): boolean {
+  const normalizedUserId = userId.trim();
+  const clientJobId = jobId.trim();
+  if (!normalizedUserId || !clientJobId) {
+    return false;
+  }
+  const scopedKey = getScopedExportKey(normalizedUserId, clientJobId);
+  const entry = activeExportRegistry.get(scopedKey);
   if (entry) {
+    if (entry.userId !== normalizedUserId || entry.clientJobId !== clientJobId) {
+      return false;
+    }
     return (
       entry.cancelled ||
       entry.status === "cancelled" ||
       entry.abortController.signal.aborted
     );
   }
-  return preCancelledExports.has(jobId);
+  const pre = preCancelledExports.get(scopedKey);
+  return Boolean(
+    pre &&
+      pre.userId === normalizedUserId &&
+      pre.clientJobId === clientJobId &&
+      pre.expiresAtMs >= Date.now()
+  );
 }
 
-export function markExportDeliveryCompleted(jobId: string): void {
-  const entry = activeExportRegistry.get(jobId);
-  if (entry) {
+export function markExportDeliveryCompleted(userId: string, jobId: string): void {
+  const normalizedUserId = userId.trim();
+  const clientJobId = jobId.trim();
+  if (!normalizedUserId || !clientJobId) {
+    return;
+  }
+  const entry = activeExportRegistry.get(getScopedExportKey(normalizedUserId, clientJobId));
+  if (entry && entry.userId === normalizedUserId && entry.clientJobId === clientJobId) {
     entry.deliveryCompleted = true;
     entry.abortUploadFn = null;
   }
@@ -438,7 +529,7 @@ export function markExportDeliveryCompleted(jobId: string): void {
 function toSnapshot(entry: ActiveExportEntry): ExportProgressSnapshot {
   const endMs = entry.finishedAtMs ?? Date.now();
   return {
-    jobId: entry.jobId,
+    jobId: entry.clientJobId,
     status: entry.status,
     stage: entry.stage,
     stageLabel: entry.stageLabel,
@@ -454,8 +545,13 @@ export async function getExportProgressSnapshot(
   userId: string,
   jobId: string
 ): Promise<ExportProgressSnapshot | null> {
-  const entry = activeExportRegistry.get(jobId);
-  if (!entry || entry.userId !== userId) {
+  const normalizedUserId = userId.trim();
+  const clientJobId = jobId.trim();
+  if (!normalizedUserId || !clientJobId) {
+    return null;
+  }
+  const entry = activeExportRegistry.get(getScopedExportKey(normalizedUserId, clientJobId));
+  if (!entry || entry.userId !== normalizedUserId || entry.clientJobId !== clientJobId) {
     return null;
   }
 
@@ -472,7 +568,7 @@ export async function getExportProgressSnapshot(
   if (videoProcessorUrl) {
     try {
       const res = await fetch(
-        `${videoProcessorUrl}/api/v1/jobs/${encodeURIComponent(jobId)}`,
+        `${videoProcessorUrl}/api/v1/jobs/${encodeURIComponent(entry.processorJobId)}`,
         {
           headers: getProcessorHeaders(),
           signal: AbortSignal.timeout(1500),
@@ -528,36 +624,28 @@ export async function cancelActiveExport(
   options?: { allowPrecreate?: boolean }
 ): Promise<ExportProgressSnapshot | null> {
   pruneActiveExports();
-  const entry = activeExportRegistry.get(jobId);
+  const normalizedUserId = userId.trim();
+  const clientJobId = jobId.trim();
+  if (!normalizedUserId || !clientJobId) {
+    return null;
+  }
+  const scopedKey = getScopedExportKey(normalizedUserId, clientJobId);
+  const entry = activeExportRegistry.get(scopedKey);
   if (!entry) {
     if (!options?.allowPrecreate) {
       return null;
     }
-    const existingPre = preCancelledExports.get(jobId);
-    if (existingPre && existingPre.userId !== userId) {
+    const existingPre = preCancelledExports.get(scopedKey);
+    if (existingPre && existingPre.userId !== normalizedUserId) {
       return null;
     }
-    preCancelledExports.set(jobId, {
-      userId,
+    preCancelledExports.set(scopedKey, {
+      userId: normalizedUserId,
+      clientJobId,
       expiresAtMs: Date.now() + 5 * 60 * 1000,
     });
-    const { videoProcessorUrl } = getEnvConfig();
-    if (videoProcessorUrl) {
-      try {
-        await fetch(
-          `${videoProcessorUrl}/api/v1/jobs/${encodeURIComponent(jobId)}/cancel?allow_precreate=true`,
-          {
-            method: "POST",
-            headers: getProcessorHeaders(),
-            signal: AbortSignal.timeout(2500),
-          }
-        );
-      } catch {
-        // Best-effort cancellation forward to Python FastAPI
-      }
-    }
     return {
-      jobId,
+      jobId: clientJobId,
       status: "cancelled",
       stage: "cancelled",
       stageLabel: "Export cancelled",
@@ -569,7 +657,7 @@ export async function cancelActiveExport(
     };
   }
 
-  if (entry.userId !== userId) {
+  if (entry.userId !== normalizedUserId || entry.clientJobId !== clientJobId) {
     return null;
   }
 
@@ -625,7 +713,7 @@ export async function cancelActiveExport(
       await VideoJobModel.findOneAndUpdate(
         {
           _id: entry.videoJobId,
-          userId,
+          userId: normalizedUserId,
           status: { $nin: ["completed", "failed"] },
         },
         {
@@ -642,7 +730,7 @@ export async function cancelActiveExport(
     if (videoProcessorUrl) {
       try {
         await fetch(
-          `${videoProcessorUrl}/api/v1/jobs/${encodeURIComponent(jobId)}/cancel?allow_precreate=true`,
+          `${videoProcessorUrl}/api/v1/jobs/${encodeURIComponent(entry.processorJobId)}/cancel?allow_precreate=true`,
           {
             method: "POST",
             headers: getProcessorHeaders(),
@@ -1284,6 +1372,7 @@ export async function runSyncBinaryVideoOperation(params: {
   defaultContentType: string;
   projectId?: string | null;
   clientJobId?: string;
+  executionId?: string;
   signal?: AbortSignal;
 }): Promise<{
   job: IVideoJob;
@@ -1300,6 +1389,22 @@ export async function runSyncBinaryVideoOperation(params: {
 }> {
   await assertOwnedReferences(params.userId, params.projectId, null);
 
+  const normalizedClientJobId = params.clientJobId?.trim();
+  const candidateEntry = normalizedClientJobId
+    ? activeExportRegistry.get(getScopedExportKey(params.userId, normalizedClientJobId))
+    : undefined;
+  const activeEntry =
+    candidateEntry &&
+    candidateEntry.userId === params.userId &&
+    candidateEntry.clientJobId === normalizedClientJobId &&
+    (!params.executionId || candidateEntry.executionId === params.executionId.trim())
+      ? candidateEntry
+      : undefined;
+
+  const processorJobIdForUpstream =
+    activeEntry?.processorJobId ||
+    (params.operation === "export_mp4" ? crypto.randomUUID() : undefined);
+
   const primary = params.files[0];
   const jobDoc = await VideoJobModel.create({
     userId: params.userId,
@@ -1313,20 +1418,23 @@ export async function runSyncBinaryVideoOperation(params: {
         ? `${primary.originalName} (+${params.files.length - 1} more)`
         : primary.originalName,
     sourceSizeBytes: params.files.reduce((sum, f) => sum + f.sizeBytes, 0),
+    processorJobId: processorJobIdForUpstream,
     inputParams: {
       ...(params.fields ?? {}),
-      ...(params.clientJobId ? { client_job_id: params.clientJobId } : {}),
+      ...(normalizedClientJobId ? { client_job_id: normalizedClientJobId } : {}),
     },
     startedAt: new Date(),
   });
 
-  const activeEntry = params.clientJobId ? activeExportRegistry.get(params.clientJobId) : undefined;
   if (activeEntry) {
     activeEntry.videoJobId = jobDoc._id.toString();
   }
   const { signal, cleanup } = createCombinedSignal(params.signal);
   const hasCancelled = (): boolean => {
     if (params.signal?.aborted) return true;
+    if (normalizedClientJobId && isExportCancelled(params.userId, normalizedClientJobId)) {
+      return true;
+    }
     if (!activeEntry) return false;
     const st = activeEntry.status as ExportProgressSnapshot["status"];
     return Boolean(activeEntry.cancelled || st === "cancelled");
@@ -1348,7 +1456,7 @@ export async function runSyncBinaryVideoOperation(params: {
     const videoProcessorUrl = requireConfiguredProcessorUrl();
     const multipartFields: Record<string, string | number | undefined> = {
       ...(params.fields ?? {}),
-      ...(params.clientJobId ? { client_job_id: params.clientJobId } : {}),
+      ...(processorJobIdForUpstream ? { client_job_id: processorJobIdForUpstream } : {}),
     };
     const upload = await createStreamingMultipartUpload({
       files: params.files,
@@ -1365,7 +1473,7 @@ export async function runSyncBinaryVideoOperation(params: {
         method: "POST",
         headers: {
           ...getProcessorHeaders(),
-          ...(params.clientJobId ? { "X-Export-Job-Id": params.clientJobId } : {}),
+          ...(processorJobIdForUpstream ? { "X-Export-Job-Id": processorJobIdForUpstream } : {}),
           "Content-Type": upload.contentType,
           "Content-Length": String(upload.contentLength),
         },
@@ -1439,7 +1547,8 @@ export async function runSyncBinaryVideoOperation(params: {
       validateExportedMp4Buffer(buffer, contentType);
     }
 
-    const processorJobId = res.headers.get("x-processor-job-id") || "";
+    const processorJobId =
+      res.headers.get("x-processor-job-id") || processorJobIdForUpstream || "";
     const exportProfile = res.headers.get("x-export-profile") || "";
     const encoderUsed = res.headers.get("x-export-encoder") || "";
     const hardwareFallbackUsed = res.headers.get("x-export-fallback") === "1";

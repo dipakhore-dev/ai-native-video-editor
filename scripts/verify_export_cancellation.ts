@@ -19,9 +19,15 @@ import {
 } from "../server/routes/videoProcessing.routes.ts";
 import { VideoJobModel } from "../server/models/VideoJob.ts";
 import {
+  attachExportTempFiles,
+  attachExportUploadAbort,
   cancelActiveExport,
+  cleanupStaleExpressUploads,
+  getActiveExportProcessorJobId,
   getExportProgressSnapshot,
+  getScopedExportKey,
   isExportCancelled,
+  markExportDeliveryCompleted,
   registerActiveExport,
 } from "../server/services/videoProcessor.service.ts";
 import { cancelExportMp4, exportTimelineMp4 } from "../src/services/api.ts";
@@ -70,7 +76,8 @@ async function testServiceLevelTombstonesOwnershipAndIdempotency() {
     tempFilePaths: [tmpFile],
   });
   assert.equal(preAc.signal.aborted, true, "Pre-cancelled job must start with aborted AbortController");
-  assert.equal(isExportCancelled("precancel_job_1234"), true);
+  assert.equal(isExportCancelled("user_a", "precancel_job_1234"), true);
+  assert.equal(isExportCancelled("user_b", "precancel_job_1234"), false);
 
   // Repeated idempotent cancel cleans attached temp file too
   const [c1, c2] = await Promise.all([
@@ -114,9 +121,11 @@ async function testExpressHttpEndToEndCancellationFlows() {
   const fastApiRequests: Array<{
     path: string;
     xExportJobId?: string;
+    multipartClientJobId?: string;
     abortedByClient: boolean;
   }> = [];
   const cancelCallsToFastApi: string[] = [];
+  const statusCallsToFastApi: string[] = [];
 
   type FastApiMode = "hang_stream" | "slow_near_complete" | "slow_download" | "ok";
   let fastApiMode: FastApiMode = "hang_stream";
@@ -154,6 +163,7 @@ async function testExpressHttpEndToEndCancellationFlows() {
 
     if (req.method === "GET" && urlPath.startsWith("/api/v1/jobs/")) {
       const id = decodeURIComponent(urlPath.replace("/api/v1/jobs/", ""));
+      statusCallsToFastApi.push(id);
       const wasCancelled = cancelCallsToFastApi.some((c) => c.includes(id));
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
@@ -174,7 +184,12 @@ async function testExpressHttpEndToEndCancellationFlows() {
 
     if (req.method === "POST" && urlPath === "/api/v1/export-mp4") {
       fastApiReceivedRequest = true;
-      const entry = {
+      const entry: {
+        path: string;
+        xExportJobId?: string;
+        multipartClientJobId?: string;
+        abortedByClient: boolean;
+      } = {
         path: urlPath,
         xExportJobId:
           typeof req.headers["x-export-job-id"] === "string"
@@ -196,6 +211,11 @@ async function testExpressHttpEndToEndCancellationFlows() {
       const chunks: Buffer[] = [];
       req.on("data", (chunk: Buffer) => chunks.push(chunk));
       req.on("end", () => {
+        const rawText = Buffer.concat(chunks).toString("latin1");
+        const fieldMatch = /name="client_job_id"\r\n\r\n([^\r\n]+)/.exec(rawText);
+        if (fieldMatch?.[1]) {
+          entry.multipartClientJobId = fieldMatch[1].trim();
+        }
         if (fastApiMode === "hang_stream") {
           // Hold response open until cancelled / timed out
           const timer = setTimeout(() => {
@@ -427,7 +447,16 @@ async function testExpressHttpEndToEndCancellationFlows() {
         ]);
         assert.fail(`Export must reach mock FastAPI (Express returned: ${earlyRes})`);
       }
-      assert.equal(fastApiRequests[fastApiRequests.length - 1]?.xExportJobId, jobId);
+      const lastFastApiReq = fastApiRequests[fastApiRequests.length - 1];
+      const expectedProcessorJobId = getActiveExportProcessorJobId("test_user_1", jobId);
+      assert.ok(expectedProcessorJobId, "Server must allocate an internal processorJobId");
+      assert.notEqual(
+        expectedProcessorJobId,
+        jobId,
+        "Internal processorJobId forwarded to FastAPI must not equal raw clientJobId"
+      );
+      assert.equal(lastFastApiReq?.xExportJobId, expectedProcessorJobId);
+      assert.equal(lastFastApiReq?.multipartClientJobId, expectedProcessorJobId);
 
       // Fire repeated concurrent cancel requests -> must be idempotent
       const [cRes1, cRes2] = await Promise.all([
@@ -448,11 +477,19 @@ async function testExpressHttpEndToEndCancellationFlows() {
       assert.equal(expBody.status, "cancelled");
 
       assert.ok(
-        cancelCallsToFastApi.some((c) => c.includes(jobId) && c.includes("allow_precreate=true")),
-        "Express must forward cancel with allow_precreate=true to FastAPI"
+        cancelCallsToFastApi.some(
+          (c) => c.includes(expectedProcessorJobId) && c.includes("allow_precreate=true")
+        ),
+        "Express must forward cancel with internal processorJobId and allow_precreate=true to FastAPI"
+      );
+      assert.equal(
+        cancelCallsToFastApi.some((c) => c.includes(jobId)),
+        false,
+        "Raw clientJobId must never be sent to FastAPI cancel endpoint"
       );
 
       const snap = await getExportProgressSnapshot("test_user_1", jobId);
+      assert.equal(snap?.jobId, jobId);
       assert.equal(snap?.status, "cancelled");
       assert.equal(snap?.cancelled, true);
 
@@ -739,6 +776,480 @@ async function testClientApiAndUiCancellationContracts() {
 
 await testServiceLevelTombstonesOwnershipAndIdempotency();
 await testExpressHttpEndToEndCancellationFlows();
+await testCrossUserJobIdIsolation();
 await testClientApiAndUiCancellationContracts();
 
 console.log("ALL_EXPORT_CANCELLATION_VERIFICATIONS_PASSED");
+
+async function testCrossUserJobIdIsolation() {
+  // 1. Delimiter collision resistance on composite scoped keys
+  assert.notEqual(
+    getScopedExportKey("user::a", "job_12345678"),
+    getScopedExportKey("user", "a::job_12345678"),
+    "Composite scoped key must escape delimiters so differing (userId, clientJobId) pairs never collide"
+  );
+
+  // 2. Service-level isolation: same clientJobId for User A and User B
+  const sharedJobId = "shared_collision_job_01";
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "vp-isolation-"));
+  const fileA = path.join(tmpDir, "user_a_upload.tmp");
+  const fileB = path.join(tmpDir, "user_b_upload.tmp");
+  await fsp.writeFile(fileA, "user-a-bytes");
+  await fsp.writeFile(fileB, "user-b-bytes");
+
+  let abortUploadCalledA = false;
+  let abortUploadCalledB = false;
+
+  try {
+    const acA = registerActiveExport({
+      jobId: sharedJobId,
+      userId: "user_alpha",
+      tempFilePaths: [],
+      executionId: "exec_a_1",
+    });
+    const acB = registerActiveExport({
+      jobId: sharedJobId,
+      userId: "user_beta",
+      tempFilePaths: [],
+      executionId: "exec_b_1",
+    });
+    assert.notEqual(acA, acB, "Same clientJobId across users must create independent AbortControllers");
+
+    const procIdA = getActiveExportProcessorJobId("user_alpha", sharedJobId);
+    const procIdB = getActiveExportProcessorJobId("user_beta", sharedJobId);
+    assert.ok(procIdA && procIdB);
+    assert.notEqual(procIdA, procIdB, "Users sharing a clientJobId must receive distinct processorJobIds");
+    assert.notEqual(procIdA, sharedJobId);
+    assert.notEqual(procIdB, sharedJobId);
+
+    attachExportTempFiles("user_alpha", sharedJobId, [fileA]);
+    attachExportTempFiles("user_beta", sharedJobId, [fileB]);
+    attachExportUploadAbort("user_alpha", sharedJobId, () => {
+      abortUploadCalledA = true;
+    });
+    attachExportUploadAbort("user_beta", sharedJobId, () => {
+      abortUploadCalledB = true;
+    });
+
+    // Delivery completion for User A must not clear or disturb User B's entry/abortUploadFn
+    markExportDeliveryCompleted("user_alpha", sharedJobId);
+    assert.equal(isExportCancelled("user_alpha", sharedJobId), false);
+    assert.equal(isExportCancelled("user_beta", sharedJobId), false);
+
+    // Cancelling User A must NOT abort User B or delete User B's temp file
+    const cancelSnapA = await cancelActiveExport("user_alpha", sharedJobId);
+    assert.equal(cancelSnapA?.jobId, sharedJobId);
+    assert.equal(cancelSnapA?.cancelled, true);
+    assert.equal(acA.signal.aborted, true);
+    assert.equal(abortUploadCalledA, false, "Delivery-completed User A entry had its abortUploadFn cleared");
+    assert.equal(acB.signal.aborted, false, "Cancelling User A must never abort User B's active export");
+    assert.equal(abortUploadCalledB, false);
+    assert.equal(isExportCancelled("user_alpha", sharedJobId), true);
+    assert.equal(isExportCancelled("user_beta", sharedJobId), false);
+    assert.equal(fs.existsSync(fileA), false, "User A temp file must be removed on User A cancel");
+    assert.equal(fs.existsSync(fileB), true, "User B temp file must remain intact when User A cancels");
+
+    // Stale cleanup must still protect User B's active temp file while unlinking unrelated old files
+    const oldTime = new Date(Date.now() - 120_000);
+    await fsp.utimes(fileB, oldTime, oldTime);
+    const cleaned = await cleanupStaleExpressUploads(tmpDir, 60_000);
+    assert.equal(cleaned, 0);
+    assert.equal(fs.existsSync(fileB), true, "User B active temp file must remain protected after User A cancels");
+
+    // Cancelling User B triggers User B's upload abort & cleans User B's temp file
+    const cancelSnapB = await cancelActiveExport("user_beta", sharedJobId);
+    assert.equal(cancelSnapB?.cancelled, true);
+    assert.equal(abortUploadCalledB, true);
+    assert.equal(acB.signal.aborted, true);
+    assert.equal(fs.existsSync(fileB), false);
+
+    // 3. Same-user sequential re-registration after terminal state must allocate fresh processorJobId
+    const acB2 = registerActiveExport({
+      jobId: sharedJobId,
+      userId: "user_beta",
+      tempFilePaths: [],
+      executionId: "exec_b_2",
+    });
+    const procIdB2 = getActiveExportProcessorJobId("user_beta", sharedJobId);
+    assert.notEqual(acB2, acB, "New export after terminal cancel must not reuse terminal AbortController");
+    assert.equal(acB2.signal.aborted, false);
+    assert.ok(procIdB2 && procIdB2 !== procIdB, "New export after terminal cancel must generate a fresh processorJobId");
+
+    // 4. Same-user concurrent registration with distinct executionId must also get a fresh processorJobId
+    const acB3 = registerActiveExport({
+      jobId: sharedJobId,
+      userId: "user_beta",
+      tempFilePaths: [],
+      executionId: "exec_b_3",
+    });
+    const procIdB3 = getActiveExportProcessorJobId("user_beta", sharedJobId);
+    assert.notEqual(acB3, acB2);
+    assert.ok(procIdB3 && procIdB3 !== procIdB2);
+
+    // Same-execution handoff (matching executionId) merges temp files and keeps processorJobId
+    const fileHandOff = path.join(tmpDir, "handoff.tmp");
+    await fsp.writeFile(fileHandOff, "handoff");
+    const acB3Same = registerActiveExport({
+      jobId: sharedJobId,
+      userId: "user_beta",
+      tempFilePaths: [fileHandOff],
+      executionId: "exec_b_3",
+    });
+    assert.equal(acB3Same, acB3);
+    assert.equal(getActiveExportProcessorJobId("user_beta", sharedJobId), procIdB3);
+    await cancelActiveExport("user_beta", sharedJobId);
+  } finally {
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+
+  // 5. End-to-end HTTP Express + mock FastAPI multi-user collision & pre-cancellation tests
+  const fastApiExports: Array<{
+    xExportJobId?: string;
+    multipartClientJobId?: string;
+    aborted: boolean;
+  }> = [];
+  const fastApiCancels: string[] = [];
+  const fastApiStatusGets: string[] = [];
+  const releaseHooks = new Map<string, (status: number) => void>();
+
+  const mockFastApi = http.createServer((req, res) => {
+    const urlPath = req.url || "/";
+    if (req.method === "POST" && urlPath.startsWith("/api/v1/jobs/") && urlPath.includes("/cancel")) {
+      const idPart = decodeURIComponent(
+        urlPath.replace("/api/v1/jobs/", "").split("/cancel")[0] || ""
+      );
+      fastApiCancels.push(idPart);
+      const release = releaseHooks.get(idPart);
+      if (release) {
+        releaseHooks.delete(idPart);
+        release(499);
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          job_id: idPart,
+          status: "cancelled",
+          stage: "cancelled",
+          stage_label: "Export cancelled",
+          progress: 0,
+          measurable: false,
+          elapsed_ms: 5,
+          cancelled: true,
+          error: "Export cancelled by user.",
+        })
+      );
+      return;
+    }
+
+    if (req.method === "GET" && urlPath.startsWith("/api/v1/jobs/")) {
+      const id = decodeURIComponent(urlPath.replace("/api/v1/jobs/", ""));
+      fastApiStatusGets.push(id);
+      const isCancelled = fastApiCancels.includes(id);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          job_id: id,
+          status: isCancelled ? "cancelled" : "processing",
+          stage: isCancelled ? "cancelled" : "rendering",
+          stage_label: isCancelled ? "Export cancelled" : "Rendering",
+          progress: isCancelled ? 0 : 50,
+          measurable: !isCancelled,
+          elapsed_ms: 40,
+          cancelled: isCancelled,
+          error: isCancelled ? "Export cancelled by user." : null,
+        })
+      );
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/v1/export-mp4") {
+      const xExportJobId =
+        typeof req.headers["x-export-job-id"] === "string"
+          ? req.headers["x-export-job-id"]
+          : undefined;
+      const rec = {
+        xExportJobId,
+        multipartClientJobId: undefined as string | undefined,
+        aborted: false,
+      };
+      fastApiExports.push(rec);
+      req.on("aborted", () => {
+        rec.aborted = true;
+      });
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        const rawText = Buffer.concat(chunks).toString("latin1");
+        const fieldMatch = /name="client_job_id"\r\n\r\n([^\r\n]+)/.exec(rawText);
+        if (fieldMatch?.[1]) {
+          rec.multipartClientJobId = fieldMatch[1].trim();
+        }
+        const procId = xExportJobId || "unknown";
+        if (procId.startsWith("hold_") || releaseHooks.has(procId)) {
+          // Unused branch guard
+        }
+        // Hold stream slightly or until cancelled/released so concurrent user B can run in parallel
+        const finishWith = (status: number) => {
+          clearTimeout(timer);
+          if (res.writableEnded) return;
+          if (status === 499) {
+            res.writeHead(499, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ cancelled: true, error: "Export cancelled by user." }));
+            return;
+          }
+          const mp4 = Buffer.from(`ftypmp42_${procId}`);
+          res.writeHead(200, {
+            "Content-Type": "video/mp4",
+            "Content-Disposition": 'attachment; filename="isolated.mp4"',
+            "Content-Length": String(mp4.length),
+            "X-Processor-Job-Id": procId,
+          });
+          res.end(mp4);
+        };
+        releaseHooks.set(procId, finishWith);
+        const timer = setTimeout(() => {
+          releaseHooks.delete(procId);
+          finishWith(200);
+        }, 250);
+      });
+      return;
+    }
+
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise<void>((resolve) => mockFastApi.listen(0, "127.0.0.1", resolve));
+  const fastApiPort = (mockFastApi.address() as { port: number }).port;
+  const prevProcessorUrl = process.env.VIDEO_PROCESSOR_URL;
+  process.env.VIDEO_PROCESSOR_URL = `http://127.0.0.1:${fastApiPort}`;
+
+  const savedDocs: Array<{ userId: string; clientJobId?: unknown; processorJobId?: unknown }> = [];
+  const origCreate = VideoJobModel.create;
+  const origFindOneAndUpdate = VideoJobModel.findOneAndUpdate;
+  let seq = 1;
+  (VideoJobModel as unknown as Record<string, unknown>).create = async (
+    doc: Record<string, unknown>
+  ) => {
+    const id = `67f0000000000000000000${String(seq++).padStart(2, "0")}`;
+    const inputParams = (doc.inputParams as Record<string, unknown> | undefined) ?? {};
+    const record: MockJobDoc & { userId: string } = {
+      _id: id,
+      userId: String(doc.userId || ""),
+      status: String(doc.status || "processing"),
+      progress: Number(doc.progress ?? 15),
+      processorJobId: typeof doc.processorJobId === "string" ? doc.processorJobId : undefined,
+      saveCount: 0,
+      save: async () => record,
+    };
+    savedDocs.push({
+      userId: record.userId,
+      clientJobId: inputParams.client_job_id,
+      processorJobId: record.processorJobId,
+    });
+    return record;
+  };
+  (VideoJobModel as unknown as Record<string, unknown>).findOneAndUpdate = async () => null;
+
+  const app = express();
+  app.use((req, res, next) => {
+    const rawUser = req.headers["x-test-user-id"];
+    if (typeof rawUser === "string" && rawUser.trim()) {
+      (req as AuthenticatedRequest).userId = rawUser.trim();
+      next();
+      return;
+    }
+    res.status(401).json({ error: "Missing x-test-user-id header" });
+  });
+  app.post(
+    "/api/video/export-mp4",
+    preRegisterExportUploadMiddleware,
+    handleExportUploadMiddleware(),
+    exportMp4VideoController
+  );
+  app.get("/api/video/export-progress/:jobId", getExportProgressController);
+  app.post("/api/video/export-cancel/:jobId", cancelExportController);
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const expressPort = (server.address() as { port: number }).port;
+
+  const makeExportBody = (jobId: string) => {
+    const boundary = `----IsoBoundary_${jobId}`;
+    return {
+      boundary,
+      body: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\n` +
+            `Content-Disposition: form-data; name="format"\r\n\r\nmp4\r\n` +
+            `--${boundary}\r\n` +
+            `Content-Disposition: form-data; name="clientJobId"\r\n\r\n${jobId}\r\n` +
+            `--${boundary}\r\n` +
+            `Content-Disposition: form-data; name="videos"; filename="clip.mp4"\r\n` +
+            `Content-Type: video/mp4\r\n\r\n`
+        ),
+        Buffer.from("mock-mp4-data"),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    };
+  };
+
+  try {
+    // 5a. Pre-cancellation isolation: User A pre-cancels shared ID; User B succeeds cleanly!
+    const preCollisionId = "http_precancel_shared_01";
+    const preCancelResA = await fetch(
+      `http://127.0.0.1:${expressPort}/api/video/export-cancel/${preCollisionId}?allowPrecreate=1`,
+      {
+        method: "POST",
+        headers: { "x-test-user-id": "http_user_a" },
+      }
+    );
+    assert.equal(preCancelResA.status, 200);
+    assert.equal(
+      fastApiCancels.includes(preCollisionId),
+      false,
+      "Pre-cancellation in Express must NOT forward raw clientJobId to FastAPI"
+    );
+
+    const reqBPayload = makeExportBody(preCollisionId);
+    const expBRes = await fetch(`http://127.0.0.1:${expressPort}/api/video/export-mp4`, {
+      method: "POST",
+      headers: {
+        "x-test-user-id": "http_user_b",
+        "Content-Type": `multipart/form-data; boundary=${reqBPayload.boundary}`,
+        "X-Export-Job-Id": preCollisionId,
+      },
+      body: reqBPayload.body,
+    });
+    assert.equal(expBRes.status, 200, "User A pre-cancel must NOT abort User B export with same jobId");
+    assert.equal(expBRes.headers.get("x-export-client-job-id"), preCollisionId);
+    const bOut = Buffer.from(await expBRes.arrayBuffer()).toString("utf8");
+    assert.ok(bOut.startsWith("ftypmp42_"));
+
+    // Now User A submits its export with that same pre-cancelled jobId -> User A gets 499!
+    const reqAPayload = makeExportBody(preCollisionId);
+    const expARes = await fetch(`http://127.0.0.1:${expressPort}/api/video/export-mp4`, {
+      method: "POST",
+      headers: {
+        "x-test-user-id": "http_user_a",
+        "Content-Type": `multipart/form-data; boundary=${reqAPayload.boundary}`,
+        "X-Export-Job-Id": preCollisionId,
+      },
+      body: reqAPayload.body,
+    });
+    assert.equal(expARes.status, 499, "User A's own pre-cancelled export must still return 499");
+
+    // 5b. Concurrent active exports with identical clientJobId: User A cancels, User B completes!
+    fastApiExports.length = 0;
+    fastApiCancels.length = 0;
+    fastApiStatusGets.length = 0;
+    savedDocs.length = 0;
+
+    const concurrentId = "http_concurrent_shared_02";
+    const payloadA = makeExportBody(concurrentId);
+    const payloadB = makeExportBody(concurrentId);
+
+    const exportPromiseA = fetch(`http://127.0.0.1:${expressPort}/api/video/export-mp4`, {
+      method: "POST",
+      headers: {
+        "x-test-user-id": "http_user_a",
+        "Content-Type": `multipart/form-data; boundary=${payloadA.boundary}`,
+        "X-Export-Job-Id": concurrentId,
+      },
+      body: payloadA.body,
+    });
+    const exportPromiseB = fetch(`http://127.0.0.1:${expressPort}/api/video/export-mp4`, {
+      method: "POST",
+      headers: {
+        "x-test-user-id": "http_user_b",
+        "Content-Type": `multipart/form-data; boundary=${payloadB.boundary}`,
+        "X-Export-Job-Id": concurrentId,
+      },
+      body: payloadB.body,
+    });
+
+    const bothReachedFastApi = await waitForCondition(() => fastApiExports.length === 2, 4000);
+    assert.equal(bothReachedFastApi, true, "Both users' exports must reach FastAPI concurrently");
+
+    const procA = getActiveExportProcessorJobId("http_user_a", concurrentId);
+    const procB = getActiveExportProcessorJobId("http_user_b", concurrentId);
+    assert.ok(procA && procB && procA !== procB, "Concurrent users must have distinct processorJobIds");
+    assert.notEqual(procA, concurrentId);
+    assert.notEqual(procB, concurrentId);
+
+    assert.deepEqual(
+      new Set(fastApiExports.map((e) => e.xExportJobId)),
+      new Set([procA, procB]),
+      "FastAPI X-Export-Job-Id headers must match each user's server-generated processorJobId"
+    );
+    assert.deepEqual(
+      new Set(fastApiExports.map((e) => e.multipartClientJobId)),
+      new Set([procA, procB]),
+      "FastAPI multipart client_job_id must use processorJobId, never raw clientJobId"
+    );
+
+    // Poll progress for User A and User B -> FastAPI queried by each user's processorJobId
+    const [progA, progB] = await Promise.all([
+      fetch(`http://127.0.0.1:${expressPort}/api/video/export-progress/${concurrentId}`, {
+        headers: { "x-test-user-id": "http_user_a" },
+      }),
+      fetch(`http://127.0.0.1:${expressPort}/api/video/export-progress/${concurrentId}`, {
+        headers: { "x-test-user-id": "http_user_b" },
+      }),
+    ]);
+    assert.equal(progA.status, 200);
+    assert.equal(progB.status, 200);
+    const progJsonA = (await progA.json()) as { progress: { jobId: string } };
+    const progJsonB = (await progB.json()) as { progress: { jobId: string } };
+    assert.equal(progJsonA.progress.jobId, concurrentId);
+    assert.equal(progJsonB.progress.jobId, concurrentId);
+    assert.ok(fastApiStatusGets.includes(procA));
+    assert.ok(fastApiStatusGets.includes(procB));
+    assert.equal(fastApiStatusGets.includes(concurrentId), false);
+
+    // User A cancels -> only User A aborts (499), User B finishes with 200!
+    const cancelA = await fetch(
+      `http://127.0.0.1:${expressPort}/api/video/export-cancel/${concurrentId}`,
+      {
+        method: "POST",
+        headers: { "x-test-user-id": "http_user_a" },
+      }
+    );
+    assert.equal(cancelA.status, 200);
+
+    const [resA, resB] = await Promise.all([exportPromiseA, exportPromiseB]);
+    assert.equal(resA.status, 499, "User A's cancelled export must return 499");
+    assert.equal(resB.status, 200, "User B's concurrent export with same clientJobId must complete with 200");
+    assert.equal(resB.headers.get("x-export-client-job-id"), concurrentId);
+
+    const bufB = Buffer.from(await resB.arrayBuffer()).toString("utf8");
+    assert.equal(bufB, `ftypmp42_${procB}`, "User B must receive its own processor output");
+
+    assert.deepEqual(fastApiCancels, [procA], "Only User A's processorJobId may be cancelled on FastAPI");
+    assert.equal(fastApiCancels.includes(procB), false);
+    assert.equal(fastApiCancels.includes(concurrentId), false);
+
+    // Check Mongo VideoJob records captured both client_job_id and distinct processorJobId
+    const docA = savedDocs.find((d) => d.userId === "http_user_a");
+    const docB = savedDocs.find((d) => d.userId === "http_user_b");
+    assert.equal(docA?.clientJobId, concurrentId);
+    assert.equal(docB?.clientJobId, concurrentId);
+    assert.equal(docA?.processorJobId, procA);
+    assert.equal(docB?.processorJobId, procB);
+  } finally {
+    for (const release of releaseHooks.values()) {
+      release(499);
+    }
+    releaseHooks.clear();
+    (VideoJobModel as unknown as Record<string, unknown>).create = origCreate;
+    (VideoJobModel as unknown as Record<string, unknown>).findOneAndUpdate = origFindOneAndUpdate;
+    if (prevProcessorUrl === undefined) {
+      delete process.env.VIDEO_PROCESSOR_URL;
+    } else {
+      process.env.VIDEO_PROCESSOR_URL = prevProcessorUrl;
+    }
+    server.close();
+    mockFastApi.close();
+  }
+}
+

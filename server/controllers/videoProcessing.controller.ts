@@ -908,7 +908,19 @@ export async function exportMp4VideoController(
     return;
   }
 
-  const preRegisteredId = (req as AuthenticatedRequest & { exportJobId?: string }).exportJobId;
+  const userId = req.userId;
+  if (!userId) {
+    await Promise.all(files.map((f) => fs.unlink(f.path).catch(() => undefined)));
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  const reqWithExportMeta = req as AuthenticatedRequest & {
+    exportJobId?: string;
+    exportExecutionId?: string;
+  };
+  const preRegisteredId = reqWithExportMeta.exportJobId;
+  const preRegisteredExecutionId = reqWithExportMeta.exportExecutionId;
   const rawHeaderJobId =
     typeof req.headers["x-export-job-id"] === "string"
       ? req.headers["x-export-job-id"].trim()
@@ -930,7 +942,7 @@ export async function exportMp4VideoController(
 
   let detachListeners = () => undefined;
 
-  if (isExportCancelled(clientJobId) || (req.destroyed && !req.complete)) {
+  if (isExportCancelled(userId, clientJobId) || (req.destroyed && !req.complete)) {
     await Promise.all(files.map((f) => fs.unlink(f.path).catch(() => undefined)));
     if (!res.writableEnded && !res.headersSent) {
       res.status(499).json({
@@ -1049,17 +1061,18 @@ export async function exportMp4VideoController(
 
     const abortController = registerActiveExport({
       jobId: clientJobId,
-      userId: req.userId!,
+      userId,
       tempFilePaths: files.map((f) => f.path),
+      executionId: preRegisteredExecutionId,
     });
 
     const onDisconnect = () => {
       if (!res.writableFinished) {
-        void cancelActiveExport(req.userId!, clientJobId);
+        void cancelActiveExport(userId, clientJobId);
       }
     };
     const onFinish = () => {
-      markExportDeliveryCompleted(clientJobId);
+      markExportDeliveryCompleted(userId, clientJobId);
     };
     req.on("aborted", onDisconnect);
     res.on("close", onDisconnect);
@@ -1070,7 +1083,7 @@ export async function exportMp4VideoController(
       res.off("finish", onFinish);
     };
 
-    if (abortController.signal.aborted || isExportCancelled(clientJobId)) {
+    if (abortController.signal.aborted || isExportCancelled(userId, clientJobId)) {
       sendProcessorError(
         res,
         Object.assign(new Error("Export cancelled by user."), {
@@ -1083,7 +1096,7 @@ export async function exportMp4VideoController(
     }
 
     const result = await runSyncBinaryVideoOperation({
-      userId: req.userId!,
+      userId,
       operation: "export_mp4",
       endpointPath: "/api/v1/export-mp4",
       files: files.map((f) => ({
@@ -1105,6 +1118,7 @@ export async function exportMp4VideoController(
       defaultContentType: "video/mp4",
       projectId: getOptionalProjectId(req),
       clientJobId,
+      executionId: preRegisteredExecutionId,
       signal: abortController.signal,
     });
 
@@ -1112,7 +1126,7 @@ export async function exportMp4VideoController(
       res.writableEnded ||
       res.destroyed ||
       abortController.signal.aborted ||
-      isExportCancelled(clientJobId)
+      isExportCancelled(userId, clientJobId)
     ) {
       if (!res.writableEnded && !res.headersSent) {
         res.status(499).json({
@@ -1160,6 +1174,10 @@ export async function getExportProgressController(
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> {
+  if (!req.userId) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
   const rawJobId = Array.isArray(req.params.jobId) ? req.params.jobId[0] : req.params.jobId;
   const jobId = typeof rawJobId === "string" ? rawJobId.trim() : "";
   if (!CLIENT_JOB_ID_REGEX.test(jobId)) {
@@ -1167,7 +1185,7 @@ export async function getExportProgressController(
     return;
   }
 
-  const snapshot = await getExportProgressSnapshot(req.userId!, jobId);
+  const snapshot = await getExportProgressSnapshot(req.userId, jobId);
   if (!snapshot) {
     res.status(404).json({ error: "Active export job not found." });
     return;
@@ -1179,6 +1197,10 @@ export async function cancelExportController(
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> {
+  if (!req.userId) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
   const rawJobId = Array.isArray(req.params.jobId) ? req.params.jobId[0] : req.params.jobId;
   const jobId = typeof rawJobId === "string" ? rawJobId.trim() : "";
   if (!CLIENT_JOB_ID_REGEX.test(jobId)) {
@@ -1192,7 +1214,7 @@ export async function cancelExportController(
     req.query.allow_precreate === "1" ||
     req.query.allow_precreate === "true";
 
-  const snapshot = await cancelActiveExport(req.userId!, jobId, { allowPrecreate });
+  const snapshot = await cancelActiveExport(req.userId, jobId, { allowPrecreate });
   if (!snapshot) {
     res.status(404).json({ error: "Active export job not found." });
     return;
