@@ -15,7 +15,7 @@ An AI-assisted video creation and editing application designed to help users cre
 2. [Key Features](#key-features)
 3. [Technology Stack](#technology-stack)
 4. [Architecture Overview](#architecture-overview)
-5. [Application Screenshots (Planned — Phase 6.6)](#application-screenshots-planned--phase-66)
+5. [Screenshots](#screenshots)
 6. [Local Windows Setup & Quick Start](#local-windows-setup--quick-start)
 7. [Documentation Index](#documentation-index)
 8. [Who Can Use This Project?](#who-can-use-this-project)
@@ -86,18 +86,37 @@ See **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** for full Mermaid system d
 
 ---
 
-## Application Screenshots (Planned — Phase 6.6)
+## Screenshots
 
-> **Status:** Application screenshots have **not yet been captured** and are scheduled for **Phase 6.6 (Portfolio and Demonstration)**. No synthetic or placeholder image files are committed yet; the screens below are designated for capture:
+### Main Dashboard
+Workspace overview with project cards, storage and integration readiness, and quick studio actions.
 
-| Screen / Subject | What Will Be Highlighted | Planned Capture Path |
-|---|---|---|
-| **Main Dashboard** | Workspace overview, project cards, storage/integration readiness, quick actions | `docs/screenshots/01-main-dashboard.png` *(Pending Capture)* |
-| **AI Storyboard Generator** | `Prompt to Video` / `Script to Video`, 6-stage pipeline readiness, voiceover & caption cards | `docs/screenshots/02-ai-storyboard-generator.png` *(Pending Capture)* |
-| **Multitrack Video Editor** | Overall editor layout, media bin, inspector, and visible playback transport controls | `docs/screenshots/03-multitrack-video-editor.png` *(Pending Capture)* |
-| **Timeline with Multiple Media Tracks** | Stacked `T1 Text`, `V2 Overlay`, `V1 Primary`, and `A1 Audio` clips with waveforms | `docs/screenshots/04-timeline-multitrack.png` *(Pending Capture)* |
-| **Effects and Transitions** | Visual FX adjustments, `xfade` transitions, and Ken Burns motion keyframe controls | `docs/screenshots/05-effects-transitions.png` *(Pending Capture)* |
-| **Export Interface** | Quality profiles, live FFmpeg/FFprobe progress tracking, and Export History playback | `docs/screenshots/06-export-interface.png` *(Pending Capture)* |
+![Main Dashboard](docs/screenshots/01-main-dashboard.png)
+
+### AI Storyboard Generator
+Prompt-to-video and script-to-video generation workflow with scene breakdown, voiceover, and caption controls.
+
+![AI Storyboard Generator](docs/screenshots/02-ai-storyboard-generator.png)
+
+### Captions & Subtitles
+Subtitle cue editing, timing controls, styling options, and `.srt`/`.vtt` caption workflows.
+
+![Captions & Subtitles](docs/screenshots/03-captions-subtitles.png)
+
+### AI Assistant
+Natural-language timeline assistant displaying structured edit plans inside the editor workspace.
+
+![AI Assistant](docs/screenshots/04-ai-assistant.png)
+
+### Effects & Transitions
+Visual effects adjustments, clip transitions, and motion keyframe controls in the editor inspector.
+
+![Effects & Transitions](docs/screenshots/05-effects-transitions.png)
+
+### Video Export
+MP4 export settings with quality profiles, encoding progress tracking, and export output controls.
+
+![Video Export](docs/screenshots/06-video-export.png)
 
 ---
 
