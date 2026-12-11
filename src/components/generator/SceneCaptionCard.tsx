@@ -203,7 +203,7 @@ export function SceneCaptionCard({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0 max-w-full">
           {activeGenerating ? (
             <button
               type="button"

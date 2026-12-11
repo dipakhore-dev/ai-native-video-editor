@@ -90,7 +90,7 @@ export function StoryboardVoiceoverPrepSection({
   return (
     <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 space-y-3.5">
       {/* Header & Batch Action Buttons */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {summary.isVoiceoverReady ? (
@@ -122,7 +122,7 @@ export function StoryboardVoiceoverPrepSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           {!batchState.active ? (
             <>
               <button

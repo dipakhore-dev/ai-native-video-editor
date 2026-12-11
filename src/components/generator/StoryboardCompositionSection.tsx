@@ -105,7 +105,7 @@ export function StoryboardCompositionSection({
       className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 space-y-3.5"
     >
       {/* Header & Main Composition Actions */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {readiness.ready ? (
@@ -132,7 +132,7 @@ export function StoryboardCompositionSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <button
             type="button"
             onClick={() => setManualValidationNonce((n) => n + 1)}
