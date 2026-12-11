@@ -310,7 +310,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                 value={targetClip?.id ?? ""}
                 onChange={(e) => setTargetClipId(e.target.value)}
                 disabled={generating || videoClips.length === 0}
-                className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-2 lg:py-1.5 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
               >
                 {videoClips.length === 0 ? (
                   <option value="">No video/audio clips on timeline</option>
@@ -333,7 +333,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
                 disabled={generating}
-                className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-2 lg:py-1.5 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
               >
                 {SUBTITLE_LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.value || "auto"} value={opt.value}>
@@ -348,7 +348,8 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             type="button"
             onClick={() => void handleGenerateSubtitles()}
             disabled={generating || !targetClip}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 py-2 px-3 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-50 transition-colors"
+            aria-busy={generating}
+            className="w-full min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 py-2.5 lg:py-2 px-3 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50 transition-colors"
           >
             {generating ? (
               <>
@@ -373,7 +374,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
               feedback.kind === "success"
                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
                 : feedback.kind === "info"
-                  ? "border-blue-500/30 bg-blue-500/10 text-blue-200"
+                  ? "border-violet-500/30 bg-violet-500/10 text-violet-200"
                   : feedback.kind === "auth"
                     ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
                     : "border-rose-500/30 bg-rose-500/10 text-rose-200"
@@ -391,7 +392,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
               <button
                 type="button"
                 onClick={() => navigate("auth")}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-white underline underline-offset-2"
+                className="inline-flex min-h-[44px] lg:min-h-0 items-center gap-1 py-1 text-[11px] font-medium text-white underline underline-offset-2"
               >
                 <LogIn className="h-3 w-3" />
                 <span>Sign In to Continue</span>
@@ -402,14 +403,14 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
 
         {/* Subtitle Styling */}
         <div className="rounded-xl border border-zinc-800/90 bg-[#111114] p-3 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-medium text-white">Subtitle Style</p>
             <button
               type="button"
               onClick={() => updateSubtitleStyle({ enabled: !style.enabled })}
               aria-pressed={style.enabled}
               aria-label={style.enabled ? "Hide subtitles overlay" : "Show subtitles overlay"}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex min-h-[44px] lg:min-h-0 items-center gap-1.5 rounded-md border px-3 py-1.5 lg:px-2 lg:py-1 text-[11px] font-medium transition-colors ${
                 style.enabled
                   ? "border-violet-500/40 bg-violet-500/15 text-violet-200"
                   : "border-zinc-800 bg-[#09090B] text-zinc-400"
@@ -420,7 +421,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
             <div>
               <label htmlFor="sub-font-size" className="block text-[11px] text-zinc-400 mb-1">
                 Font Size ({style.fontSize}px)
@@ -432,20 +433,26 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                 max={64}
                 value={style.fontSize}
                 onChange={(e) => updateSubtitleStyle({ fontSize: Number(e.target.value) })}
-                className="w-full accent-violet-500"
+                className="w-full h-8 lg:h-auto accent-violet-500"
               />
             </div>
 
             <div>
-              <span className="block text-[11px] text-zinc-400 mb-1">Position</span>
-              <div className="grid grid-cols-3 gap-1" role="group" aria-label="Subtitle vertical position">
+              <span id="sub-position-label" className="block text-[11px] text-zinc-400 mb-1">
+                Position
+              </span>
+              <div
+                className="grid grid-cols-3 gap-1.5 lg:gap-1"
+                role="group"
+                aria-labelledby="sub-position-label"
+              >
                 {(["top", "middle", "bottom"] as SubtitlePosition[]).map((pos) => (
                   <button
                     key={pos}
                     type="button"
                     aria-pressed={style.position === pos}
                     onClick={() => updateSubtitleStyle({ position: pos })}
-                    className={`rounded py-1 text-[10px] font-medium capitalize border transition-colors ${
+                    className={`min-h-[44px] lg:min-h-0 rounded py-2 lg:py-1 text-[10px] font-medium capitalize border transition-colors ${
                       style.position === pos
                         ? "border-violet-500 bg-violet-500/15 text-white"
                         : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-zinc-200"
@@ -458,51 +465,71 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Text Color</label>
-              <div className="flex items-center gap-1.5">
-                {COLOR_PRESETS.map((col) => (
-                  <button
-                    key={col}
-                    type="button"
-                    onClick={() => updateSubtitleStyle({ color: col })}
-                    style={{ backgroundColor: col }}
-                    className={`h-5 w-5 rounded border ${
-                      style.color.toUpperCase() === col
-                        ? "border-white ring-1 ring-white"
-                        : "border-zinc-700"
-                    }`}
-                    aria-label={`Subtitle text color ${col}`}
-                  />
-                ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <span id="sub-text-color-label" className="block text-[11px] text-zinc-400 mb-1.5">
+                Text Color
+              </span>
+              <div
+                role="group"
+                aria-labelledby="sub-text-color-label"
+                className="flex flex-wrap items-center gap-2 lg:gap-1.5"
+              >
+                {COLOR_PRESETS.map((col) => {
+                  const selected = style.color.toUpperCase() === col;
+                  return (
+                    <button
+                      key={col}
+                      type="button"
+                      onClick={() => updateSubtitleStyle({ color: col })}
+                      style={{ backgroundColor: col }}
+                      aria-pressed={selected}
+                      className={`relative h-7 w-7 lg:h-5 lg:w-5 rounded border before:content-[''] before:absolute before:-inset-2 lg:before:inset-0 ${
+                        selected
+                          ? "border-white ring-1 ring-white"
+                          : "border-zinc-700"
+                      }`}
+                      aria-label={`Subtitle text color ${col}`}
+                    />
+                  );
+                })}
                 <input
                   type="color"
                   value={style.color}
                   onChange={(e) => updateSubtitleStyle({ color: e.target.value })}
-                  className="h-5 w-6 rounded border border-zinc-700 bg-transparent cursor-pointer"
+                  className="h-8 w-9 lg:h-5 lg:w-6 rounded border border-zinc-700 bg-transparent cursor-pointer"
                   aria-label="Custom subtitle text color"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Background</label>
-              <div className="flex items-center gap-1.5">
-                {BG_COLOR_PRESETS.map((col) => (
-                  <button
-                    key={col}
-                    type="button"
-                    onClick={() => updateSubtitleStyle({ backgroundColor: col })}
-                    style={{ backgroundColor: col }}
-                    className={`h-5 w-5 rounded border ${
-                      style.backgroundColor.toUpperCase() === col
-                        ? "border-white ring-1 ring-white"
-                        : "border-zinc-700"
-                    }`}
-                    aria-label={`Subtitle background color ${col}`}
-                  />
-                ))}
+            <div className="min-w-0">
+              <span id="sub-bg-color-label" className="block text-[11px] text-zinc-400 mb-1.5">
+                Background
+              </span>
+              <div
+                role="group"
+                aria-labelledby="sub-bg-color-label"
+                className="flex flex-wrap items-center gap-2 lg:gap-1.5"
+              >
+                {BG_COLOR_PRESETS.map((col) => {
+                  const selected = style.backgroundColor.toUpperCase() === col;
+                  return (
+                    <button
+                      key={col}
+                      type="button"
+                      onClick={() => updateSubtitleStyle({ backgroundColor: col })}
+                      style={{ backgroundColor: col }}
+                      aria-pressed={selected}
+                      className={`relative h-7 w-7 lg:h-5 lg:w-5 rounded border before:content-[''] before:absolute before:-inset-2 lg:before:inset-0 ${
+                        selected
+                          ? "border-white ring-1 ring-white"
+                          : "border-zinc-700"
+                      }`}
+                      aria-label={`Subtitle background color ${col}`}
+                    />
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -526,7 +553,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
               onChange={(e) =>
                 updateSubtitleStyle({ backgroundOpacity: Number(e.target.value) })
               }
-              className="w-full accent-blue-500"
+              className="w-full h-8 lg:h-auto accent-violet-500"
             />
           </div>
 
@@ -559,7 +586,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                 const t = playbackClock ? playbackClock.getTime() : currentPlayheadTime;
                 addSubtitleSegment(t, t + 2.5, "New subtitle", targetClip?.id);
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+              className="inline-flex min-h-[44px] lg:min-h-0 items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 lg:px-2 lg:py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
             >
               <Plus className="h-3 w-3 text-violet-400" />
               <span>Add Cue</span>
@@ -568,8 +595,8 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
 
           {subtitles.length === 0 ? (
             <div className="rounded-xl border border-dashed border-zinc-800 bg-[#09090B] p-4 text-center space-y-1.5">
-              <p className="text-xs text-zinc-400">No subtitles yet</p>
-              <p className="text-[11px] text-zinc-500 leading-relaxed">
+              <p className="text-xs text-zinc-300">No subtitles yet</p>
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
                 Click Generate Subtitles above to transcribe the selected clip locally with faster-whisper, or add cues manually.
               </p>
             </div>
@@ -586,17 +613,17 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                         : "border-zinc-800/80 bg-[#111114]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => onSeek(cue.start)}
-                        className="text-[11px] font-mono text-violet-300 hover:text-violet-200 tabular-nums"
+                        className="inline-flex min-h-[44px] lg:min-h-0 items-center px-1.5 py-1 lg:p-0 text-[11px] font-mono text-violet-300 hover:text-violet-200 tabular-nums"
                         title="Jump playhead to cue start"
                       >
                         #{idx + 1} · {formatTimecode(cue.start)}
                       </button>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <input
                           type="number"
                           min={0}
@@ -614,9 +641,9 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                               end: nextEnd,
                             });
                           }}
-                          className="w-14 rounded border border-zinc-800 bg-[#09090B] px-1.5 py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+                          className="w-16 sm:w-14 min-h-[44px] lg:min-h-0 rounded border border-zinc-800 bg-[#09090B] px-1.5 py-1 lg:py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500"
                         />
-                        <span className="text-[10px] text-zinc-500">–</span>
+                        <span className="text-[10px] text-zinc-400">–</span>
                         <input
                           type="number"
                           min={Number((cue.start + 0.1).toFixed(2))}
@@ -633,12 +660,12 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                               end: Number(nextEnd.toFixed(2)),
                             });
                           }}
-                          className="w-14 rounded border border-zinc-800 bg-[#09090B] px-1.5 py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+                          className="w-16 sm:w-14 min-h-[44px] lg:min-h-0 rounded border border-zinc-800 bg-[#09090B] px-1.5 py-1 lg:py-0.5 text-[11px] font-mono text-zinc-100 tabular-nums focus:border-violet-500"
                         />
                         <button
                           type="button"
                           onClick={() => deleteSubtitleSegment(cue.id)}
-                          className="p-1 text-zinc-500 hover:text-rose-400"
+                          className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded p-2 lg:p-1 text-zinc-400 hover:text-rose-400"
                           aria-label={`Delete subtitle cue ${idx + 1}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -654,7 +681,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
                       onChange={(e) =>
                         updateSubtitleSegment(cue.id, { text: e.target.value })
                       }
-                      className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 leading-relaxed focus:border-violet-500 focus:outline-none resize-none"
+                      className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-zinc-100 leading-relaxed focus:border-violet-500 resize-none"
                     />
                   </div>
                 );
@@ -670,16 +697,16 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
           type="button"
           onClick={() => void handleSaveToMongo()}
           disabled={savingDb}
-          className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 py-2 px-3 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-50 transition-colors"
+          className="w-full min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 py-2.5 lg:py-2 px-3 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-50 transition-colors"
         >
           {savingDb ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-400" />
               <span>Saving to MongoDB...</span>
             </>
           ) : (
             <>
-              <Database className="h-3.5 w-3.5 text-blue-400" />
+              <Database className="h-3.5 w-3.5 text-violet-400" />
               <span>{isAuthenticated ? "Save Subtitles to MongoDB" : "Sign In to Save to MongoDB"}</span>
             </>
           )}
@@ -690,7 +717,7 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             type="button"
             onClick={handleDownloadSrt}
             disabled={subtitles.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] py-1.5 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+            className="min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] py-2 lg:py-1.5 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5 text-violet-400" />
             <span>Download .srt</span>
@@ -699,9 +726,9 @@ export const SubtitlesPanel = React.memo(function SubtitlesPanel({
             type="button"
             onClick={handleDownloadVtt}
             disabled={subtitles.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] py-1.5 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+            className="min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] py-2 lg:py-1.5 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5 text-blue-400" />
+            <Download className="h-3.5 w-3.5 text-violet-400" />
             <span>Download .vtt</span>
           </button>
         </div>

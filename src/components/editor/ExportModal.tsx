@@ -1001,19 +1001,19 @@ export function ExportModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="export-modal-title"
         tabIndex={-1}
-        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111114] p-6 shadow-2xl"
+        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111114] p-4 sm:p-6 shadow-2xl"
       >
-        <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Download className="h-4 w-4 text-violet-400" aria-hidden="true" />
-            <h2 id="export-modal-title" className="text-base font-semibold text-white">
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-zinc-800">
+          <div className="flex items-center gap-2 min-w-0">
+            <Download className="h-4 w-4 text-violet-400 shrink-0" aria-hidden="true" />
+            <h2 id="export-modal-title" className="text-base font-semibold text-white truncate">
               Export Video
             </h2>
           </div>
@@ -1021,7 +1021,7 @@ export function ExportModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-50"
+            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center rounded-lg p-2 sm:p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-50 shrink-0"
             aria-label="Close export modal"
           >
             <X className="h-4 w-4" />
@@ -1036,7 +1036,7 @@ export function ExportModal({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="export-format"
@@ -1049,7 +1049,7 @@ export function ExportModal({
                 value={format}
                 disabled={submitting}
                 onChange={(e) => setFormat(e.target.value as "mp4" | "webm" | "mov")}
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
               >
                 <option value="mp4">MP4 (H.264)</option>
                 <option value="webm">WebM (Unsupported)</option>
@@ -1065,7 +1065,7 @@ export function ExportModal({
                 value={fps}
                 disabled={submitting}
                 onChange={(e) => setFps(Number(e.target.value))}
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
               >
                 <option value={24}>24 fps</option>
                 <option value={30}>30 fps</option>
@@ -1074,7 +1074,7 @@ export function ExportModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="export-profile"
@@ -1087,7 +1087,7 @@ export function ExportModal({
                 value={exportProfile}
                 disabled={submitting}
                 onChange={(e) => setExportProfile(e.target.value as ExportProfileId)}
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
               >
                 <option value="fast_preview">Fast Preview (720p)</option>
                 <option value="balanced">Balanced (1080p)</option>
@@ -1106,7 +1106,7 @@ export function ExportModal({
                 value={encodingMode}
                 disabled={submitting}
                 onChange={(e) => setEncodingMode(e.target.value as HardwareEncodingMode)}
-                className="w-full rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-zinc-800 bg-[#09090B] px-2.5 py-2 text-xs text-zinc-100 focus:border-violet-500 disabled:opacity-50"
               >
                 <option value="auto">
                   Auto ({processorCaps.hardwareEncoders.length > 0 ? processorCaps.recommendedEncoder : "libx264"})
@@ -1120,7 +1120,7 @@ export function ExportModal({
           </div>
 
           <div className="rounded-lg border border-zinc-800/80 bg-[#09090B] px-3 py-2.5 text-[11px] space-y-1">
-            <div className="flex items-center justify-between gap-2 text-zinc-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Zap className="h-3.5 w-3.5 text-violet-400 shrink-0" />
                 <span>{activeProfileMeta.label}</span>
@@ -1130,8 +1130,8 @@ export function ExportModal({
               </span>
             </div>
             <p className="text-zinc-400">{activeProfileMeta.tradeoff}</p>
-            <div className="flex items-center gap-1.5 text-zinc-500 pt-0.5">
-              <Cpu className="h-3 w-3 shrink-0 text-zinc-400" />
+            <div className="flex items-start gap-1.5 text-zinc-400 pt-0.5">
+              <Cpu className="h-3 w-3 shrink-0 mt-0.5 text-zinc-400" />
               <span>
                 {processorCaps.loading
                   ? "Checking local FFmpeg hardware H.264 encoders..."
@@ -1146,7 +1146,7 @@ export function ExportModal({
 
           {/* Burn-in Subtitles Option */}
           <label
-            className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors ${
+            className={`flex min-h-[44px] items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors ${
               validSubtitles.length > 0
                 ? "border-zinc-800 bg-[#09090B] cursor-pointer hover:border-zinc-700"
                 : "border-zinc-800/60 bg-[#09090B]/60 opacity-60 cursor-not-allowed"
@@ -1173,7 +1173,7 @@ export function ExportModal({
           </label>
 
           <div className="rounded-lg border border-zinc-800/80 bg-[#09090B] px-3 py-2 text-[11px] space-y-1">
-            <div className="flex items-center justify-between gap-2 text-zinc-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                 <span>Pipeline Check</span>
@@ -1202,7 +1202,7 @@ export function ExportModal({
             )}
           </div>
 
-          <p className="text-[11px] text-zinc-500 leading-relaxed">
+          <p className="text-[11px] text-zinc-400 leading-relaxed">
             Renders V1 video/images, V2 overlays, T1 text titles, playback speed (0.5x–2x with pitch preservation), transitions, color grading &amp; blur effects, Ken Burns motion, opacity, A1 audio mixing, and optional burned subtitles into {project.aspectRatio} MP4 via local FFmpeg.
           </p>
 
@@ -1229,14 +1229,25 @@ export function ExportModal({
                   <span>{formatElapsedDuration(liveProgress.elapsedMs)}</span>
                 </div>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+              <div
+                role="progressbar"
+                aria-label={liveProgress.stageLabel || "Export progress"}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={
+                  liveProgress.measurable
+                    ? Math.round(Math.max(0, Math.min(100, liveProgress.progress)))
+                    : undefined
+                }
+                className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden"
+              >
                 {liveProgress.measurable ? (
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500 transition-[width] duration-200"
+                    className="h-full rounded-full bg-violet-500 transition-[width] duration-200"
                     style={{ width: `${Math.max(2, Math.min(100, liveProgress.progress))}%` }}
                   />
                 ) : (
-                  <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-violet-500 to-blue-500 animate-pulse" />
+                  <div className="h-full w-1/3 rounded-full bg-violet-500 animate-pulse" />
                 )}
               </div>
             </div>
@@ -1293,7 +1304,7 @@ export function ExportModal({
                   <button
                     type="button"
                     onClick={() => triggerBrowserDownload(feedback.downloadUrl!, feedback.filename!)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-white underline underline-offset-2"
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 py-1 text-xs font-medium text-white underline underline-offset-2"
                   >
                     <Download className="h-3 w-3" />
                     <span>Download Again</span>
@@ -1306,7 +1317,7 @@ export function ExportModal({
                       onClose();
                       navigate("auth");
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-white underline underline-offset-2"
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 py-1 text-xs font-medium text-white underline underline-offset-2"
                   >
                     <LogIn className="h-3 w-3" />
                     <span>Go to Sign In</span>
@@ -1318,7 +1329,7 @@ export function ExportModal({
                     onClose();
                     navigate("exports");
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-white underline underline-offset-2"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 py-1 text-xs font-medium text-white underline underline-offset-2"
                 >
                   <span>View Export History</span>
                   <ArrowRight className="h-3 w-3" />
@@ -1332,18 +1343,18 @@ export function ExportModal({
               type="button"
               onClick={downloadJson}
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
             >
-              <FileJson className="h-3.5 w-3.5 text-blue-400" />
+              <FileJson className="h-3.5 w-3.5 text-violet-400" />
               <span>Download Render JSON</span>
             </button>
-            <div className="flex items-center gap-2">
+            <div className="w-full sm:w-auto flex items-center gap-2">
               {submitting ? (
                 <button
                   type="button"
                   onClick={handleCancelExport}
                   disabled={cancelling}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-50"
                 >
                   <Ban className="h-3.5 w-3.5" />
                   <span>{cancelling ? "Cancelling..." : "Cancel Export"}</span>
@@ -1352,7 +1363,7 @@ export function ExportModal({
                 <button
                   type="submit"
                   disabled={isRestoringLocalMedia}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50 transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Export MP4</span>

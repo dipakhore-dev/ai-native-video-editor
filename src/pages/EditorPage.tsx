@@ -258,11 +258,18 @@ export function EditorPage() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const inInput =
+      const inInput = Boolean(
         target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT");
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+      );
+      const inInteractiveControl = Boolean(
+        target?.closest(
+          'button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="checkbox"], [role="switch"], [role="radio"], [role="slider"], [role="combobox"], [role="listbox"]'
+        )
+      );
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
@@ -289,6 +296,7 @@ export function EditorPage() {
       if (inInput) return;
 
       if (e.code === "Space") {
+        if (inInteractiveControl) return;
         e.preventDefault();
         togglePlay();
       } else if (e.key === "v" || e.key === "V") {
@@ -390,7 +398,7 @@ export function EditorPage() {
                 setSelectedClipId(null);
                 setActiveProjectId(e.target.value);
               }}
-              className="hidden md:block rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-violet-500 focus:outline-none max-w-[145px] xl:max-w-[180px]"
+              className="hidden md:block min-h-[44px] lg:min-h-0 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-violet-500 max-w-[145px] xl:max-w-[180px]"
               aria-label="Switch active project"
             >
               {projects.map((p) => (
@@ -404,7 +412,7 @@ export function EditorPage() {
             type="button"
             disabled={!activeProject}
             onClick={() => setRightPanelTab("subtitles")}
-            className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 xl:px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 ${
+            className={`hidden sm:inline-flex items-center justify-center gap-1.5 min-h-[44px] lg:min-h-0 rounded-lg border px-2.5 xl:px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 ${
               rightPanelTab === "subtitles"
                 ? "border-violet-500/60 bg-violet-500/15 text-violet-200"
                 : "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
@@ -420,7 +428,7 @@ export function EditorPage() {
             type="button"
             disabled={!activeProject || mongoSaveStatus === "saving"}
             onClick={triggerLocalSave}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] lg:min-h-0 rounded-lg border border-zinc-800 bg-zinc-900 px-2 sm:px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
             title={
               mongoSaveError
                 ? `MongoDB sync error: ${mongoSaveError}`
@@ -433,7 +441,7 @@ export function EditorPage() {
           >
             {mongoSaveStatus === "saving" ? (
               <>
-                <Save className="h-3.5 w-3.5 text-blue-400 animate-pulse" />
+                <Save className="h-3.5 w-3.5 text-violet-400 animate-pulse" />
                 <span>Saving...</span>
               </>
             ) : saveFlash || (isAuthenticated && mongoSaveStatus === "saved") ? (
@@ -446,7 +454,7 @@ export function EditorPage() {
               </>
             ) : (
               <>
-                <Save className="h-3.5 w-3.5 text-blue-400" />
+                <Save className="h-3.5 w-3.5 text-violet-400" />
                 <span className="sm:hidden">Save</span>
                 <span className="hidden sm:inline">
                   {isAuthenticated ? "Save Timeline" : "Save Locally"}
@@ -458,7 +466,7 @@ export function EditorPage() {
             type="button"
             disabled={!activeProject}
             onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] lg:min-h-0 rounded-lg bg-violet-600 px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             <span className="sm:hidden">Export</span>
@@ -473,7 +481,7 @@ export function EditorPage() {
               ref={mobileActionsTriggerRef}
               type="button"
               onClick={() => setMobileActionsOpen((prev) => !prev)}
-              className={`inline-flex items-center justify-center rounded-lg border p-1.5 transition-colors ${
+              className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 rounded-lg border p-1.5 transition-colors ${
                 mobileActionsOpen || rightPanelTab === "subtitles"
                   ? "border-violet-500/60 bg-violet-500/15 text-violet-200"
                   : "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
@@ -490,7 +498,7 @@ export function EditorPage() {
               <div
                 role="menu"
                 aria-label="More editor actions"
-                className="absolute right-0 top-full mt-1.5 w-56 rounded-xl border border-zinc-800 bg-[#111114] p-2 shadow-2xl z-50 space-y-1.5"
+                className="absolute right-0 top-full mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-zinc-800 bg-[#111114] p-2 shadow-2xl z-50 space-y-1.5"
               >
                 <button
                   type="button"
@@ -500,7 +508,7 @@ export function EditorPage() {
                     setRightPanelTab("subtitles");
                     setMobileActionsOpen(false);
                   }}
-                  className={`sm:hidden w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-40 ${
+                  className={`sm:hidden w-full min-h-[44px] lg:min-h-0 flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-40 ${
                     rightPanelTab === "subtitles"
                       ? "bg-violet-500/15 text-violet-200"
                       : "text-zinc-200 hover:bg-zinc-800/80"
@@ -536,7 +544,7 @@ export function EditorPage() {
                               setActiveProjectId(p.id);
                               setMobileActionsOpen(false);
                             }}
-                            className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors text-left ${
+                            className={`w-full min-h-[44px] lg:min-h-0 flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors text-left ${
                               isActive
                                 ? "bg-zinc-800 text-white font-medium"
                                 : "text-zinc-300 hover:bg-zinc-800/60"
@@ -573,8 +581,8 @@ export function EditorPage() {
       />
 
       {!activeProject ? (
-        <div className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl border border-zinc-800 bg-[#111114] p-8 text-center">
+        <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
+          <div className="max-w-md w-full rounded-2xl border border-zinc-800 bg-[#111114] p-5 sm:p-8 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 text-violet-400 mb-4">
               <Film className="h-6 w-6" />
             </div>
@@ -595,7 +603,7 @@ export function EditorPage() {
                     fps: sessionUser.defaultFps,
                   })
                 }
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500"
+                className="w-full sm:w-auto min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-xs font-medium text-white hover:bg-violet-500 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Create Sequence 01</span>
@@ -603,9 +611,9 @@ export function EditorPage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                className="w-full sm:w-auto min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
               >
-                <Upload className="h-3.5 w-3.5 text-blue-400" />
+                <Upload className="h-3.5 w-3.5 text-violet-400" />
                 <span>Import Local Video</span>
               </button>
             </div>
@@ -614,10 +622,13 @@ export function EditorPage() {
       ) : (
         <div className="flex-1 flex flex-col min-h-0 lg:h-full">
           {(mediaError || previewMediaError) && (
-            <div className="px-4 py-2 border-b border-rose-500/30 bg-rose-500/10 flex items-center justify-between gap-2 text-xs text-rose-200">
-              <div className="flex items-center gap-2 min-w-0">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                <span className="truncate" title={mediaError || previewMediaError || ""}>
+            <div
+              role="alert"
+              className="px-3 sm:px-4 py-2 border-b border-rose-500/30 bg-rose-500/10 flex items-center justify-between gap-2 text-xs text-rose-200"
+            >
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-rose-400" />
+                <span className="break-words min-w-0">
                   {mediaError || previewMediaError}
                 </span>
               </div>
@@ -627,7 +638,7 @@ export function EditorPage() {
                   clearMediaError();
                   setPreviewMediaError(null);
                 }}
-                className="rounded p-1 text-rose-200 hover:bg-rose-500/20 hover:text-white shrink-0"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 rounded p-1 text-rose-200 hover:bg-rose-500/20 hover:text-white shrink-0 transition-colors"
                 aria-label="Dismiss media error"
               >
                 <X className="h-3.5 w-3.5" />
@@ -636,25 +647,33 @@ export function EditorPage() {
           )}
 
           {isRestoringProjectMedia && (
-            <div className="px-4 py-1.5 border-b border-blue-500/30 bg-blue-500/10 flex items-center gap-2 text-xs text-blue-200">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin shrink-0 text-blue-400" />
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-3 sm:px-4 py-1.5 border-b border-violet-500/30 bg-violet-500/10 flex items-center gap-2 text-xs text-violet-200"
+            >
+              <RefreshCw className="h-3.5 w-3.5 animate-spin shrink-0 text-violet-400" />
               <span>Restoring local media files from browser IndexedDB storage...</span>
             </div>
           )}
 
           {hasClipsNeedingRelink && (
-            <div className="px-4 py-2.5 border-b border-amber-500/30 bg-amber-500/10 space-y-2 text-xs text-amber-200">
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-3 sm:px-4 py-2.5 border-b border-amber-500/30 bg-amber-500/10 space-y-2 text-xs text-amber-200"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  <span>
+                <div className="flex items-start sm:items-center gap-2 min-w-0">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-amber-400" />
+                  <span className="break-words min-w-0">
                     {missingMediaItems.length} local media file{missingMediaItems.length > 1 ? "s were" : " was"} not found in this browser&apos;s IndexedDB storage (browser data cleared or opened on another device).
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-md bg-amber-500/20 border border-amber-400/40 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500/30"
+                  className="inline-flex items-center justify-center min-h-[44px] lg:min-h-0 rounded-md bg-amber-500/20 border border-amber-400/40 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500/30 transition-colors"
                 >
                   Batch Re-link Files
                 </button>
@@ -663,9 +682,9 @@ export function EditorPage() {
                 {missingMediaItems.map((item) => (
                   <div
                     key={item.assetId}
-                    className="inline-flex items-center gap-2 rounded-md border border-amber-400/30 bg-black/30 px-2.5 py-1 text-[11px]"
+                    className="inline-flex flex-wrap items-center gap-2 max-w-full rounded-md border border-amber-400/30 bg-black/30 px-2.5 py-1 text-[11px]"
                   >
-                    <span className="font-medium text-amber-100 truncate max-w-[180px]" title={item.name}>
+                    <span className="font-medium text-amber-100 truncate max-w-[160px] sm:max-w-[180px]" title={item.name}>
                       {item.name}
                     </span>
                     {item.sizeBytes !== undefined && item.sizeBytes > 0 && (
@@ -676,7 +695,7 @@ export function EditorPage() {
                     <button
                       type="button"
                       onClick={() => triggerSingleClipRelink(item.assetId)}
-                      className="rounded bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-black hover:bg-amber-400 transition-colors"
+                      className="inline-flex items-center justify-center min-h-[44px] lg:min-h-0 rounded bg-amber-500 px-2.5 lg:px-2 py-1 lg:py-0.5 text-[10px] font-semibold text-black hover:bg-amber-400 transition-colors"
                     >
                       Re-link File
                     </button>
@@ -702,7 +721,7 @@ export function EditorPage() {
                   void handleFilesSelected(e.dataTransfer.files);
                 }
               }}
-              className={`w-full lg:w-48 xl:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800/80 bg-[#0D0D10] flex flex-col max-h-60 lg:max-h-none lg:min-h-0 transition-colors ${
+              className={`w-full lg:w-48 xl:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800/80 bg-[#0D0D10] flex flex-col max-h-52 sm:max-h-60 lg:max-h-none lg:min-h-0 transition-colors ${
                 binDragOver ? "ring-1 ring-inset ring-violet-500 bg-violet-500/5" : ""
               }`}
             >
@@ -717,7 +736,7 @@ export function EditorPage() {
                       const created = addTextOverlay("Title Overlay", playbackClock.getTime());
                       if (created) setSelectedClipId(created.id);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 lg:px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
                     title="Add Text Overlay"
                   >
                     <Type className="h-3 w-3 text-emerald-400" />
@@ -727,9 +746,9 @@ export function EditorPage() {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploadingMedia}
-                    className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] lg:min-h-0 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 lg:px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
                   >
-                    <Upload className="h-3 w-3 text-blue-400" />
+                    <Upload className="h-3 w-3 text-violet-400" />
                     <span>{uploadingMedia ? "..." : "Import"}</span>
                   </button>
                 </div>
@@ -737,14 +756,14 @@ export function EditorPage() {
 
               <div className="p-2.5 border-b border-zinc-800/60">
                 <div className="relative">
-                  <Search className="h-3 w-3 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="h-3 w-3 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={binSearch}
                     onChange={(e) => setBinSearch(e.target.value)}
                     placeholder="Filter bin..."
                     aria-label="Filter project media bin"
-                    className="w-full rounded-md border border-zinc-800 bg-[#09090B] pl-7 pr-2.5 py-1.5 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] pl-7 pr-2.5 py-1.5 text-[11px] text-zinc-100 placeholder:text-zinc-400 focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -756,7 +775,7 @@ export function EditorPage() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="mt-2 text-xs font-medium text-violet-400 hover:text-violet-300"
+                      className="mt-2 inline-flex items-center justify-center min-h-[44px] lg:min-h-0 px-3 text-xs font-medium text-violet-400 hover:text-violet-300"
                     >
                       Select local files
                     </button>
@@ -802,21 +821,21 @@ export function EditorPage() {
                             <Music className="relative z-[1] h-4 w-4 text-blue-400" />
                           </>
                         ) : (
-                          <ImageIcon className="h-4 w-4 text-zinc-500" />
+                          <ImageIcon className="h-4 w-4 text-zinc-400" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-medium text-zinc-100 truncate" title={asset.name}>
                           {asset.name}
                         </p>
-                        <p className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                        <p className="text-[10px] font-mono text-zinc-400 tabular-nums">
                           {formatTimecode(asset.duration)}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleAddAssetToTimeline(asset)}
-                        className="rounded-md bg-zinc-800 p-1.5 text-zinc-300 hover:bg-violet-600 hover:text-white transition-colors shrink-0"
+                        className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 rounded-md bg-zinc-800 p-1.5 text-zinc-300 hover:bg-violet-600 hover:text-white transition-colors shrink-0"
                         title="Append to timeline"
                         aria-label={`Add ${asset.name} to timeline`}
                       >
@@ -829,7 +848,7 @@ export function EditorPage() {
               <div className="px-2.5 xl:px-3 py-2 border-t border-zinc-800/80 bg-[#09090B]/70 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-mono text-zinc-400">
                   <span className="inline-flex items-center gap-1">
-                    <HardDrive className="h-3 w-3 text-blue-400" />
+                    <HardDrive className="h-3 w-3 text-violet-400" />
                     <span>IndexedDB Local</span>
                   </span>
                   {storageEstimate?.supported ? (
@@ -843,7 +862,7 @@ export function EditorPage() {
                     <span>{mediaAssets.length} files</span>
                   )}
                 </div>
-                <p className="text-[10px] leading-snug text-zinc-500">
+                <p className="text-[10px] leading-snug text-zinc-400">
                   Saved on this browser/device only. Clearing browser site data removes local media.
                 </p>
               </div>

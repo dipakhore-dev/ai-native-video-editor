@@ -245,7 +245,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
           aria-selected={tab === "inspector"}
           aria-controls="editor-panel-inspector"
           onClick={() => setTab("inspector")}
-          className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+          className={`min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1 rounded-md py-2 lg:py-1.5 text-xs font-medium transition-colors ${
             tab === "inspector" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
@@ -259,7 +259,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
           aria-selected={tab === "assistant"}
           aria-controls="editor-panel-assistant"
           onClick={() => setTab("assistant")}
-          className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+          className={`min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1 rounded-md py-2 lg:py-1.5 text-xs font-medium transition-colors ${
             tab === "assistant" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
@@ -273,11 +273,11 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
           aria-selected={tab === "subtitles"}
           aria-controls="editor-panel-subtitles"
           onClick={() => setTab("subtitles")}
-          className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+          className={`min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1 rounded-md py-2 lg:py-1.5 text-xs font-medium transition-colors ${
             tab === "subtitles" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
-          <Captions className="h-3.5 w-3.5 text-blue-400" />
+          <Captions className="h-3.5 w-3.5 text-violet-400" />
           <span>Subtitles</span>
           {(project.subtitles?.length ?? 0) > 0 && (
             <span className="ml-0.5 rounded bg-violet-500/20 px-1 text-[10px] font-mono text-violet-300">
@@ -323,7 +323,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                     ? selectedClip.textStyle?.text || selectedClip.name
                     : selectedClip.name}
                 </h3>
-                <p className="mt-0.5 text-[11px] font-mono text-zinc-500 tabular-nums">
+                <p className="mt-0.5 text-[11px] font-mono text-zinc-400 tabular-nums">
                   {selectedClip.kind.toUpperCase()} ·{" "}
                   {selectedClip.kind === "text"
                     ? `${formatTimecode(selectedClip.duration)} overlay`
@@ -347,11 +347,11 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       onChange={(e) =>
                         updateTextStyle(selectedClip.id, { text: e.target.value })
                       }
-                      className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-white focus:border-violet-500 focus:outline-none resize-none"
+                      className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs text-white focus:border-violet-500 resize-none"
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                     <div>
                       <label
                         htmlFor="clip-font-size"
@@ -368,19 +368,25 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         onChange={(e) =>
                           updateTextStyle(selectedClip.id, { fontSize: Number(e.target.value) })
                         }
-                        className="w-full accent-emerald-500"
+                        className="w-full h-8 lg:h-auto accent-emerald-500"
                       />
                     </div>
                     <div>
-                      <span className="block text-[11px] text-zinc-400 mb-1">Text Color</span>
-                      <div className="flex items-center gap-1.5" role="group" aria-label="Overlay text color">
+                      <span id="clip-overlay-color-label" className="block text-[11px] text-zinc-400 mb-1.5">
+                        Text Color
+                      </span>
+                      <div
+                        className="flex flex-wrap items-center gap-2 lg:gap-1.5"
+                        role="group"
+                        aria-labelledby="clip-overlay-color-label"
+                      >
                         {["#FFFFFF", "#F4F4F5", "#A78BFA", "#60A5FA", "#FBBF24"].map((col) => (
                           <button
                             key={col}
                             type="button"
                             onClick={() => updateTextStyle(selectedClip.id, { color: col })}
                             style={{ backgroundColor: col }}
-                            className={`h-5 w-5 rounded border ${
+                            className={`relative h-7 w-7 lg:h-5 lg:w-5 rounded border before:content-[''] before:absolute before:-inset-2 lg:before:inset-0 ${
                               selectedClip.textStyle?.color === col
                                 ? "border-white ring-1 ring-white"
                                 : "border-zinc-700"
@@ -393,7 +399,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                     <div>
                       <label
                         htmlFor="clip-pos-x"
@@ -410,7 +416,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         onChange={(e) =>
                           updateTextStyle(selectedClip.id, { x: Number(e.target.value) })
                         }
-                        className="w-full accent-violet-500"
+                        className="w-full h-8 lg:h-auto accent-violet-500"
                       />
                     </div>
                     <div>
@@ -429,7 +435,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         onChange={(e) =>
                           updateTextStyle(selectedClip.id, { y: Number(e.target.value) })
                         }
-                        className="w-full accent-violet-500"
+                        className="w-full h-8 lg:h-auto accent-violet-500"
                       />
                     </div>
                   </div>
@@ -455,7 +461,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           backgroundOpacity: Number(e.target.value),
                         })
                       }
-                      className="w-full accent-blue-500"
+                      className="w-full h-8 lg:h-auto accent-violet-500"
                     />
                   </div>
                 </div>
@@ -481,7 +487,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         Math.max(0, Number(e.target.value) || 0)
                       )
                     }
-                    className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-2 lg:py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500"
                   />
                 </div>
                 <div>
@@ -513,7 +519,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       );
                       updateClip(selectedClip.id, patch);
                     }}
-                    className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500 focus:outline-none"
+                    className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-2 lg:py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -547,7 +553,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         );
                         updateClip(selectedClip.id, patch);
                       }}
-                      className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500 focus:outline-none"
+                      className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-2 lg:py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500"
                     />
                   </div>
                   <div>
@@ -580,7 +586,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         const patch = trimClipEnd(selectedClip, nextDur, trackClips);
                         updateClip(selectedClip.id, patch);
                       }}
-                      className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500 focus:outline-none"
+                      className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 py-2 lg:py-1.5 text-xs font-mono text-white tabular-nums focus:border-violet-500"
                     />
                   </div>
                 </div>
@@ -589,10 +595,10 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
               {(selectedClip.kind === "video" || selectedClip.kind === "audio") && (
                 <div className="space-y-3.5 pt-2 border-t border-zinc-800/80">
                   <div>
-                    <div className="flex items-center justify-between text-[11px] mb-1.5">
-                      <span className="text-zinc-300 font-medium">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] mb-1.5">
+                      <label htmlFor="clip-volume-slider" className="text-zinc-300 font-medium">
                         {selectedClip.kind === "video" ? "Video Audio Volume" : "Clip Volume"}
-                      </span>
+                      </label>
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-zinc-200 tabular-nums">
                           {selectedClip.muted ? "Muted" : `${Math.round(selectedClip.volume * 100)}%`}
@@ -601,7 +607,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           <button
                             type="button"
                             onClick={() => updateClip(selectedClip.id, { volume: 1 })}
-                            className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 hover:text-white"
+                            className="inline-flex min-h-[44px] lg:min-h-0 items-center rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] font-mono text-zinc-300 hover:text-white"
                             title="Reset volume to 100%"
                             aria-label="Reset clip audio volume to 100%"
                           >
@@ -615,7 +621,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           }
                           aria-pressed={Boolean(selectedClip.muted)}
                           aria-label={selectedClip.muted ? "Unmute clip audio" : "Mute clip audio"}
-                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                          className={`inline-flex min-h-[44px] lg:min-h-0 items-center gap-1 rounded border px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] font-medium transition-colors ${
                             selectedClip.muted
                               ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
                               : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white"
@@ -632,6 +638,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       </div>
                     </div>
                     <input
+                      id="clip-volume-slider"
                       type="range"
                       min={0}
                       max={2}
@@ -643,10 +650,10 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           ...(selectedClip.muted && Number(e.target.value) > 0 ? { muted: false } : {}),
                         })
                       }
-                      className="w-full accent-violet-500"
+                      className="w-full h-8 lg:h-auto accent-violet-500"
                       aria-label="Clip volume"
                     />
-                    <div className="flex justify-between text-[10px] font-mono text-zinc-500 mt-0.5">
+                    <div className="flex justify-between text-[10px] font-mono text-zinc-400 mt-0.5">
                       <span>0%</span>
                       <span>100%</span>
                       <span>200%</span>
@@ -654,15 +661,18 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   </div>
 
                   {/* Fade In / Fade Out */}
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-zinc-400">Fade In (s)</span>
+                        <label htmlFor="clip-fade-in" className="text-zinc-400">
+                          Fade In (s)
+                        </label>
                         <span className="font-mono text-zinc-300 tabular-nums">
                           {(selectedClip.fadeInSec ?? 0).toFixed(1)}s
                         </span>
                       </div>
                       <input
+                        id="clip-fade-in"
                         type="range"
                         min={0}
                         max={Math.min(10, Number(selectedClip.duration.toFixed(1)))}
@@ -676,18 +686,21 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                             ),
                           })
                         }
-                        className="w-full accent-sky-400"
+                        className="w-full h-8 lg:h-auto accent-violet-500"
                         aria-label="Fade in duration"
                       />
                     </div>
                     <div>
                       <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-zinc-400">Fade Out (s)</span>
+                        <label htmlFor="clip-fade-out" className="text-zinc-400">
+                          Fade Out (s)
+                        </label>
                         <span className="font-mono text-zinc-300 tabular-nums">
                           {(selectedClip.fadeOutSec ?? 0).toFixed(1)}s
                         </span>
                       </div>
                       <input
+                        id="clip-fade-out"
                         type="range"
                         min={0}
                         max={Math.min(10, Number(selectedClip.duration.toFixed(1)))}
@@ -701,7 +714,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                             ),
                           })
                         }
-                        className="w-full accent-sky-400"
+                        className="w-full h-8 lg:h-auto accent-violet-500"
                         aria-label="Fade out duration"
                       />
                     </div>
@@ -710,12 +723,12 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   {/* Optional Speech-Aware Audio Ducking (A1 Audio Clips) */}
                   {selectedClip.kind === "audio" && (
                     <div className="rounded-lg border border-zinc-800/80 bg-[#09090B] p-2.5 space-y-2.5">
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                      <label className="flex min-h-[44px] lg:min-h-0 items-center justify-between gap-2 cursor-pointer">
                         <div>
                           <p className="text-xs font-medium text-zinc-200">
                             Speech-Aware Ducking
                           </p>
-                          <p className="text-[10px] text-zinc-500">
+                          <p className="text-[10px] text-zinc-400">
                             Automatically lower music when dialogue plays
                           </p>
                         </div>
@@ -730,7 +743,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 : {}),
                             })
                           }
-                          className="accent-amber-400 h-4 w-4 rounded"
+                          className="accent-amber-400 h-4 w-4 rounded shrink-0"
                         />
                       </label>
 
@@ -738,12 +751,15 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         <>
                           <div>
                             <div className="flex items-center justify-between text-[11px] mb-1">
-                              <span className="text-zinc-400">Ducking Reduction</span>
+                              <label htmlFor="clip-ducking-amount" className="text-zinc-400">
+                                Ducking Reduction
+                              </label>
                               <span className="font-mono text-amber-300 tabular-nums">
                                 -{Math.round(clampDuckingAmount(selectedClip.duckingAmount) * 100)}%
                               </span>
                             </div>
                             <input
+                              id="clip-ducking-amount"
                               type="range"
                               min={0.1}
                               max={0.9}
@@ -754,7 +770,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                   duckingAmount: clampDuckingAmount(Number(e.target.value)),
                                 })
                               }
-                              className="w-full accent-amber-400"
+                              className="w-full h-8 lg:h-auto accent-amber-400"
                               aria-label="Ducking reduction amount"
                             />
                           </div>
@@ -778,12 +794,15 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span className="text-zinc-400">Opacity</span>
+                      <label htmlFor="clip-opacity" className="text-zinc-400">
+                        Opacity
+                      </label>
                       <span className="font-mono text-zinc-200 tabular-nums">
                         {Math.round(selectedClip.opacity * 100)}%
                       </span>
                     </div>
                     <input
+                      id="clip-opacity"
                       type="range"
                       min={0}
                       max={1}
@@ -792,18 +811,21 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       onChange={(e) =>
                         updateClip(selectedClip.id, { opacity: Number(e.target.value) })
                       }
-                      className="w-full accent-blue-500"
+                      className="w-full h-8 lg:h-auto accent-violet-500"
                       aria-label="Clip opacity"
                     />
                   </div>
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span className="text-zinc-400">Rotation</span>
+                      <label htmlFor="clip-rotation" className="text-zinc-400">
+                        Rotation
+                      </label>
                       <span className="font-mono text-zinc-200 tabular-nums">
                         {Math.round(selectedClip.rotation ?? 0)}°
                       </span>
                     </div>
                     <input
+                      id="clip-rotation"
                       type="range"
                       min={-180}
                       max={180}
@@ -814,7 +836,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           rotation: clampClipRotation(Number(e.target.value)),
                         })
                       }
-                      className="w-full accent-amber-400"
+                      className="w-full h-8 lg:h-auto accent-amber-400"
                       aria-label="Clip rotation"
                     />
                   </div>
@@ -861,7 +883,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
 
                   return (
                     <div className="space-y-3 pt-2 border-t border-zinc-800/80">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[11px] font-medium text-zinc-300">
                           Overlay Transform &amp; PiP
                         </span>
@@ -873,7 +895,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 overlayTransform: { ...DEFAULT_OVERLAY_TRANSFORM },
                               })
                             }
-                            className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:text-white"
+                            className="inline-flex min-h-[44px] lg:min-h-0 items-center rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] text-zinc-300 hover:text-white"
                           >
                             Reset
                           </button>
@@ -881,33 +903,54 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       </div>
 
                       {/* Mode Presets: PiP / Watermark / Full Frame */}
-                      <div className="grid grid-cols-3 gap-1">
-                        {OVERLAY_MODE_PRESETS.map((mode) => (
-                          <button
-                            key={mode.id}
-                            type="button"
-                            onClick={() => {
-                              const applied = applyOverlayPreset(ov, mode.id);
-                              updateClip(selectedClip.id, {
-                                overlayTransform: applied.overlayTransform,
-                                ...(applied.suggestedOpacity !== undefined
-                                  ? { opacity: applied.suggestedOpacity }
-                                  : {}),
-                              });
-                            }}
-                            className="rounded-md border border-zinc-800 bg-[#09090B] py-1 px-1.5 text-[10px] font-medium text-zinc-300 hover:border-blue-500/60 hover:text-white transition-colors"
-                          >
-                            {mode.label}
-                          </button>
-                        ))}
+                      <div className="grid grid-cols-3 gap-1.5 lg:gap-1" role="group" aria-label="Overlay mode presets">
+                        {OVERLAY_MODE_PRESETS.map((mode) => {
+                          const isModeActive =
+                            mode.id === "fullscreen"
+                              ? ov.widthPct >= 95 && ov.heightPct >= 95 && ov.scale >= 0.95
+                              : mode.id === "pip"
+                                ? Math.abs(ov.x - 82) < 2 &&
+                                  Math.abs(ov.y - 80) < 2 &&
+                                  Math.abs(ov.widthPct - 28) < 2
+                                : Math.abs(ov.x - 86) < 2 &&
+                                  Math.abs(ov.y - 14) < 2 &&
+                                  Math.abs(ov.widthPct - 18) < 2;
+                          return (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              aria-pressed={isModeActive}
+                              onClick={() => {
+                                const applied = applyOverlayPreset(ov, mode.id);
+                                updateClip(selectedClip.id, {
+                                  overlayTransform: applied.overlayTransform,
+                                  ...(applied.suggestedOpacity !== undefined
+                                    ? { opacity: applied.suggestedOpacity }
+                                    : {}),
+                                });
+                              }}
+                              className={`min-h-[44px] lg:min-h-0 rounded-md border py-2 lg:py-1 px-1.5 text-[10px] font-medium transition-colors ${
+                                isModeActive
+                                  ? "border-violet-500 bg-violet-500/15 text-white"
+                                  : "border-zinc-800 bg-[#09090B] text-zinc-300 hover:border-violet-500/60 hover:text-white"
+                              }`}
+                            >
+                              {mode.label}
+                            </button>
+                          );
+                        })}
                       </div>
 
                       {/* Corner & Center Position Presets */}
                       <div>
-                        <p className="text-[10px] text-zinc-500 mb-1">
+                        <p id="overlay-pos-presets-label" className="text-[10px] text-zinc-400 mb-1">
                           Corner &amp; Center Presets
                         </p>
-                        <div className="grid grid-cols-3 gap-1">
+                        <div
+                          role="group"
+                          aria-labelledby="overlay-pos-presets-label"
+                          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-1.5 lg:gap-1"
+                        >
                           {OVERLAY_POSITION_PRESETS.map((pos) => {
                             const isAtPos =
                               Math.abs(ov.x - pos.x) < 1.5 && Math.abs(ov.y - pos.y) < 1.5;
@@ -915,15 +958,16 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               <button
                                 key={pos.id}
                                 type="button"
+                                aria-pressed={isAtPos}
                                 onClick={() => {
                                   const applied = applyOverlayPreset(ov, pos.id);
                                   updateClip(selectedClip.id, {
                                     overlayTransform: applied.overlayTransform,
                                   });
                                 }}
-                                className={`rounded-md py-1 px-1 text-[10px] font-medium border truncate transition-colors ${
+                                className={`min-h-[44px] lg:min-h-0 rounded-md py-2 lg:py-1 px-1.5 text-[10px] font-medium border transition-colors ${
                                   isAtPos
-                                    ? "border-blue-500 bg-blue-500/15 text-white"
+                                    ? "border-violet-500 bg-violet-500/15 text-white"
                                     : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-zinc-200"
                                 }`}
                               >
@@ -935,15 +979,18 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       </div>
 
                       {/* X / Y Position Sliders */}
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                         <div>
                           <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="text-zinc-400">X (%)</span>
+                            <label htmlFor="overlay-pos-x" className="text-zinc-400">
+                              X (%)
+                            </label>
                             <span className="font-mono text-zinc-300 tabular-nums">
                               {ov.x.toFixed(0)}%
                             </span>
                           </div>
                           <input
+                            id="overlay-pos-x"
                             type="range"
                             min={0}
                             max={100}
@@ -957,18 +1004,21 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 }),
                               })
                             }
-                            className="w-full accent-blue-500"
+                            className="w-full h-8 lg:h-auto accent-violet-500"
                             aria-label="Overlay X position"
                           />
                         </div>
                         <div>
                           <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="text-zinc-400">Y (%)</span>
+                            <label htmlFor="overlay-pos-y" className="text-zinc-400">
+                              Y (%)
+                            </label>
                             <span className="font-mono text-zinc-300 tabular-nums">
                               {ov.y.toFixed(0)}%
                             </span>
                           </div>
                           <input
+                            id="overlay-pos-y"
                             type="range"
                             min={0}
                             max={100}
@@ -982,7 +1032,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 }),
                               })
                             }
-                            className="w-full accent-blue-500"
+                            className="w-full h-8 lg:h-auto accent-violet-500"
                             aria-label="Overlay Y position"
                           />
                         </div>
@@ -991,13 +1041,16 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       {/* Uniform Scale */}
                       <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-zinc-400">Scale</span>
+                          <label htmlFor="overlay-scale" className="text-zinc-400">
+                            Scale
+                          </label>
                           <span className="font-mono text-zinc-300 tabular-nums">
                             {Math.round(ov.scale * 100)}% ({effBox.widthPct.toFixed(0)}% ×{" "}
                             {effBox.heightPct.toFixed(0)}%)
                           </span>
                         </div>
                         <input
+                          id="overlay-scale"
                           type="range"
                           min={0.1}
                           max={1.5}
@@ -1011,21 +1064,24 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               }),
                             })
                           }
-                          className="w-full accent-violet-500"
+                          className="w-full h-8 lg:h-auto accent-violet-500"
                           aria-label="Overlay scale"
                         />
                       </div>
 
                       {/* Width / Height with Aspect Ratio Lock */}
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                         <div>
                           <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="text-zinc-400">Width (%)</span>
+                            <label htmlFor="overlay-width-pct" className="text-zinc-400">
+                              Width (%)
+                            </label>
                             <span className="font-mono text-zinc-300 tabular-nums">
                               {ov.widthPct.toFixed(0)}%
                             </span>
                           </div>
                           <input
+                            id="overlay-width-pct"
                             type="range"
                             min={5}
                             max={100}
@@ -1048,18 +1104,21 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 }),
                               });
                             }}
-                            className="w-full accent-blue-500"
+                            className="w-full h-8 lg:h-auto accent-violet-500"
                             aria-label="Overlay width percentage"
                           />
                         </div>
                         <div>
                           <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="text-zinc-400">Height (%)</span>
+                            <label htmlFor="overlay-height-pct" className="text-zinc-400">
+                              Height (%)
+                            </label>
                             <span className="font-mono text-zinc-300 tabular-nums">
                               {ov.heightPct.toFixed(0)}%
                             </span>
                           </div>
                           <input
+                            id="overlay-height-pct"
                             type="range"
                             min={5}
                             max={100}
@@ -1082,13 +1141,13 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 }),
                               });
                             }}
-                            className="w-full accent-blue-500"
+                            className="w-full h-8 lg:h-auto accent-violet-500"
                             aria-label="Overlay height percentage"
                           />
                         </div>
                       </div>
 
-                      <label className="flex items-center justify-between text-[11px] text-zinc-300 cursor-pointer pt-0.5">
+                      <label className="flex min-h-[44px] lg:min-h-0 items-center justify-between text-[11px] text-zinc-300 cursor-pointer pt-0.5">
                         <span>Lock Aspect Ratio</span>
                         <input
                           type="checkbox"
@@ -1101,7 +1160,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               }),
                             })
                           }
-                          className="accent-blue-500 h-3.5 w-3.5 rounded"
+                          className="accent-violet-500 h-4 w-4 lg:h-3.5 lg:w-3.5 rounded"
                         />
                       </label>
                     </div>
@@ -1155,7 +1214,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                 effectOrigin: "ai_storyboard",
                               })
                             }
-                            className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
+                            className="inline-flex min-h-[44px] lg:min-h-0 items-center rounded border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
                           >
                             Restore AI
                           </button>
@@ -1166,7 +1225,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                             onClick={() =>
                               updateClip(selectedClip.id, { effects: { ...DEFAULT_CLIP_EFFECTS } })
                             }
-                            className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:text-white"
+                            className="inline-flex min-h-[44px] lg:min-h-0 items-center rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] text-zinc-300 hover:text-white"
                           >
                             Reset
                           </button>
@@ -1174,19 +1233,24 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-1">
+                    <div
+                      role="group"
+                      aria-label="Color and effect presets"
+                      className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3 gap-1.5 lg:gap-1"
+                    >
                       {EFFECT_PRESETS.map((preset) => {
                         const isActive = eff.preset === preset.value;
                         return (
                           <button
                             key={preset.value}
                             type="button"
+                            aria-pressed={isActive}
                             onClick={() =>
                               updateClip(selectedClip.id, {
                                 effects: { ...eff, preset: preset.value },
                               })
                             }
-                            className={`rounded-md py-1 px-1 text-[10px] font-medium border truncate transition-colors ${
+                            className={`min-h-[44px] lg:min-h-0 rounded-md py-2 lg:py-1 px-1.5 text-[10px] font-medium border leading-tight transition-colors ${
                               isActive
                                 ? "border-violet-500 bg-violet-500/15 text-white"
                                 : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-zinc-200"
@@ -1198,15 +1262,18 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       })}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                       <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-zinc-400">Brightness</span>
+                          <label htmlFor="clip-brightness" className="text-zinc-400">
+                            Brightness
+                          </label>
                           <span className="font-mono text-zinc-300 tabular-nums">
                             {eff.brightness > 0 ? `+${eff.brightness.toFixed(2)}` : eff.brightness.toFixed(2)}
                           </span>
                         </div>
                         <input
+                          id="clip-brightness"
                           type="range"
                           min={-0.5}
                           max={0.5}
@@ -1220,18 +1287,21 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               }),
                             })
                           }
-                          className="w-full accent-violet-500"
+                          className="w-full h-8 lg:h-auto accent-violet-500"
                           aria-label="Clip brightness"
                         />
                       </div>
                       <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-zinc-400">Contrast</span>
+                          <label htmlFor="clip-contrast" className="text-zinc-400">
+                            Contrast
+                          </label>
                           <span className="font-mono text-zinc-300 tabular-nums">
                             {Math.round(eff.contrast * 100)}%
                           </span>
                         </div>
                         <input
+                          id="clip-contrast"
                           type="range"
                           min={0.5}
                           max={1.8}
@@ -1245,21 +1315,24 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               }),
                             })
                           }
-                          className="w-full accent-violet-500"
+                          className="w-full h-8 lg:h-auto accent-violet-500"
                           aria-label="Clip contrast"
                         />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                       <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-zinc-400">Saturation</span>
+                          <label htmlFor="clip-saturation" className="text-zinc-400">
+                            Saturation
+                          </label>
                           <span className="font-mono text-zinc-300 tabular-nums">
                             {Math.round(eff.saturation * 100)}%
                           </span>
                         </div>
                         <input
+                          id="clip-saturation"
                           type="range"
                           min={0}
                           max={2}
@@ -1273,18 +1346,21 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               }),
                             })
                           }
-                          className="w-full accent-blue-500"
+                          className="w-full h-8 lg:h-auto accent-violet-500"
                           aria-label="Clip saturation"
                         />
                       </div>
                       <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-zinc-400">Blur</span>
+                          <label htmlFor="clip-blur" className="text-zinc-400">
+                            Blur
+                          </label>
                           <span className="font-mono text-zinc-300 tabular-nums">
                             {eff.blur.toFixed(1)}px
                           </span>
                         </div>
                         <input
+                          id="clip-blur"
                           type="range"
                           min={0}
                           max={10}
@@ -1298,7 +1374,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               }),
                             })
                           }
-                          className="w-full accent-blue-500"
+                          className="w-full h-8 lg:h-auto accent-violet-500"
                           aria-label="Clip blur"
                         />
                       </div>
@@ -1412,18 +1488,19 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         <button
                           type="button"
                           onClick={handleRestoreAiTransitions}
-                          className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
+                          className="inline-flex min-h-[44px] lg:min-h-0 items-center rounded border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
                         >
                           Restore AI
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <label className="block text-[11px] text-zinc-400">
+                        <label htmlFor="clip-transition-in" className="block text-[11px] text-zinc-400">
                           Transition In
                         </label>
                         <select
+                          id="clip-transition-in"
                           value={trIn.type}
                           onChange={(e) =>
                             updateClip(selectedClip.id, {
@@ -1436,7 +1513,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               ),
                             })
                           }
-                          className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+                          className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-2 lg:py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
                           aria-label="Transition in type"
                         >
                           {availableOptions.map((opt) => (
@@ -1448,10 +1525,11 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         {trIn.type !== "none" && (
                           <div>
                             <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400 tabular-nums">
-                              <span>Duration</span>
+                              <label htmlFor="clip-transition-in-duration">Duration</label>
                               <span>{trIn.durationSec.toFixed(1)}s</span>
                             </div>
                             <input
+                              id="clip-transition-in-duration"
                               type="range"
                               min={0.2}
                               max={maxDur}
@@ -1468,7 +1546,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                   ),
                                 })
                               }
-                              className="w-full accent-amber-400"
+                              className="w-full h-8 lg:h-auto accent-amber-400"
                               aria-label="Transition in duration"
                             />
                           </div>
@@ -1476,10 +1554,11 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="block text-[11px] text-zinc-400">
+                        <label htmlFor="clip-transition-out" className="block text-[11px] text-zinc-400">
                           Transition Out
                         </label>
                         <select
+                          id="clip-transition-out"
                           value={trOut.type}
                           onChange={(e) =>
                             updateClip(selectedClip.id, {
@@ -1492,7 +1571,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                               ),
                             })
                           }
-                          className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+                          className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-2 lg:py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
                           aria-label="Transition out type"
                         >
                           {availableOptions.map((opt) => (
@@ -1504,10 +1583,11 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                         {trOut.type !== "none" && (
                           <div>
                             <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400 tabular-nums">
-                              <span>Duration</span>
+                              <label htmlFor="clip-transition-out-duration">Duration</label>
                               <span>{trOut.durationSec.toFixed(1)}s</span>
                             </div>
                             <input
+                              id="clip-transition-out-duration"
                               type="range"
                               min={0.2}
                               max={maxDur}
@@ -1524,7 +1604,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                   ),
                                 })
                               }
-                              className="w-full accent-amber-400"
+                              className="w-full h-8 lg:h-auto accent-amber-400"
                               aria-label="Transition out duration"
                             />
                           </div>
@@ -1537,37 +1617,47 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
 
               {(selectedClip.kind === "video" || selectedClip.kind === "audio") && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-zinc-400">Playback Speed</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span id="clip-playback-speed-label" className="text-zinc-400">
+                      Playback Speed
+                    </span>
                     <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
                       {formatTimecode(selectedClip.duration)} · Pitch preserved
                     </span>
                   </div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {[0.5, 1, 1.5, 2].map((spd) => (
-                      <button
-                        key={spd}
-                        type="button"
-                        onClick={() => setClipSpeed(selectedClip.id, spd)}
-                        className={`rounded-md py-1 text-[11px] font-mono tabular-nums border transition-colors ${
-                          Math.abs(selectedClip.speed - spd) < 0.01
-                            ? "border-violet-500 bg-violet-500/15 text-white"
-                            : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-white"
-                        }`}
-                      >
-                        {spd}x
-                      </button>
-                    ))}
+                  <div
+                    role="group"
+                    aria-labelledby="clip-playback-speed-label"
+                    className="grid grid-cols-4 gap-1.5 lg:gap-1"
+                  >
+                    {[0.5, 1, 1.5, 2].map((spd) => {
+                      const isSpeedActive = Math.abs(selectedClip.speed - spd) < 0.01;
+                      return (
+                        <button
+                          key={spd}
+                          type="button"
+                          aria-pressed={isSpeedActive}
+                          onClick={() => setClipSpeed(selectedClip.id, spd)}
+                          className={`min-h-[44px] lg:min-h-0 rounded-md py-2 lg:py-1 text-[11px] font-mono tabular-nums border transition-colors ${
+                            isSpeedActive
+                              ? "border-violet-500 bg-violet-500/15 text-white"
+                              : "border-zinc-800 bg-[#09090B] text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {spd}x
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
               <div className="pt-3 border-t border-zinc-800/80 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => reorderClip(selectedClip.id, "earlier")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 py-2 lg:py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Move Earlier</span>
@@ -1575,7 +1665,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   <button
                     type="button"
                     onClick={() => reorderClip(selectedClip.id, "later")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 py-2 lg:py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
                   >
                     <span>Move Later</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -1586,7 +1676,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   <button
                     type="button"
                     onClick={() => duplicateClip(selectedClip.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                    className="flex-1 min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 py-2.5 lg:py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
                   >
                     <Copy className="h-3.5 w-3.5" />
                     <span>Duplicate</span>
@@ -1594,7 +1684,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   <button
                     type="button"
                     onClick={() => deleteClip(selectedClip.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                    className="flex-1 min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 py-2.5 lg:py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Delete</span>
@@ -1626,7 +1716,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                   <dd className="font-mono text-zinc-200 tabular-nums">{project.clips.length}</dd>
                 </div>
               </dl>
-              <p className="text-xs text-zinc-500 leading-relaxed pt-2 border-t border-zinc-800/80">
+              <p className="text-xs text-zinc-400 leading-relaxed pt-2 border-t border-zinc-800/80">
                 Select any video, audio, image, or text clip on the timeline to trim start/end points, reorder sequence placement, or customize overlay text.
               </p>
             </div>
@@ -1657,7 +1747,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       type="button"
                       disabled={loading}
                       onClick={() => void submitInstruction(example)}
-                      className="w-full text-left rounded-lg border border-zinc-800/80 bg-[#09090B] px-3 py-2 text-xs text-zinc-300 hover:border-violet-500/50 hover:text-white transition-colors"
+                      className="w-full min-h-[44px] lg:min-h-0 text-left rounded-lg border border-zinc-800/80 bg-[#09090B] px-3 py-2.5 lg:py-2 text-xs text-zinc-300 hover:border-violet-500/50 hover:text-white transition-colors"
                     >
                       {example}
                     </button>
@@ -1709,7 +1799,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           onClick={() => setExpandedJsonId(isJsonOpen ? null : m.id)}
                           aria-expanded={isJsonOpen}
                           aria-label="Inspect AI edit plan JSON"
-                          className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 shrink-0"
+                          className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center p-2 lg:p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 shrink-0"
                           title="Inspect Zod-validated JSON operations"
                         >
                           <Code2 className="h-3.5 w-3.5" />
@@ -1734,7 +1824,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                                       : "border-zinc-800/80 bg-[#09090B]"
                                   }`}
                                 >
-                                  <div className="flex items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="text-zinc-100 font-medium">
                                       {describeAiOperation(op, project)}
                                     </p>
@@ -1779,7 +1869,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           <button
                             type="button"
                             onClick={() => handleConfirmPlan(m.id, m.plan!)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 py-2 px-3 text-xs font-medium text-white hover:from-violet-500 hover:to-blue-500 transition-colors"
+                            className="flex-1 min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 py-2.5 lg:py-2 px-3 text-xs font-medium text-white hover:bg-violet-500 transition-colors"
                           >
                             <Check className="h-3.5 w-3.5" />
                             <span>Apply Changes</span>
@@ -1787,7 +1877,7 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                           <button
                             type="button"
                             onClick={() => handleDiscardPlan(m.id)}
-                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 py-2 px-3 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                            className="min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 py-2.5 lg:py-2 px-3 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
                           >
                             <X className="h-3.5 w-3.5" />
                             <span>Discard</span>
@@ -1796,14 +1886,22 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
                       )}
 
                       {m.planStatus === "applied" && (
-                        <div className="flex items-start gap-1.5 text-[11px] text-emerald-400 pt-1">
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="flex items-start gap-1.5 text-[11px] text-emerald-400 pt-1"
+                        >
                           <Check className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                           <span>{m.applyFeedback || "Changes applied to timeline."}</span>
                         </div>
                       )}
 
                       {m.planStatus === "discarded" && (
-                        <p className="text-[11px] text-zinc-500 pt-1">
+                        <p
+                          role="status"
+                          aria-live="polite"
+                          className="text-[11px] text-zinc-400 pt-1"
+                        >
                           Proposal discarded. Timeline was not modified.
                         </p>
                       )}
@@ -1816,7 +1914,11 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
             )}
 
             {loading && (
-              <div className="rounded-xl border border-zinc-800 bg-[#111114] p-3 text-xs text-zinc-400 flex items-center gap-2">
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-zinc-800 bg-[#111114] p-3 text-xs text-zinc-300 flex items-center gap-2"
+              >
                 <div className="h-3.5 w-3.5 rounded-full border-2 border-violet-500 border-t-transparent animate-spin shrink-0" />
                 <span>Translating instruction with Gemini...</span>
               </div>
@@ -1830,12 +1932,12 @@ export const AiAssistantPanel = React.memo(function AiAssistantPanel({
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="e.g. Remove the first 5 seconds..."
               aria-label="Describe a video editing instruction"
-              className="flex-1 min-w-0 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+              className="flex-1 min-w-0 min-h-[44px] lg:min-h-0 rounded-lg border border-zinc-800 bg-[#09090B] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-400 focus:border-violet-500"
             />
             <button
               type="submit"
               disabled={loading || !prompt.trim()}
-              className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 p-2 text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-50 shrink-0"
+              className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded-lg bg-violet-600 p-2.5 lg:p-2 text-white hover:bg-violet-500 disabled:opacity-50 shrink-0 transition-colors"
               aria-label="Send editing instruction"
             >
               <Send className="h-3.5 w-3.5" />

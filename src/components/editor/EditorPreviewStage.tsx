@@ -77,7 +77,7 @@ const TransportScrubber = React.memo(function TransportScrubber({
       step={0.02}
       value={Math.min(playheadTime, maxDur)}
       onChange={(e) => onSeek(Number(e.target.value))}
-      className="w-full accent-violet-500 h-1.5 cursor-pointer"
+      className="w-full accent-violet-500 h-7 lg:h-1.5 cursor-pointer"
       aria-label="Sequence scrubber"
     />
   );
@@ -97,7 +97,7 @@ const TransportTimecode = React.memo(function TransportTimecode({
   return (
     <div className="font-mono text-xs text-zinc-200 tabular-nums shrink-0 whitespace-nowrap">
       <span>{formatTimecode(playheadTime, true, fps)}</span>
-      <span className="text-zinc-500"> / {formatTimecode(totalDuration, true, fps)}</span>
+      <span className="text-zinc-400"> / {formatTimecode(totalDuration, true, fps)}</span>
     </div>
   );
 });
@@ -1545,7 +1545,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 <button
                   type="button"
                   onClick={() => onTriggerRelink(primaryVisualClip.assetId)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-black hover:bg-amber-400"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] lg:min-h-0 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-black hover:bg-amber-400 transition-colors"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>Re-link File</span>
@@ -1617,8 +1617,8 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                     height: `${ovBox.heightPct}%`,
                     transform: `translate(-50%, -50%)${v2Rotate}`,
                   }}
-                  className={`touch-none absolute z-[5] cursor-move select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
-                    isV2Selected ? "ring-1 ring-blue-400/90" : "hover:ring-1 hover:ring-blue-400/40"
+                  className={`touch-none absolute z-[5] cursor-move select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                    isV2Selected ? "ring-1 ring-violet-400/90" : "hover:ring-1 hover:ring-violet-400/40"
                   }`}
                   title="Drag or use arrow keys (Shift=5%) to reposition V2 overlay"
                 >
@@ -1811,7 +1811,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 onSetIsPlaying(false);
                 onSeek(0);
               }}
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               title="Jump to start"
               aria-label="Jump to start"
             >
@@ -1823,7 +1823,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 resumeAudioContext(false);
                 onStepFrame(-1);
               }}
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               title="Step back 1 frame"
               aria-label="Step back 1 frame"
             >
@@ -1836,7 +1836,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 onTogglePlay();
               }}
               disabled={totalDuration <= 0}
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 text-white hover:from-violet-500 hover:to-blue-500 disabled:opacity-40 transition-colors"
+              className="flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-lg bg-violet-600 text-white hover:bg-violet-500 disabled:opacity-40 transition-colors"
               title="Play / Pause (Space)"
               aria-label={isPlaying ? "Pause" : "Play"}
             >
@@ -1848,7 +1848,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 resumeAudioContext(false);
                 onStepFrame(1);
               }}
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               title="Step forward 1 frame"
               aria-label="Step forward 1 frame"
             >
@@ -1861,7 +1861,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 onSetIsPlaying(false);
                 onSeek(totalDuration);
               }}
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               title="Jump to end"
               aria-label="Jump to end"
             >
@@ -1870,7 +1870,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
           </div>
 
           {/* Audio & Speed Controls */}
-          <div className="flex items-center gap-2 xl:gap-3">
+          <div className="flex flex-wrap items-center gap-2 xl:gap-3">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1878,7 +1878,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                   resumeAudioContext(false);
                   onToggleMasterMuted();
                 }}
-                className="p-1 text-zinc-400 hover:text-white"
+                className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
                 aria-label={masterMuted ? "Unmute" : "Mute"}
               >
                 {masterMuted || masterVolume === 0 ? (
@@ -1894,7 +1894,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
                 step={0.05}
                 value={masterMuted ? 0 : masterVolume}
                 onChange={(e) => onMasterVolumeChange(Number(e.target.value))}
-                className="w-14 xl:w-16 accent-blue-500"
+                className="w-20 lg:w-14 xl:w-16 h-8 lg:h-auto accent-violet-500 cursor-pointer"
                 aria-label="Master volume"
               />
             </div>
@@ -1902,7 +1902,7 @@ export const EditorPreviewStage = React.memo(function EditorPreviewStage({
             <select
               value={playbackRate}
               onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
-              className="rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1 text-[11px] font-mono text-zinc-200 focus:border-violet-500 focus:outline-none"
+              className="min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2.5 lg:px-2 py-1 text-[11px] font-mono text-zinc-200 focus:border-violet-500"
               aria-label="Playback speed"
             >
               <option value={0.5}>0.5x</option>

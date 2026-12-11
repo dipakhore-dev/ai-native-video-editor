@@ -156,10 +156,10 @@ const SplitPlayheadButton = React.memo(function SplitPlayheadButton({
         const exactTime = playbackClock ? playbackClock.getTime() : currentTime;
         onSplit(splittableClip.id, exactTime);
       }}
-      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+      className="inline-flex items-center justify-center gap-1.5 rounded-md min-h-[44px] lg:min-h-0 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
       title="Split clip at playhead (S)"
     >
-      <Scissors className="h-3.5 w-3.5 text-blue-400" />
+      <Scissors className="h-3.5 w-3.5 text-violet-400" />
       <span>Split</span>
     </button>
   );
@@ -374,7 +374,7 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
           onPointerDown={(e) => onTrimLeftPointerDown(e, clip, trackLocked)}
           onKeyDown={(e) => onTrimLeftKeyDown(e, clip, trackLocked, trackName)}
           onClick={(e) => e.stopPropagation()}
-          className="touch-none absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 focus-visible:bg-white/60 focus-visible:outline-none z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-1.5 before:-right-1.5"
+          className="touch-none absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 focus-visible:bg-violet-400/80 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-3 before:-right-3 lg:before:-left-1.5 lg:before:-right-1.5"
           title="Drag or use Left/Right arrow keys to trim clip start"
         />
       )}
@@ -460,7 +460,7 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
                   }
                 }}
                 style={{ left: `${pct}%` }}
-                className="pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2 w-2 rotate-45 bg-amber-400 border border-zinc-950 hover:scale-125 transition-transform"
+                className="pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 lg:h-2 lg:w-2 rotate-45 bg-amber-400 border border-zinc-950 hover:scale-125 transition-transform before:content-[''] before:absolute before:-inset-4 lg:before:-inset-1 focus-visible:ring-2 focus-visible:ring-violet-400"
                 title={`${KEYFRAME_PROPERTY_SPECS[kf.property].shortLabel} @ ${kf.timeSec.toFixed(2)}s = ${formatKeyframeValueDisplay(kf.property, kf.value)} (${kf.easing})`}
                 aria-label={`Jump to ${kf.property} keyframe at ${kf.timeSec.toFixed(2)}s`}
               />
@@ -481,7 +481,7 @@ const TimelineClipItem = React.memo(function TimelineClipItem({
           onPointerDown={(e) => onTrimRightPointerDown(e, clip, trackLocked)}
           onKeyDown={(e) => onTrimRightKeyDown(e, clip, trackLocked, trackName)}
           onClick={(e) => e.stopPropagation()}
-          className="touch-none absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 focus-visible:bg-white/60 focus-visible:outline-none z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-1.5 before:-right-1.5"
+          className="touch-none absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 focus-visible:bg-violet-400/80 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-3 before:-right-3 lg:before:-left-1.5 lg:before:-right-1.5"
           title="Drag or use Left/Right arrow keys to trim clip end"
         />
       )}
@@ -1089,14 +1089,14 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
   return (
     <div className="shrink-0 border-t border-zinc-800/80 bg-[#0D0D10] flex flex-col select-none">
       {/* Editing Toolbar */}
-      <div className="h-11 px-4 border-b border-zinc-800/80 flex items-center justify-between gap-4 overflow-x-auto">
-        <div className="flex items-center gap-1.5 shrink-0">
+      <div className="min-h-11 lg:h-11 px-3 sm:px-4 py-1.5 lg:py-0 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
           {/* Undo / Redo */}
           <button
             type="button"
             disabled={!canUndo}
             onClick={undo}
-            className="rounded-md p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
             title="Undo (Ctrl+Z)"
             aria-label="Undo"
           >
@@ -1106,20 +1106,20 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             type="button"
             disabled={!canRedo}
             onClick={redo}
-            className="rounded-md p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
             title="Redo (Ctrl+Shift+Z)"
             aria-label="Redo"
           >
             <Redo2 className="h-3.5 w-3.5" />
           </button>
 
-          <span className="h-4 w-px bg-zinc-800 mx-1" aria-hidden="true" />
+          <span className="hidden sm:inline-block h-4 w-px bg-zinc-800 mx-1" aria-hidden="true" />
 
           <button
             type="button"
             onClick={() => onToolChange("select")}
             aria-pressed={activeTool === "select"}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md min-h-[44px] lg:min-h-0 px-2.5 py-1.5 text-xs font-medium transition-colors ${
               activeTool === "select"
                 ? "bg-violet-600/20 text-violet-300 border border-violet-500/40"
                 : "text-zinc-400 hover:bg-zinc-800 hover:text-white border border-transparent"
@@ -1133,7 +1133,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             type="button"
             onClick={() => onToolChange("razor")}
             aria-pressed={activeTool === "razor"}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md min-h-[44px] lg:min-h-0 px-2.5 py-1.5 text-xs font-medium transition-colors ${
               activeTool === "razor"
                 ? "bg-violet-600/20 text-violet-300 border border-violet-500/40"
                 : "text-zinc-400 hover:bg-zinc-800 hover:text-white border border-transparent"
@@ -1144,12 +1144,12 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             <span>Razor</span>
           </button>
 
-          <span className="h-4 w-px bg-zinc-800 mx-1" aria-hidden="true" />
+          <span className="hidden sm:inline-block h-4 w-px bg-zinc-800 mx-1" aria-hidden="true" />
 
           <button
             type="button"
             onClick={handleAddText}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md min-h-[44px] lg:min-h-0 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors"
             title="Add Text Overlay at playhead"
           >
             <Type className="h-3.5 w-3.5 text-emerald-400" />
@@ -1164,13 +1164,13 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             onSplit={splitClipAtTime}
           />
 
-          <span className="h-4 w-px bg-zinc-800 mx-1" aria-hidden="true" />
+          <span className="hidden sm:inline-block h-4 w-px bg-zinc-800 mx-1" aria-hidden="true" />
 
           <button
             type="button"
             disabled={!selectedClipId || selectedClipTrackLocked}
             onClick={() => selectedClipId && reorderClip(selectedClipId, "earlier")}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
             title={selectedClipTrackLocked ? "Unlock track to reorder clip" : "Reorder clip earlier on track (Alt+Left)"}
             aria-label="Move clip earlier"
           >
@@ -1180,7 +1180,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             type="button"
             disabled={!selectedClipId || selectedClipTrackLocked}
             onClick={() => selectedClipId && reorderClip(selectedClipId, "later")}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
             title={selectedClipTrackLocked ? "Unlock track to reorder clip" : "Reorder clip later on track (Alt+Right)"}
             aria-label="Move clip later"
           >
@@ -1195,7 +1195,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
               const copy = duplicateClip(selectedClipId);
               if (copy) onSelectClip(copy.id);
             }}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
             title={selectedClipTrackLocked ? "Unlock track to duplicate clip" : "Duplicate selected clip"}
             aria-label="Duplicate selected clip"
           >
@@ -1212,7 +1212,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                 announceAction("Deleted selected clip (Ctrl+Z to undo)");
               }
             }}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-rose-400 disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-rose-400 disabled:opacity-35 transition-colors"
             title={selectedClipTrackLocked ? "Unlock track to delete clip" : "Delete selected clip (Del)"}
             aria-label="Delete selected clip"
           >
@@ -1223,22 +1223,23 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             type="button"
             disabled={project.clips.filter((c) => c.trackId === "track_v1").length === 0}
             onClick={() => packTrackGaps("track_v1")}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
+            className="inline-flex items-center justify-center gap-1 rounded-md min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35 transition-colors"
             title="Pack V1 clips back-to-back to close timeline gaps"
+            aria-label="Close gaps on video track"
           >
             <AlignHorizontalJustifyStart className="h-3.5 w-3.5 text-cyan-400" />
             <span className="hidden md:inline">Close Gaps</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setSnapEnabled(!snapEnabled)}
             aria-pressed={snapEnabled}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md min-h-[44px] lg:min-h-0 px-2.5 py-1 text-xs font-medium transition-colors ${
               snapEnabled
-                ? "bg-blue-500/15 text-blue-300 border border-blue-500/30"
+                ? "bg-violet-500/15 text-violet-300 border border-violet-500/30"
                 : "text-zinc-400 hover:text-white border border-transparent"
             }`}
             title="Toggle Grid Snapping"
@@ -1247,11 +1248,11 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             <span>Snap</span>
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setZoomPxPerSec((z) => Math.max(10, z - 8))}
-              className="p-1 text-zinc-400 hover:text-white"
+              className="inline-flex items-center justify-center rounded min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               aria-label="Zoom out timeline"
             >
               <ZoomOut className="h-3.5 w-3.5" />
@@ -1262,13 +1263,13 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
               max={120}
               value={zoomPxPerSec}
               onChange={(e) => setZoomPxPerSec(Number(e.target.value))}
-              className="w-20 accent-violet-500"
+              className="w-20 h-8 lg:h-auto accent-violet-500 cursor-pointer"
               aria-label="Timeline zoom"
             />
             <button
               type="button"
               onClick={() => setZoomPxPerSec((z) => Math.min(120, z + 8))}
-              className="p-1 text-zinc-400 hover:text-white"
+              className="inline-flex items-center justify-center rounded min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               aria-label="Zoom in timeline"
             >
               <ZoomIn className="h-3.5 w-3.5" />
@@ -1276,7 +1277,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
             <button
               type="button"
               onClick={handleFitZoom}
-              className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="inline-flex items-center justify-center rounded min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
               title="Fit sequence to timeline width"
               aria-label="Fit timeline zoom"
             >
@@ -1290,22 +1291,22 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
       <div className="flex min-h-[200px] max-h-[240px] xl:min-h-[245px] xl:max-h-[290px] overflow-y-auto overflow-x-hidden">
         {/* Left Track Headers */}
         <div className="w-28 sm:w-36 md:w-44 shrink-0 border-r border-zinc-800/80 bg-[#111114] flex flex-col">
-          <div className="h-7 border-b border-zinc-800/80 px-2 sm:px-3 flex items-center text-[10px] font-mono text-zinc-500 uppercase">
+          <div className="h-7 border-b border-zinc-800/80 px-2 sm:px-3 flex items-center text-[10px] font-mono text-zinc-400 uppercase">
             Tracks
           </div>
           {project.tracks.map((track) => (
             <div
               key={track.id}
-              className="h-14 border-b border-zinc-800/60 px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0"
+              className="h-14 border-b border-zinc-800/60 px-1.5 sm:px-2.5 md:px-3 flex items-center justify-between gap-1 sm:gap-2 shrink-0"
             >
-              <span className="text-xs font-medium text-zinc-200 truncate">{track.name}</span>
-              <div className="flex items-center gap-1 shrink-0">
+              <span className="min-w-0 text-[11px] sm:text-xs font-medium text-zinc-200 truncate">{track.name}</span>
+              <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => toggleTrackMute(track.id)}
                   aria-pressed={track.muted}
                   aria-label={track.muted ? `Unmute ${track.name}` : `Mute ${track.name}`}
-                  className={`p-1 rounded hover:bg-zinc-800 ${
+                  className={`inline-flex items-center justify-center min-h-[44px] min-w-[34px] sm:min-w-[40px] md:min-w-[44px] lg:min-h-0 lg:min-w-0 p-1 rounded hover:bg-zinc-800 transition-colors ${
                     track.muted ? "text-rose-400" : "text-zinc-400"
                   }`}
                   title={track.muted ? "Unmute / Show track" : "Mute / Hide track"}
@@ -1317,7 +1318,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                   onClick={() => toggleTrackLock(track.id)}
                   aria-pressed={track.locked}
                   aria-label={track.locked ? `Unlock ${track.name}` : `Lock ${track.name}`}
-                  className={`p-1 rounded hover:bg-zinc-800 ${
+                  className={`inline-flex items-center justify-center min-h-[44px] min-w-[34px] sm:min-w-[40px] md:min-w-[44px] lg:min-h-0 lg:min-w-0 p-1 rounded hover:bg-zinc-800 transition-colors ${
                     track.locked ? "text-amber-400" : "text-zinc-400"
                   }`}
                   title={track.locked ? "Unlock track" : "Lock track"}
@@ -1360,7 +1361,7 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
                 <div
                   key={sec}
                   style={{ left: `${sec * zoomPxPerSec}px` }}
-                  className="absolute top-0 bottom-0 border-l border-zinc-800 pl-1.5 flex items-center text-[10px] font-mono text-zinc-500 tabular-nums"
+                  className="absolute top-0 bottom-0 border-l border-zinc-800 pl-1.5 flex items-center text-[10px] font-mono text-zinc-400 tabular-nums"
                 >
                   {formatTimecode(sec)}
                 </div>
@@ -1478,8 +1479,8 @@ export const MultitrackTimeline = React.memo(function MultitrackTimeline({
       </div>
 
       {/* Compact Keyboard Hint & Live Action Feedback Bar */}
-      <div className="px-4 py-1.5 border-t border-zinc-800/80 bg-[#0B0B0E] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <p className="text-zinc-400 truncate">
+      <div className="px-3 sm:px-4 py-1.5 border-t border-zinc-800/80 bg-[#0B0B0E] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <p className="text-zinc-400 leading-relaxed min-w-0">
           Timeline keys: <span className="text-zinc-300">Enter</span> select ·{" "}
           <span className="text-zinc-300">←/→</span> nudge clip (Shift=1s) ·{" "}
           <span className="text-zinc-300">↑/↓</span> switch track ·{" "}

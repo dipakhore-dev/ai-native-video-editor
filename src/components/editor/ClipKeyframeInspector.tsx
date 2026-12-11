@@ -189,7 +189,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
 
   return (
     <div className="space-y-3 pt-2 border-t border-zinc-800/80" data-testid="clip-keyframe-inspector">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Diamond className="h-3.5 w-3.5 text-amber-400 shrink-0" />
           <span className="text-[11px] font-medium text-zinc-200 truncate">
@@ -215,12 +215,12 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {canRestoreAiCameraMotion && motionOriginLabel === "Manual" && onRestoreAiCameraMotion && (
             <button
               type="button"
               onClick={handleRestoreClick}
-              className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
+              className="inline-flex min-h-[44px] lg:min-h-0 items-center rounded border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/20"
             >
               Restore AI
             </button>
@@ -229,7 +229,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
             <button
               type="button"
               onClick={handleClearProperty}
-              className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white"
+              className="inline-flex min-h-[44px] lg:min-h-0 items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 text-[10px] text-zinc-300 hover:text-white"
               title={`Clear all ${propSpec.label} keyframes`}
             >
               <RotateCcw className="h-2.5 w-2.5" />
@@ -241,8 +241,10 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
 
       {restoreFeedback && (
         <p
+          role={restoreFeedback.type === "error" ? "alert" : "status"}
+          aria-live="polite"
           className={`text-[10px] leading-snug ${
-            restoreFeedback.type === "error" ? "text-rose-300" : "text-cyan-300"
+            restoreFeedback.type === "error" ? "text-rose-300" : "text-violet-300"
           }`}
         >
           {restoreFeedback.text}
@@ -250,13 +252,16 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
       )}
 
       {/* Property Selector + Easing Selector */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
         <div>
-          <label className="block text-[10px] text-zinc-500 mb-1">Property</label>
+          <label htmlFor="kf-property-select" className="block text-[10px] text-zinc-400 mb-1">
+            Property
+          </label>
           <select
+            id="kf-property-select"
             value={activeProperty}
             onChange={(e) => setSelectedProperty(e.target.value as KeyframeProperty)}
-            className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+            className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-2 lg:py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
             aria-label="Keyframe property"
           >
             {supportedProps.map((prop) => {
@@ -272,8 +277,11 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
         </div>
 
         <div>
-          <label className="block text-[10px] text-zinc-500 mb-1">Easing</label>
+          <label htmlFor="kf-easing-select" className="block text-[10px] text-zinc-400 mb-1">
+            Easing
+          </label>
           <select
+            id="kf-easing-select"
             value={keyframeAtPlayhead ? keyframeAtPlayhead.easing : selectedEasing}
             onChange={(e) => {
               const nextEase = e.target.value as KeyframeEasing;
@@ -289,7 +297,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                 });
               }
             }}
-            className="w-full rounded-md border border-zinc-800 bg-[#09090B] px-2 py-1.5 text-[11px] text-zinc-100 focus:border-violet-500 focus:outline-none"
+            className="w-full min-h-[44px] lg:min-h-0 rounded-md border border-zinc-800 bg-[#09090B] px-2 py-2 lg:py-1.5 text-[11px] text-zinc-100 focus:border-violet-500"
             aria-label="Keyframe easing"
           >
             {KEYFRAME_EASING_OPTIONS.map((opt) => (
@@ -319,7 +327,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
           step={propSpec.step}
           value={evaluatedValue}
           onChange={(e) => handleValueInput(Number(e.target.value))}
-          className="w-full accent-amber-400"
+          className="w-full h-8 lg:h-auto accent-amber-400"
           aria-label={`${propSpec.label} keyframe value`}
         />
 
@@ -328,7 +336,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
             type="button"
             disabled={!prevKeyframe}
             onClick={() => prevKeyframe && onSeek(clip.startTime + prevKeyframe.timeSec)}
-            className="rounded border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35"
+            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded border border-zinc-800 bg-zinc-900 p-2 lg:p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35"
             title="Jump to previous keyframe"
             aria-label="Previous keyframe"
           >
@@ -338,7 +346,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
           <button
             type="button"
             onClick={handleToggleOrUpdateKeyframe}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border py-1.5 px-2 text-[11px] font-medium transition-colors ${
+            className={`flex-1 min-h-[44px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-md border py-2 lg:py-1.5 px-2 text-[11px] font-medium transition-colors ${
               keyframeAtPlayhead
                 ? "border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
                 : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-amber-400/50 hover:text-white"
@@ -352,7 +360,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
             <button
               type="button"
               onClick={handleDeleteAtPlayhead}
-              className="rounded border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20"
+              className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded border border-rose-500/30 bg-rose-500/10 p-2 lg:p-1.5 text-rose-300 hover:bg-rose-500/20"
               title="Delete keyframe at playhead"
               aria-label="Delete keyframe at playhead"
             >
@@ -364,7 +372,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
             type="button"
             disabled={!nextKeyframe}
             onClick={() => nextKeyframe && onSeek(clip.startTime + nextKeyframe.timeSec)}
-            className="rounded border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35"
+            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded border border-zinc-800 bg-zinc-900 p-2 lg:p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-35"
             title="Jump to next keyframe"
             aria-label="Next keyframe"
           >
@@ -374,7 +382,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
 
         {/* Mini Keyframe Lane */}
         <div
-          className="relative h-5 rounded bg-zinc-900/90 border border-zinc-800/80 cursor-pointer"
+          className="relative h-7 lg:h-5 rounded bg-zinc-900/90 border border-zinc-800/80 cursor-pointer"
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
@@ -403,7 +411,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                   onSeek(Number((clip.startTime + kf.timeSec).toFixed(2)));
                 }}
                 style={{ left: `${pct}%` }}
-                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rotate-45 border transition-transform ${
+                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rotate-45 border transition-transform before:content-[''] before:absolute before:-inset-3 lg:before:inset-0 ${
                   isActive
                     ? "bg-amber-400 border-white scale-125"
                     : "bg-amber-500/80 border-amber-200 hover:scale-110"
@@ -418,13 +426,13 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
 
       {/* Exact Editable Keyframes Table */}
       {propKeyframes.length > 0 && (
-        <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
           {propKeyframes.map((kf) => {
             const isAtKf = Math.abs(kf.timeSec - clampedLocalTime) <= 0.05;
             return (
               <div
                 key={kf.id}
-                className={`rounded-md border px-2 py-1.5 flex items-center gap-1.5 text-[11px] ${
+                className={`rounded-md border px-2 py-1.5 flex flex-wrap items-center gap-1.5 text-[11px] ${
                   isAtKf
                     ? "border-amber-500/50 bg-amber-500/10"
                     : "border-zinc-800/80 bg-[#09090B]"
@@ -433,7 +441,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                 <button
                   type="button"
                   onClick={() => onSeek(Number((clip.startTime + kf.timeSec).toFixed(2)))}
-                  className="h-2.5 w-2.5 rotate-45 bg-amber-400 shrink-0 hover:scale-110"
+                  className="relative h-2.5 w-2.5 rotate-45 bg-amber-400 shrink-0 hover:scale-110 before:content-[''] before:absolute before:-inset-3 lg:before:inset-0"
                   title="Jump to keyframe"
                   aria-label={`Seek to ${kf.timeSec.toFixed(2)}s`}
                 />
@@ -453,7 +461,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                       ),
                     })
                   }
-                  className="w-14 rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[10px] font-mono text-zinc-200 tabular-nums focus:border-violet-500 focus:outline-none"
+                  className="w-16 sm:w-14 min-h-[44px] lg:min-h-0 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-1 lg:px-1 lg:py-0.5 text-[10px] font-mono text-zinc-200 tabular-nums focus:border-violet-500"
                   aria-label="Keyframe time seconds"
                 />
                 <input
@@ -470,7 +478,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                       ),
                     })
                   }
-                  className="w-14 rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[10px] font-mono text-amber-200 tabular-nums focus:border-violet-500 focus:outline-none"
+                  className="w-16 sm:w-14 min-h-[44px] lg:min-h-0 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-1 lg:px-1 lg:py-0.5 text-[10px] font-mono text-amber-200 tabular-nums focus:border-violet-500"
                   aria-label="Keyframe value"
                 />
                 <select
@@ -485,7 +493,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                       ),
                     })
                   }
-                  className="flex-1 min-w-0 rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[10px] text-zinc-300 focus:border-violet-500 focus:outline-none"
+                  className="flex-1 min-w-[100px] min-h-[44px] lg:min-h-0 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-1 lg:px-1 lg:py-0.5 text-[10px] text-zinc-200 focus:border-violet-500"
                   aria-label="Keyframe row easing"
                 >
                   {KEYFRAME_EASING_OPTIONS.map((opt) => (
@@ -501,7 +509,7 @@ export const ClipKeyframeInspector = React.memo(function ClipKeyframeInspector({
                       keyframes: removeClipKeyframe(clip.keyframes, kf.id),
                     })
                   }
-                  className="p-0.5 text-zinc-500 hover:text-rose-400 shrink-0"
+                  className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded p-2 lg:p-0.5 text-zinc-400 hover:text-rose-400 shrink-0"
                   title="Remove keyframe"
                   aria-label="Remove keyframe"
                 >
