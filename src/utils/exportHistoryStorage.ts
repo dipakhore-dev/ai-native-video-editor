@@ -1,6 +1,7 @@
 import type { AspectRatioOption, ExportAttempt, ExportProfileId, HardwareEncodingMode } from "../types/studio";
 
 export const EXPORT_HISTORY_STORAGE_KEY = "ai_studio_export_history_v1";
+export const LOCAL_EXPORT_SCOPE = "local" as const;
 export const MAX_PERSISTED_EXPORT_ATTEMPTS = 60;
 
 export const IDB_EXPORT_DB_NAME = "ai_studio_local_exports_db";
@@ -9,8 +10,19 @@ export const IDB_EXPORT_DB_VERSION = 1;
 export const MAX_CACHED_EXPORT_FILES = 5;
 export const MAX_CACHED_EXPORT_TOTAL_BYTES = 150 * 1024 * 1024;
 
+const EXPORT_SCOPE_USER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const VALID_EXPORT_SCOPE_RE = /^(local|user_[A-Za-z0-9_-]{1,128})$/;
+const SCOPE_KEY_DELIMITER = "::";
+
+export interface ExportStorageScopeOptions {
+  scopeKey?: string | null;
+  customFactory?: IDBFactory;
+}
+
 export interface StoredExportFileRecord {
   id: string;
+  scopeKey?: string;
+  attemptId?: string;
   filename: string;
   sizeBytes: number;
   mimeType: string;
@@ -19,6 +31,168 @@ export interface StoredExportFileRecord {
 }
 
 const inMemoryExportBlobs = new Map<string, Blob>();
+
+function isIdbFactory(value: unknown): value is IDBFactory {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      "open" in value &&
+      typeof (value as IDBFactory).open === "function"
+  );
+}
+
+function resolveExplicitScopeKey(scopeKey: string | null | undefined): string | null {
+  if (typeof scopeKey !== "string") return null;
+  const trimmed = scopeKey.trim();
+  if (!trimmed || !VALID_EXPORT_SCOPE_RE.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
+/**
+ * Derives a validated storage scope key for the current session:
+ * - local_session -> "local"
+ * - authenticated with valid ID -> "user_<id>"
+ * - authenticated with missing/invalid ID -> null (fail-closed)
+ */
+export function getExportStorageScope(sessionUser: {
+  mode: "local_session" | "authenticated";
+  id?: string | null;
+}): string | null {
+  if (sessionUser.mode === "local_session") {
+    return LOCAL_EXPORT_SCOPE;
+  }
+  if (sessionUser.mode === "authenticated") {
+    const rawId = typeof sessionUser.id === "string" ? sessionUser.id.trim() : "";
+    if (!rawId || !EXPORT_SCOPE_USER_ID_RE.test(rawId)) {
+      return null;
+    }
+    return `user_${rawId}`;
+  }
+  return null;
+}
+
+function parseStorageOptions(
+  optionsOrFactory?: IDBFactory | ExportStorageScopeOptions
+): { scopeKey: string | null; customFactory?: IDBFactory } {
+  if (optionsOrFactory === undefined) {
+    return { scopeKey: LOCAL_EXPORT_SCOPE };
+  }
+  if (isIdbFactory(optionsOrFactory)) {
+    return { scopeKey: LOCAL_EXPORT_SCOPE, customFactory: optionsOrFactory };
+  }
+  const hasExplicitScope = Object.prototype.hasOwnProperty.call(optionsOrFactory, "scopeKey");
+  return {
+    scopeKey: hasExplicitScope
+      ? resolveExplicitScopeKey(optionsOrFactory.scopeKey)
+      : LOCAL_EXPORT_SCOPE,
+    customFactory: optionsOrFactory.customFactory,
+  };
+}
+
+function buildScopedBlobKey(scope: string, attemptId: string): string {
+  return `${scope}${SCOPE_KEY_DELIMITER}${attemptId}`;
+}
+
+function isRecordInScope(
+  row: StoredExportFileRecord | null | undefined,
+  scope: string,
+  expectedAttemptId?: string
+): boolean {
+  if (!row || typeof row.id !== "string") return false;
+  const prefix = `${scope}${SCOPE_KEY_DELIMITER}`;
+  if (row.scopeKey !== scope || !row.id.startsWith(prefix)) {
+    return false;
+  }
+  const derivedAttemptId =
+    typeof row.attemptId === "string" && row.attemptId.length > 0
+      ? row.attemptId
+      : row.id.slice(prefix.length);
+  if (!derivedAttemptId || row.id !== `${prefix}${derivedAttemptId}`) {
+    return false;
+  }
+  if (expectedAttemptId !== undefined && derivedAttemptId !== expectedAttemptId) {
+    return false;
+  }
+  return true;
+}
+
+function isLegacyUnscopedRecord(row: StoredExportFileRecord | null | undefined): boolean {
+  if (!row || typeof row.id !== "string") return true;
+  if (typeof row.scopeKey !== "string" || !VALID_EXPORT_SCOPE_RE.test(row.scopeKey)) {
+    return true;
+  }
+  return !row.id.startsWith(`${row.scopeKey}${SCOPE_KEY_DELIMITER}`);
+}
+
+export function getScopedExportHistoryStorageKey(scopeKey: string): string | null {
+  const scope = resolveExplicitScopeKey(scopeKey);
+  if (!scope) return null;
+  return `${EXPORT_HISTORY_STORAGE_KEY}:${scope}`;
+}
+
+function purgeLegacyUnscopedLocalStorageKey(): void {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem(EXPORT_HISTORY_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore localStorage access errors cleanly
+  }
+}
+
+/**
+ * Purges legacy unscoped export history ("ai_studio_export_history_v1") and
+ * unscoped IndexedDB blob rows written by pre-isolation builds.
+ * Legacy unscoped records cannot be safely attributed to a specific account, so
+ * they are discarded rather than migrated into any user's or local session's scope.
+ */
+export async function purgeLegacyUnscopedExportStorage(customFactory?: IDBFactory): Promise<void> {
+  purgeLegacyUnscopedLocalStorageKey();
+
+  for (const key of Array.from(inMemoryExportBlobs.keys())) {
+    const sepIndex = key.indexOf(SCOPE_KEY_DELIMITER);
+    const keyScope = sepIndex > 0 ? key.slice(0, sepIndex) : "";
+    if (!VALID_EXPORT_SCOPE_RE.test(keyScope)) {
+      inMemoryExportBlobs.delete(key);
+    }
+  }
+
+  if (!customFactory && typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    const db = await openExportDatabase(customFactory);
+    try {
+      const rows = await new Promise<StoredExportFileRecord[]>((resolve, reject) => {
+        const tx = db.transaction(IDB_EXPORT_STORE_NAME, "readonly");
+        const req = tx.objectStore(IDB_EXPORT_STORE_NAME).getAll();
+        req.onsuccess = () =>
+          resolve(Array.isArray(req.result) ? (req.result as StoredExportFileRecord[]) : []);
+        req.onerror = () => reject(req.error);
+      });
+      const legacyIds = rows.filter(isLegacyUnscopedRecord).map((row) => row.id);
+      if (legacyIds.length === 0) return;
+
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(IDB_EXPORT_STORE_NAME, "readwrite");
+        const store = tx.objectStore(IDB_EXPORT_STORE_NAME);
+        for (const legacyId of legacyIds) {
+          store.delete(legacyId);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error || new Error("Legacy export cleanup aborted."));
+        tx.onerror = () => reject(tx.error || new Error("Legacy export cleanup failed."));
+      });
+    } finally {
+      db.close();
+    }
+  } catch {
+    // IndexedDB unavailable or cleanup skipped cleanly
+  }
+}
 
 function openExportDatabase(customFactory?: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -43,10 +217,13 @@ export async function saveExportFileBlob(
   id: string,
   blob: Blob,
   filename: string,
-  customFactory?: IDBFactory
+  optionsOrFactory?: IDBFactory | ExportStorageScopeOptions
 ): Promise<boolean> {
-  if (!id || !blob || blob.size <= 0) return false;
-  inMemoryExportBlobs.set(id, blob);
+  const { scopeKey, customFactory } = parseStorageOptions(optionsOrFactory);
+  if (!scopeKey || !id || !blob || blob.size <= 0) return false;
+
+  const scopedKey = buildScopedBlobKey(scopeKey, id);
+  inMemoryExportBlobs.set(scopedKey, blob);
 
   try {
     const db = await openExportDatabase(customFactory);
@@ -58,8 +235,9 @@ export async function saveExportFileBlob(
         req.onerror = () => reject(req.error);
       });
 
+      const legacyIds = existingRows.filter(isLegacyUnscopedRecord).map((r) => r.id);
       const sortedOthers = existingRows
-        .filter((r) => r.id !== id)
+        .filter((r) => isRecordInScope(r, scopeKey) && r.id !== scopedKey)
         .sort((a, b) => (a.savedAt || "").localeCompare(b.savedAt || ""));
 
       let runningBytes = sortedOthers.reduce((s, r) => s + (r.sizeBytes || 0), 0) + blob.size;
@@ -82,12 +260,17 @@ export async function saveExportFileBlob(
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(IDB_EXPORT_STORE_NAME, "readwrite");
         const store = tx.objectStore(IDB_EXPORT_STORE_NAME);
-        for (const evictId of toEvict) {
-          store.delete(evictId);
-          inMemoryExportBlobs.delete(evictId);
+        for (const legacyId of legacyIds) {
+          store.delete(legacyId);
+        }
+        for (const evictKey of toEvict) {
+          store.delete(evictKey);
+          inMemoryExportBlobs.delete(evictKey);
         }
         const record: StoredExportFileRecord = {
-          id,
+          id: scopedKey,
+          scopeKey,
+          attemptId: id,
           filename,
           sizeBytes: blob.size,
           mimeType: blob.type || "video/mp4",
@@ -110,10 +293,13 @@ export async function saveExportFileBlob(
 
 export async function getExportFileBlob(
   id: string,
-  customFactory?: IDBFactory
+  optionsOrFactory?: IDBFactory | ExportStorageScopeOptions
 ): Promise<Blob | null> {
-  if (!id) return null;
-  const mem = inMemoryExportBlobs.get(id);
+  const { scopeKey, customFactory } = parseStorageOptions(optionsOrFactory);
+  if (!scopeKey || !id) return null;
+
+  const scopedKey = buildScopedBlobKey(scopeKey, id);
+  const mem = inMemoryExportBlobs.get(scopedKey);
   if (mem && mem.size > 0) return mem;
 
   try {
@@ -121,12 +307,12 @@ export async function getExportFileBlob(
     try {
       const record = await new Promise<StoredExportFileRecord | null>((resolve, reject) => {
         const tx = db.transaction(IDB_EXPORT_STORE_NAME, "readonly");
-        const req = tx.objectStore(IDB_EXPORT_STORE_NAME).get(id);
+        const req = tx.objectStore(IDB_EXPORT_STORE_NAME).get(scopedKey);
         req.onsuccess = () => resolve((req.result as StoredExportFileRecord | undefined) ?? null);
         req.onerror = () => reject(req.error);
       });
-      if (record?.blob && record.blob.size > 0) {
-        inMemoryExportBlobs.set(id, record.blob);
+      if (isRecordInScope(record, scopeKey, id) && record?.blob && record.blob.size > 0) {
+        inMemoryExportBlobs.set(scopedKey, record.blob);
         return record.blob;
       }
       return null;
@@ -140,20 +326,25 @@ export async function getExportFileBlob(
 
 export async function hasExportFileAvailable(
   id: string,
-  customFactory?: IDBFactory
+  optionsOrFactory?: IDBFactory | ExportStorageScopeOptions
 ): Promise<boolean> {
-  const blob = await getExportFileBlob(id, customFactory);
+  const blob = await getExportFileBlob(id, optionsOrFactory);
   return Boolean(blob && blob.size > 0);
 }
 
 export async function listAvailableExportFileIds(
   attemptIds: string[],
-  customFactory?: IDBFactory
+  optionsOrFactory?: IDBFactory | ExportStorageScopeOptions
 ): Promise<Set<string>> {
   const available = new Set<string>();
+  const { scopeKey, customFactory } = parseStorageOptions(optionsOrFactory);
+  if (!scopeKey || attemptIds.length === 0) return available;
+
   const remaining: string[] = [];
   for (const id of attemptIds) {
-    const mem = inMemoryExportBlobs.get(id);
+    if (!id) continue;
+    const scopedKey = buildScopedBlobKey(scopeKey, id);
+    const mem = inMemoryExportBlobs.get(scopedKey);
     if (mem && mem.size > 0) {
       available.add(id);
     } else {
@@ -172,10 +363,16 @@ export async function listAvailableExportFileIds(
         req.onerror = () => reject(req.error);
       });
       const wanted = new Set(remaining);
+      const prefix = `${scopeKey}${SCOPE_KEY_DELIMITER}`;
       for (const row of rows) {
-        if (wanted.has(row.id) && row.blob && row.blob.size > 0) {
+        if (!isRecordInScope(row, scopeKey)) continue;
+        const attemptId =
+          typeof row.attemptId === "string" && row.attemptId.length > 0
+            ? row.attemptId
+            : row.id.slice(prefix.length);
+        if (wanted.has(attemptId) && row.blob && row.blob.size > 0) {
           inMemoryExportBlobs.set(row.id, row.blob);
-          available.add(row.id);
+          available.add(attemptId);
         }
       }
     } finally {
@@ -189,16 +386,19 @@ export async function listAvailableExportFileIds(
 
 export async function deleteExportFileBlob(
   id: string,
-  customFactory?: IDBFactory
+  optionsOrFactory?: IDBFactory | ExportStorageScopeOptions
 ): Promise<void> {
-  if (!id) return;
-  inMemoryExportBlobs.delete(id);
+  const { scopeKey, customFactory } = parseStorageOptions(optionsOrFactory);
+  if (!scopeKey || !id) return;
+
+  const scopedKey = buildScopedBlobKey(scopeKey, id);
+  inMemoryExportBlobs.delete(scopedKey);
   try {
     const db = await openExportDatabase(customFactory);
     try {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(IDB_EXPORT_STORE_NAME, "readwrite");
-        tx.objectStore(IDB_EXPORT_STORE_NAME).delete(id);
+        tx.objectStore(IDB_EXPORT_STORE_NAME).delete(scopedKey);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -210,13 +410,48 @@ export async function deleteExportFileBlob(
   }
 }
 
-export function clearInMemoryExportBlobs(): void {
-  inMemoryExportBlobs.clear();
+export function clearInMemoryExportBlobs(scopeKey?: string | null): void {
+  if (arguments.length === 0) {
+    inMemoryExportBlobs.clear();
+    return;
+  }
+  const scope = resolveExplicitScopeKey(scopeKey);
+  if (!scope) {
+    return;
+  }
+  const prefix = `${scope}${SCOPE_KEY_DELIMITER}`;
+  for (const key of Array.from(inMemoryExportBlobs.keys())) {
+    if (key.startsWith(prefix)) {
+      inMemoryExportBlobs.delete(key);
+    }
+  }
 }
 
-export function loadPersistedExportAttempts(): ExportAttempt[] {
+export function clearForeignInMemoryExportBlobs(activeScopeKey: string | null): void {
+  const validScope = resolveExplicitScopeKey(activeScopeKey);
+  if (!validScope) {
+    inMemoryExportBlobs.clear();
+    return;
+  }
+  const prefix = `${validScope}${SCOPE_KEY_DELIMITER}`;
+  for (const key of Array.from(inMemoryExportBlobs.keys())) {
+    if (!key.startsWith(prefix)) {
+      inMemoryExportBlobs.delete(key);
+    }
+  }
+}
+
+export function loadPersistedExportAttempts(scopeKey?: string | null): ExportAttempt[] {
+  purgeLegacyUnscopedLocalStorageKey();
+  const resolvedScope =
+    arguments.length === 0 ? LOCAL_EXPORT_SCOPE : resolveExplicitScopeKey(scopeKey);
+  if (!resolvedScope) return [];
+
+  const storageKey = getScopedExportHistoryStorageKey(resolvedScope);
+  if (!storageKey) return [];
+
   try {
-    const raw = localStorage.getItem(EXPORT_HISTORY_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
@@ -228,7 +463,14 @@ export function loadPersistedExportAttempts(): ExportAttempt[] {
   }
 }
 
-export function persistExportAttempts(attempts: ExportAttempt[]): void {
+export function persistExportAttempts(attempts: ExportAttempt[], scopeKey?: string | null): void {
+  const resolvedScope =
+    arguments.length < 2 ? LOCAL_EXPORT_SCOPE : resolveExplicitScopeKey(scopeKey);
+  if (!resolvedScope) return;
+
+  const storageKey = getScopedExportHistoryStorageKey(resolvedScope);
+  if (!storageKey) return;
+
   try {
     const trimmed = attempts.slice(0, MAX_PERSISTED_EXPORT_ATTEMPTS).map((item) => ({
       ...item,
@@ -237,7 +479,7 @@ export function persistExportAttempts(attempts: ExportAttempt[]): void {
           ? item.timelineSnapshotJson.slice(0, 64_000)
           : item.timelineSnapshotJson,
     }));
-    localStorage.setItem(EXPORT_HISTORY_STORAGE_KEY, JSON.stringify(trimmed));
+    localStorage.setItem(storageKey, JSON.stringify(trimmed));
   } catch {
     // Ignore localStorage quota failures cleanly
   }

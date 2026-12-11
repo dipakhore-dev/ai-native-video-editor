@@ -44,6 +44,7 @@ function formatRenderDuration(ms?: number): string {
 export function ExportsPage() {
   const {
     exportAttempts,
+    exportStorageScope,
     deleteExportAttempt,
     retryFailedExport,
     navigate,
@@ -68,13 +69,19 @@ export function ExportsPage() {
   });
 
   useEffect(() => {
+    setPreviewModal(null);
+    setPendingDelete(null);
+    setDownloadError(null);
+  }, [exportStorageScope]);
+
+  useEffect(() => {
     let active = true;
     const ids = exportAttempts.map((a) => a.id);
-    if (ids.length === 0) {
+    if (ids.length === 0 || !exportStorageScope) {
       setAvailableIds(new Set());
       return;
     }
-    void listAvailableExportFileIds(ids).then((found) => {
+    void listAvailableExportFileIds(ids, { scopeKey: exportStorageScope }).then((found) => {
       if (active) {
         setAvailableIds(found);
       }
@@ -82,7 +89,7 @@ export function ExportsPage() {
     return () => {
       active = false;
     };
-  }, [exportAttempts]);
+  }, [exportAttempts, exportStorageScope]);
 
   useEffect(() => {
     const url = previewModal?.objectUrl;
@@ -94,11 +101,11 @@ export function ExportsPage() {
   }, [previewModal?.objectUrl]);
 
   const openMp4Preview = async (attempt: ExportAttempt) => {
-    if (loadingPreviewId) return;
+    if (loadingPreviewId || !exportStorageScope) return;
     setDownloadError(null);
     setLoadingPreviewId(attempt.id);
     try {
-      const blob = await getExportFileBlob(attempt.id);
+      const blob = await getExportFileBlob(attempt.id, { scopeKey: exportStorageScope });
       if (!blob || blob.size === 0) {
         setAvailableIds((prev) => {
           const next = new Set(prev);
@@ -118,11 +125,11 @@ export function ExportsPage() {
   };
 
   const downloadMp4 = async (attempt: ExportAttempt) => {
-    if (downloadingId) return;
+    if (downloadingId || !exportStorageScope) return;
     setDownloadError(null);
     setDownloadingId(attempt.id);
     try {
-      const blob = await getExportFileBlob(attempt.id);
+      const blob = await getExportFileBlob(attempt.id, { scopeKey: exportStorageScope });
       if (!blob || blob.size === 0) {
         setAvailableIds((prev) => {
           const next = new Set(prev);

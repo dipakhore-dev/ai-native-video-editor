@@ -42,11 +42,16 @@ import type {
 } from "../types/studio";
 import { DEFAULT_DUCKING_AMOUNT, DEFAULT_WAVEFORM_BUCKETS, extractAudioWaveformPeaks } from "../utils/audio";
 import {
+  LOCAL_EXPORT_SCOPE,
   canRetryExportAttempt,
+  clearForeignInMemoryExportBlobs,
+  clearInMemoryExportBlobs,
   deleteExportFileBlob,
+  getExportStorageScope,
   loadPersistedExportAttempts,
   mapServerVideoJobToExportAttempt,
   persistExportAttempts,
+  purgeLegacyUnscopedExportStorage,
   saveExportFileBlob,
   upsertExportAttemptSafely,
 } from "../utils/exportHistoryStorage";
@@ -253,6 +258,7 @@ interface StudioContextValue {
     overrideProjectId?: string
   ) => Promise<{ ok: boolean; error?: string; projectId?: string }>;
   exportAttempts: ExportAttempt[];
+  exportStorageScope: string | null;
   recordExportAttempt: (attempt: ExportAttempt, outputBlob?: Blob) => void;
   deleteExportAttempt: (attemptId: string) => void;
   retryFailedExport: (attempt: ExportAttempt) => boolean;
@@ -442,7 +448,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [storageEstimate, setStorageEstimate] = useState<BrowserStorageEstimate | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [exportAttempts, setExportAttempts] = useState<ExportAttempt[]>(() =>
-    loadPersistedExportAttempts()
+    loadPersistedExportAttempts(LOCAL_EXPORT_SCOPE)
   );
   const [pendingRetryExportConfig, setPendingRetryExportConfig] =
     useState<ExportRetryConfig | null>(null);
@@ -516,12 +522,21 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [authLoading, setAuthLoading] = useState<boolean>(() => typeof window !== "undefined");
 
   const isAuthenticated = sessionUser.mode === "authenticated";
+  const exportStorageScope = useMemo(
+    () => getExportStorageScope(sessionUser),
+    [sessionUser]
+  );
   const sessionUserModeRef = useRef<SessionUser["mode"]>(sessionUser.mode);
+  const activeExportScopeRef = useRef<string | null>(exportStorageScope);
   const authEpochRef = useRef(0);
 
   useEffect(() => {
     sessionUserModeRef.current = sessionUser.mode;
   }, [sessionUser.mode]);
+
+  useEffect(() => {
+    activeExportScopeRef.current = exportStorageScope;
+  }, [exportStorageScope]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -537,7 +552,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       if (sessionUserModeRef.current === "authenticated") {
         authEpochRef.current += 1;
         serverMediaIdByClientIdRef.current.clear();
-        setSessionUser((prev) => ({ ...prev, mode: "local_session" }));
+        deletedExportJobIdsRef.current.clear();
+        clearInMemoryExportBlobs();
+        activeExportScopeRef.current = LOCAL_EXPORT_SCOPE;
+        setSessionUser((prev) => ({
+          ...prev,
+          id: undefined,
+          mode: "local_session",
+        }));
+        setExportAttempts(loadPersistedExportAttempts(LOCAL_EXPORT_SCOPE));
         setSessionNotice(
           "Your sign-in session expired. Local timeline edits are kept in browser storage; sign in again to resume MongoDB sync."
         );
@@ -599,19 +622,19 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           if (!meRes.ok || !meRes.data?.user) {
-            if (meRes.status === 401) {
-              setSessionUser((prev) =>
-                prev.mode === "authenticated"
-                  ? {
-                      displayName: "Elena Vance",
-                      email: "editor@local.session",
-                      workspaceName: "Local Studio Session",
-                      mode: "local_session",
-                      defaultFps: 24,
-                      defaultResolution: "1080p",
-                    }
-                  : prev
-              );
+            if (meRes.status === 401 && sessionUserModeRef.current === "authenticated") {
+              deletedExportJobIdsRef.current.clear();
+              clearInMemoryExportBlobs();
+              activeExportScopeRef.current = LOCAL_EXPORT_SCOPE;
+              setSessionUser({
+                displayName: "Elena Vance",
+                email: "editor@local.session",
+                workspaceName: "Local Studio Session",
+                mode: "local_session",
+                defaultFps: 24,
+                defaultResolution: "1080p",
+              });
+              setExportAttempts(loadPersistedExportAttempts(LOCAL_EXPORT_SCOPE));
             }
             return;
           }
@@ -627,6 +650,22 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
       if (authEpochRef.current !== epoch || !user) {
         return;
+      }
+
+      const targetScope = getExportStorageScope({ mode: "authenticated", id: user.id });
+      const previousScope = activeExportScopeRef.current;
+      if (!targetScope) {
+        deletedExportJobIdsRef.current.clear();
+        clearInMemoryExportBlobs();
+        activeExportScopeRef.current = null;
+        setExportAttempts([]);
+      } else {
+        if (previousScope !== targetScope) {
+          deletedExportJobIdsRef.current.clear();
+          clearForeignInMemoryExportBlobs(targetScope);
+          activeExportScopeRef.current = targetScope;
+        }
+        setExportAttempts(loadPersistedExportAttempts(targetScope));
       }
 
       setSessionNotice(null);
@@ -646,6 +685,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         fetchServerMediaAssets(),
         fetchServerVideoJobs("export_mp4"),
       ]);
+
+      if (authEpochRef.current !== epoch || activeExportScopeRef.current !== targetScope) {
+        return;
+      }
 
       if (serverMediaRes.ok && serverMediaRes.data?.assets) {
         const nextMap = new Map<string, string>();
@@ -705,7 +748,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      if (serverJobsRes.ok && Array.isArray(serverJobsRes.data?.jobs)) {
+      if (targetScope && serverJobsRes.ok && Array.isArray(serverJobsRes.data?.jobs)) {
         const mappedServerAttempts = serverJobsRes.data.jobs
           .map(mapServerVideoJobToExportAttempt)
           .filter((a): a is ExportAttempt => Boolean(a))
@@ -716,26 +759,30 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
               (!a.clientJobId || !deletedExportJobIdsRef.current.has(a.clientJobId))
           );
 
-        if (mappedServerAttempts.length > 0) {
-          setExportAttempts((prev) => {
-            let next = [...prev];
-            for (const srv of mappedServerAttempts) {
-              next = upsertExportAttemptSafely(next, srv);
-            }
-            next.sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
-            persistExportAttempts(next);
-            return next;
-          });
-        }
+        setExportAttempts(() => {
+          let next = loadPersistedExportAttempts(targetScope);
+          for (const srv of mappedServerAttempts) {
+            next = upsertExportAttemptSafely(next, srv);
+          }
+          next.sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+          persistExportAttempts(next, targetScope);
+          return next;
+        });
       }
     },
     [refreshIntegrations]
   );
 
   const logoutSession = useCallback(async () => {
-    authEpochRef.current += 1;
+    const epoch = ++authEpochRef.current;
     await submitAuthLogout();
+    if (authEpochRef.current !== epoch) {
+      return;
+    }
     serverMediaIdByClientIdRef.current.clear();
+    deletedExportJobIdsRef.current.clear();
+    clearInMemoryExportBlobs();
+    activeExportScopeRef.current = LOCAL_EXPORT_SCOPE;
     setAuthLoading(false);
     setSessionNotice(null);
     setSessionUser({
@@ -746,6 +793,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       defaultFps: 24,
       defaultResolution: "1080p",
     });
+    setExportAttempts(loadPersistedExportAttempts(LOCAL_EXPORT_SCOPE));
     void refreshIntegrations();
   }, [refreshIntegrations]);
 
@@ -834,6 +882,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    void purgeLegacyUnscopedExportStorage();
     void hydrateLocalIndexedDb();
     void refreshIntegrations();
     void hydrateAuthenticatedWorkspace();
@@ -2720,19 +2769,35 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, activeProject?.id, activeProject?.updatedAt]);
 
-  const recordExportAttempt = useCallback((attempt: ExportAttempt, outputBlob?: Blob) => {
-    if (outputBlob && outputBlob.size > 0 && attempt.status === "completed") {
-      void saveExportFileBlob(attempt.id, outputBlob, attempt.outputFilename || "export.mp4");
-    }
-    setExportAttempts((prev) => {
-      const next = upsertExportAttemptSafely(prev, attempt);
-      persistExportAttempts(next);
-      return next;
-    });
-  }, []);
+  const recordExportAttempt = useCallback(
+    (attempt: ExportAttempt, outputBlob?: Blob) => {
+      const scope = getExportStorageScope(sessionUser);
+      if (!scope || activeExportScopeRef.current !== scope) {
+        return;
+      }
+      if (outputBlob && outputBlob.size > 0 && attempt.status === "completed") {
+        void saveExportFileBlob(
+          attempt.id,
+          outputBlob,
+          attempt.outputFilename || "export.mp4",
+          { scopeKey: scope }
+        );
+      }
+      setExportAttempts((prev) => {
+        const next = upsertExportAttemptSafely(prev, attempt);
+        persistExportAttempts(next, scope);
+        return next;
+      });
+    },
+    [sessionUser]
+  );
 
   const deleteExportAttempt = useCallback(
     (attemptId: string) => {
+      const scope = getExportStorageScope(sessionUser);
+      if (!scope || activeExportScopeRef.current !== scope) {
+        return;
+      }
       const target = exportAttempts.find((a) => a.id === attemptId);
       if (target?.serverJobId) {
         deletedExportJobIdsRef.current.add(target.serverJobId);
@@ -2744,14 +2809,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         deletedExportJobIdsRef.current.add(target.clientJobId);
       }
       deletedExportJobIdsRef.current.add(attemptId);
-      void deleteExportFileBlob(attemptId);
+      void deleteExportFileBlob(attemptId, { scopeKey: scope });
       setExportAttempts((prev) => {
         const next = prev.filter((a) => a.id !== attemptId);
-        persistExportAttempts(next);
+        persistExportAttempts(next, scope);
         return next;
       });
     },
-    [exportAttempts, isAuthenticated]
+    [exportAttempts, isAuthenticated, sessionUser]
   );
 
   const retryFailedExport = useCallback(
@@ -2865,6 +2930,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       mongoSaveError,
       saveTimelineToMongo,
       exportAttempts,
+      exportStorageScope,
       recordExportAttempt,
       deleteExportAttempt,
       retryFailedExport,
@@ -2950,6 +3016,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       mongoSaveError,
       saveTimelineToMongo,
       exportAttempts,
+      exportStorageScope,
       recordExportAttempt,
       deleteExportAttempt,
       retryFailedExport,
