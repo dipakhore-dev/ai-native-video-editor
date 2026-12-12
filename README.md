@@ -96,33 +96,33 @@ Provides user registration and login with hashed credentials, session-scoped wor
 
 ## Architecture Overview
 
-The platform is organized into three decoupled layers to keep timeline editing responsive while isolating CPU-intensive video and speech workloads:
+The platform is structured across three decoupled layers so timeline editing remains responsive while heavy media and speech workloads stay isolated:
 
-- **Browser Client (React + TypeScript + Vite):** Manages the multitrack timeline editor, real-time preview playback, and storyboard review UI, while keeping large video, audio, and image binaries local in browser IndexedDB rather than cloud object storage.
-- **Application Backend (Express + MongoDB):** Acts as the security and orchestration gateway—serving the web application, authenticating user sessions, validating requests and media uploads, persisting project and job metadata in MongoDB, invoking Gemini on the server side, and coordinating media jobs.
-- **Media-Processing Service (Python FastAPI):** Wraps FFmpeg, FFprobe, `faster-whisper`, and local TTS engines in a dedicated processing service so heavy transcoding and speech workloads execute outside the Node.js event loop.
+- **Browser Client (React, TypeScript, Vite):** Delivers the multi-track editor, real-time preview canvas, and storyboard workspace while keeping source video, audio, and image files local in browser storage to eliminate cloud media hosting costs.
+- **Application Backend (Express, MongoDB):** Serves the web workspace, handles user authentication and request validation, persists project timelines and job records in MongoDB, manages server-side AI requests, and coordinates media-processing jobs.
+- **Media-Processing Service (Python FastAPI):** Runs FFmpeg, FFprobe, `faster-whisper`, and local TTS synthesis in a dedicated local service so compute-heavy rendering and transcription do not block interactive application requests.
 
 ---
 
 ## Security and Privacy Highlights
 
-- **Authentication & Session Handling:** Credentials are hashed with `bcryptjs`, and authenticated sessions use signed `HttpOnly` JWT cookies rather than storing auth tokens in browser Web Storage.
-- **Gateway & Input Protections:** Enforces CORS allowlists, CSRF origin/header checks, endpoint rate limiting, strict schema validation, and sanitization against query-operator and prototype-key injection.
-- **Upload & Service Validation:** Uploaded media undergoes size, extension, MIME, and file-header magic-byte verification, while optional remote media requests are checked against SSRF risks and internal media-service calls require shared service authentication.
-- **Cross-User Export & Data Isolation:** Database queries verify authenticated user ownership, browser-side export histories and cached MP4 files are partitioned by account for shared-browser safety, and backend export tracking isolates active jobs per user with server-generated processor identifiers.
+- **Secure Authentication and Session Handling:** Protects user accounts with password hashing and signed, server-managed session cookies kept inaccessible to client-side scripts.
+- **Request Validation and Security Protections:** Enforces cross-origin and CSRF safeguards, endpoint rate limiting, structured schema validation, and defensive input sanitization across API boundaries.
+- **Media Upload Validation:** Verifies uploaded files for supported formats, file signatures, and size bounds, paired with request safeguards for optional remote media integrations and internal service communication.
+- **Cross-User Export and Account Isolation:** Enforces per-user ownership across persisted projects, partitions browser-side export history and cached MP4 files by account, and isolates concurrent active export lifecycles between users.
 
-*Security controls reflect internal engineering checks; no external audit or third-party certification is claimed.*
+*Security controls reflect internal engineering verification; no external security audit or third-party certification is claimed.*
 
 ---
 
 ## Engineering Highlights
 
-- **Asynchronous & Bounded Media Processing:** Offloads CPU-heavy rendering, transcription, and TTS synthesis from the API gateway using bounded concurrency controls suited for local developer hardware.
-- **FFmpeg & FFprobe Pipeline Integration:** Translates structured multitrack timelines—covering overlays, audio mixing, ducking, burned-in captions, transitions, and keyframed camera motion—into container-verified MP4 outputs with optional hardware probing and CPU fallback.
-- **Local-First Media Workflows:** Pairs cloud-optional database persistence for lightweight project metadata with browser-local binary storage so media editing works without cloud storage bills.
-- **Error Handling & Race-Free Cancellation:** Handles streaming uploads, pre-render validation, graceful cancellation across client, gateway, and worker boundaries, and automatic temporary-file cleanup.
-- **Responsive & Accessible UI:** Adapts dense editing panels across desktop, tablet, and narrow mobile viewports with keyboard navigation, modal focus management, ARIA semantics, and confirmation gates before destructive operations.
-- **Account-Level Data Isolation:** Prevents cross-user exposure or job-ID interference across shared browsers and concurrent backend export requests.
+- **Asynchronous Media Processing:** Keeps the editing interface responsive by offloading long-running video rendering, speech transcription, and voiceover synthesis to bounded background workers suited for local hardware.
+- **FFmpeg and FFprobe Integration:** Reliably renders multi-track compositions—including overlays, audio mixing, ducking, burned-in captions, transitions, and keyframed camera motion—and verifies exported MP4 containers before delivery.
+- **Local-First Media Workflows:** Combines lightweight metadata persistence with browser-local binary storage so creators can edit full projects offline at zero cloud storage cost.
+- **Error Handling and Cancellation:** Prevents invalid renders early, surfaces clear failure states, supports responsive mid-export cancellation across service boundaries, and cleans up temporary job artifacts automatically.
+- **Responsive and Accessible UI:** Adapts complex editing controls across desktop, tablet, and mobile screens with keyboard navigation, accessible modal focus handling, and confirmation safeguards prior to destructive edits.
+- **Account-Level Data Isolation:** Protects user privacy in shared-browser and multi-user scenarios by scoping saved exports, active job progress, and cancellation state strictly to the owning account.
 
 ---
 
