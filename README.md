@@ -143,11 +143,3 @@ Computer Science & Engineering (AI & ML) — Student Developer
 - **GitHub:** [https://github.com/dipakhore-dev](https://github.com/dipakhore-dev)
 
 ---
-
-## Copyright and Repository Notice
-
-This repository is made available for portfolio inspection and technical evaluation by recruiters, interviewers, and visitors.
-
-**Copyright © 2026 Dipak Hore. All Rights Reserved.**
-
-This repository and its contents are proprietary. No permission is granted to copy, modify, distribute, or use the source code without prior written permission from the copyright holder.
